@@ -17,6 +17,24 @@
       }
     })();
   </script>
+<style>
+#myStocks{padding:16px 18px;background:var(--surface,#fff);border:1px solid #cee0f4;border-radius:16px;margin-bottom:16px;color:var(--text);font-variant-numeric:tabular-nums}
+#myStocks header,#myStocks .own-row{display:flex;align-items:center;gap:12px}
+#myStocks header{justify-content:space-between;margin-bottom:6px}
+#myStocks h2{margin:0;font-size:17px;letter-spacing:-.5px}
+#myStocks h2 span{color:#185fa5;font-size:14px;margin-left:6px}
+#myStocks button{border:none;border-radius:11px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;min-height:44px;padding:0 16px;white-space:nowrap;color:white;background:#175da3}
+#myStocks header button{background:transparent;color:#175da3;font-size:13px;padding:0 2px;margin:-6px 0}
+#myStocks button:hover{background:#10477e;color:white}
+#myStocks .own-row{padding:13px 0;border-top:1px solid #e4ebf3}
+#myStocks .own-name{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.35}
+#myStocks .own-price{text-align:right}
+#myStocks strong{display:block;font-size:16px;letter-spacing:-.4px}
+#myStocks small,#myStocks p{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin:3px 0 0}
+#myStocks .own-up{color:#bf3636}#myStocks .own-down{color:#165da6}
+@media(max-width:540px){#myStocks{padding:12px 14px}#myStocks .own-row{gap:9px}#myStocks button{padding:0 12px}#myStocks strong{font-size:15px}}
+@media(max-width:359px){#myStocks .own-row{flex-wrap:wrap}#myStocks .own-row button{width:100%}}
+</style>
 </head>
 <body>
 <div class="layout layout-page"><main class="main">
@@ -34,6 +52,7 @@
     </div>
   </div>
 
+  <section id="myStocks" aria-labelledby="ownTitle" hidden></section>
   <section id="mobileActionHome" class="home-command-center" aria-labelledby="mobileHomeTitle">
     <div class="home-command-head">
       <div>
@@ -706,7 +725,38 @@ function formatHomeScheduleDate(value) {
   return date.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
 }
 
+function renderMyStocks({me,holdings=[],allTradesData=[]}) {
+  const box=document.getElementById('myStocks');
+  box.hidden=true;
+  box.replaceChildren();
+  if(!me?.id || me.is_active===false) return;
+  const positions=buildMemberPortfolioValuation(me,holdings,allTradesData,globalPriceMap||{}).positions
+    .filter(p=>p.quantity>0 && String(p.member_id)===String(me.id));
+  box.innerHTML='<header><h2 id="ownTitle">내 보유 종목<span>'+positions.length+'</span></h2><button type="button">내 거래 내역 ›</button></header>';
+  box.querySelector('button').onclick=()=>navigateToAppRoute('members?member='+encodeURIComponent(me.id));
+  for(const p of positions){
+    const row=document.createElement('div');row.className='own-row';
+    const name=p.stock_name||p.stock_code||'종목명 미확인';
+    const code=String(p.stock_code||'');
+    const qty=Number(p.quantity).toLocaleString('ko-KR',{maximumFractionDigits:6});
+    const trend=p.returnRate>0?'own-up':p.returnRate<0?'own-down':'';
+    row.innerHTML='<div class="own-name"><strong>'+escapeHtml(name)+'</strong><small>'+qty+'주 · 평균 '+won(p.buyPrice)+'</small></div>' +
+      '<div class="own-price"><strong class="'+trend+'">'+(p.returnRate==null?'—':pct(p.returnRate))+'</strong><small>'+(p.hasLivePrice?'현재 '+won(p.currentPrice):'시세 대기')+'</small></div>';
+    if(/^[A-Z0-9]{6}$/.test(code) && positions.filter(x=>x.stock_code===p.stock_code).length===1){
+      const sell=document.createElement('button');sell.type='button';sell.textContent='매도 신청';
+      sell.setAttribute('aria-label',name+' 매도 신청');
+      sell.onclick=()=>navigateToAppRoute('members?'+new URLSearchParams({desk:'1',member:me.id,code,side:'sell'}));
+      row.append(sell);
+    }else row.insertAdjacentHTML('beforeend','<small>종목 확인 필요</small>');
+    box.append(row);
+  }
+  const note=document.createElement('p');
+  note.textContent=positions.length?'매도 신청을 누르면 수량과 지정가를 입력하는 화면이 열립니다.':'현재 보유 중인 종목이 없습니다.';
+  box.append(note);box.hidden=false;
+}
+
 function renderHomePriorities(dashboardData, myData) {
+  renderMyStocks(dashboardData);
   if (!dashboardData) return;
   const now = new Date();
   const { members = [], picks = [], holdings = [], allTradesData = [], turnData = {}, me = null } = dashboardData;
@@ -714,7 +764,7 @@ function renderHomePriorities(dashboardData, myData) {
     year: 'numeric', month: 'long', day: 'numeric', weekday: 'short',
   });
   document.getElementById('mobileHomeGreeting').textContent = me?.name
-    ? `${me.name}님, 필요한 행동부터 확인하세요.`
+    ? `${me.name}님, 오늘 일정과 투자 현황을 확인하세요.`
     : '다음 일정과 펀드 상태를 한곳에서 확인하세요.';
 
   const orderedMembers = normalizePresentationOrder(members.filter(Boolean), turnData.order || []);

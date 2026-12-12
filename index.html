@@ -885,30 +885,33 @@ function renderHomePriorities(dashboardData, myData) {
       state: '확인 중', title: '내 아이디어 상태를 불러오는 중...', meta: '잠시만 기다려 주세요.',
     });
   } else {
-    const planned = (myData.presentations || [])
-      .filter(presentation =>
-        presentation.status === 'planned' &&
-        (!!presentation.schedule_id || isCurrentUnassignedPresentationDraft(presentation, presentationDraftEpoch))
-      )
-      .sort((a, b) => String(a.presented_at || '9999-12-31').localeCompare(String(b.presented_at || '9999-12-31')));
-    const nextPresentation = planned[0];
-    const isMyTurn = plan.nextMemberIds.map(String).includes(String(me.id));
-    if (nextPresentation) {
-      const topic = mobilePresentationName(nextPresentation);
+    const mySchedule = getNextPresentationInputPlanItem(
+      plan, me.id, turnData.schedules, turnData.presentations
+    )?.schedule;
+    if (!mySchedule) {
       setHomePriorityCard('next-presentation', {
-        state: nextPresentation.schedule_id ? '준비 중' : isMyTurn ? '종목 입력 필요' : '초안',
-        title: topic || '발표 종목을 입력해 주세요',
-        meta: nextPresentation.schedule_id
-          ? `${formatHomeScheduleDate(nextPresentation.presented_at)} 발표 예정`
-          : '발표 관리에서 종목과 핵심 내용을 입력해 주세요.',
-        tone: topic && topic !== '종목 미입력' ? 'ready' : 'attention',
+        state: '예정 없음',
+        title: '배정된 발표 일정이 없습니다',
+        meta: '다음 발표가 배정되면 날짜와 주제가 표시됩니다.',
+        tone: 'neutral',
       });
     } else {
+      const turn = getPresentationTurnState(turnData.presentations || [], orderedMembers, {
+        schedules: turnData.schedules, untilDate: toDateStr(now),
+      });
+      const draft = findCurrentPresentationDraft(myData.presentations, me.id, {
+        scheduleId: mySchedule.id,
+        category: mySchedule.category,
+        afterDate: turn.completedThrough,
+        draftEpoch: presentationDraftEpoch,
+      });
+      const topic = draft && mobilePresentationName(draft);
+      const hasTopic = !!topic && topic !== '종목 미입력';
       setHomePriorityCard('next-presentation', {
-        state: isMyTurn ? '준비 필요' : '예정 없음',
-        title: isMyTurn ? '다음 발표 종목을 입력해 주세요' : '예정된 내 발표가 없습니다',
-        meta: isMyTurn ? '이번 발표 사이클의 내 차례입니다.' : '새 발표 사이클이 시작되면 여기에 표시됩니다.',
-        tone: isMyTurn ? 'attention' : 'neutral',
+        state: hasTopic ? '준비 중' : '주제 입력 필요',
+        title: hasTopic ? topic : '발표 주제를 입력해 주세요',
+        meta: [formatHomeScheduleDate(mySchedule.event_date), mySchedule.title || '스터디'].join(' · '),
+        tone: hasTopic ? 'ready' : 'attention',
       });
     }
 

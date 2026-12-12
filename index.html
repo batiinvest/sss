@@ -60,9 +60,9 @@
 #mobileActionHome .home-priority-card>strong{grid-column:1/-1;font-size:17px;line-height:1.4;margin:0;display:block;overflow-wrap:anywhere;white-space:normal;color:#122e4b}
 #mobileActionHome .home-priority-card>p{display:block;grid-column:1/-1;color:#536a80;margin:0;line-height:1.55;font-size:13px;word-break:keep-all;overflow-wrap:anywhere}
 #mobileActionHome .home-priority-link{grid-column:1/-1;min-height:40px;margin:0;justify-self:start;width:auto;padding:0;color:#12599d;font-size:13px;font-weight:650}
-#mobileActionHome [data-home-action="fund-summary"]{order:-1;grid-column:1/-1;padding:14px 18px;gap:4px 8px}
-#mobileActionHome [data-home-action="fund-summary"] .home-priority-card-head{display:none}
-#mobileActionHome [data-home-action="fund-summary"] .home-priority-link{grid-area:1/2/3/3;justify-self:end}
+#mobileActionHome [data-home-action='fund-summary']{order:-1;grid-column:1/-1;padding:14px 18px;gap:4px 8px}
+#mobileActionHome [data-home-action='fund-summary'] .home-priority-card-head{display:none}
+#mobileActionHome [data-home-action='fund-summary'] .home-priority-link{grid-area:1/2/3/3;justify-self:end}
 #mobileActionHome #homeFundTitle{font-size:23px;letter-spacing:-.7px;grid-area:2/1}
 #mobileActionHome #homeFundMeta{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:4px;border-top:1px solid #e7ecf1;padding-top:10px;margin-top:7px}
 #homeFundMeta span{font-size:12px;color:#62778a}
@@ -72,15 +72,26 @@
 #mobileActionHome #homeFundPriceTime{grid-column:1/-1;margin:4px 0 0;font-size:11px;color:#65788a}
 @media(max-width:900px){
 #mobileActionHome .home-priority-grid{grid-template-columns:1fr;gap:0}
-#mobileActionHome [data-home-action="fund-summary"]{margin-bottom:14px;padding:14px 16px}
-#mobileActionHome .home-priority-card:not([data-home-action="fund-summary"]){grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;padding:14px 16px;border-radius:0;border-top:none}
-#mobileActionHome [data-home-action="next-study"]{border-radius:16px 16px 0 0!important;border-top:1px solid #dce5ee!important}
-#mobileActionHome [data-home-action="monthly-idea"]{border-radius:0 0 16px 16px!important}
+#mobileActionHome [data-home-action='fund-summary']{margin-bottom:14px;padding:14px 16px}
+#mobileActionHome .home-priority-card:not([data-home-action='fund-summary']){grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;padding:14px 16px;border-radius:0;border-top:none}
+#mobileActionHome [data-home-action='next-study']{border-radius:16px 16px 0 0!important;border-top:1px solid #dce5ee!important}
+#mobileActionHome [data-home-action='monthly-idea']{border-radius:0 0 16px 16px!important}
 #mobileActionHome .home-priority-card-head{justify-content:start}
-#mobileActionHome .home-priority-card:not([data-home-action="fund-summary"]) .home-priority-link{grid-area:1/3/3/4;justify-self:end}
-#mobileActionHome .home-priority-card:not([data-home-action="fund-summary"])>strong{grid-column:1/3;font-size:16px}
+#mobileActionHome .home-priority-card:not([data-home-action='fund-summary']) .home-priority-link{grid-area:1/3/3/4;justify-self:end}
+#mobileActionHome .home-priority-card:not([data-home-action='fund-summary'])>strong{grid-column:1/3;font-size:16px}
 #myStocks{padding:0 16px 4px}#myStocks header{margin:0 -16px 8px;padding:10px 16px 15px}
 }
+#myStocks .own-title span{white-space:nowrap}
+#myStocks .own-title small{min-width:0;text-wrap:balance}
+@media(max-width:359px){#myStocks .own-title{display:block}#myStocks .own-title small{max-width:none;text-align:left;margin-top:3px}}
+@media(min-width:1050px){
+#myStocks:not([hidden]){display:grid;grid-template-columns:minmax(315px,36%) minmax(0,1fr);padding:0}
+#myStocks header{margin:0;padding:18px 22px;align-content:center}
+#myStocks .own-list{padding:18px 22px 10px;align-self:center}
+#myStocks .own-row{gap:22px}
+}
+@media(min-width:769px){.desktop-home-dashboard.topbar .desk-lookup{display:block;border:1px solid #d6e1ed;border-radius:12px;padding:10px 16px;cursor:pointer;color:#155a99;background:white;font-weight:600}}
+@media(max-width:768px){.desk-lookup{display:none}}
 </style>
 </head>
 <body>
@@ -92,6 +103,7 @@
       <h1 class="page-title">홈</h1>
       <div class="updated" id="updatedAt">불러오는 중...</div>
     </div>
+    <button type="button" class="desk-lookup" onclick="window.parent.openGlobalSearch()">종목 검색</button>
     <div class="btn-row topbar-actions">
       <a href="trade.html?type=sell" class="btn">매도 요청</a>
       <button class="btn" onclick="navigateToAppRoute('presentations?view=prepare')" style="font-size:13px;">발표 준비</button>
@@ -786,7 +798,8 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
   box.innerHTML='<header><h2 id="ownTitle">'+escapeHtml(me.name||'회원')+'님의 투자 자산</h2><button type="button">내 거래 내역 ›</button>' +
     '<div class="own-total">'+(priced?won(account.totalAsset):'평가 대기')+'</div><div class="own-result">'+result+'</div>' +
     '<div class="own-base">원금 '+won(account.initialAmount)+'　·　장부 현금 '+(owner.base_amount==null?'—':won(account.cash))+'</div></header>' +
-    '<div class="own-title">내 보유 종목 '+positions.length+'<small>'+(positions.length?escapeHtml(portfolioPriceAsOf(positions,globalPriceMap||{})):'')+'</small></div>';
+    '<div class="own-list"><div class="own-title"><span>내 보유 종목 '+positions.length+'</span><small>'+(positions.length?escapeHtml(portfolioPriceAsOf(positions,globalPriceMap||{})):'')+'</small></div></div>';
+  const ownList=box.querySelector('.own-list');
   box.querySelector('button').onclick=()=>navigateToAppRoute('members?member='+encodeURIComponent(me.id));
   for(const p of positions){
     const row=document.createElement('div');row.className='own-row';
@@ -802,9 +815,9 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
       sell.onclick=()=>navigateToAppRoute('members?'+new URLSearchParams({desk:'1',member:me.id,code,side:'sell'}));
       row.append(sell);
     }else row.insertAdjacentHTML('beforeend','<small>종목 확인 필요</small>');
-    box.append(row);
+    ownList.append(row);
   }
-  if(!positions.length)box.insertAdjacentHTML('beforeend','<p>현재 보유 중인 종목이 없습니다.</p>');
+  if(!positions.length)ownList.insertAdjacentHTML('beforeend','<p>현재 보유 중인 종목이 없습니다.</p>');
   box.hidden=false;
 }
 

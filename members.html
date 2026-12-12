@@ -278,7 +278,7 @@ function setupTradeDesk(){
        if(x.owner_id===data.me)controls+=button('cancel',x.id,'신청 취소');
      }
      if(x.state==='approved'&&data.admin)controls='<div class="note">토스 주문 내역을 먼저 확인하세요. 재주문하지 마세요. 주문 취소는 토스에서 직접 하세요.</div><a href="https://www.tossinvest.com/" target="_blank" rel="noopener noreferrer">토스증권 열기 ↗</a>'+button('close',x.id,'미주문·취소 확인 후 종료');
-     return `<div class="ticket"><div class="order-head"><strong>${escapeHtml(x.stock)} · ${side(x)}</strong><b>${x.state==='filled'?label.filled:(delivery[x.delivery]||label[x.state])}</b></div>
+     return `<div class="ticket" data-notice="${escapeHtml(x.id)}"><div class="order-head"><strong>${escapeHtml(x.stock)} · ${side(x)}</strong><b>${x.state==='filled'?label.filled:(delivery[x.delivery]||label[x.state])}</b></div>
        <div>${escapeHtml(name(x.owner_id))} · ${x.symbol} · ${fmt(x.qty)}주 × ${won(x.price)} = ${won(x.qty*x.price)}</div>
        <div class="meta">신청 ${fmtTime(x.created_at)}${x.decided_at?' · 처리 '+fmtTime(x.decided_at):''}${x.fill_price?' · 체결가 '+won(x.fill_price):''}</div>${controls}</div>`;
    }).join('')||'<div class="meta">아직 신청 내역이 없습니다.</div>')+
@@ -383,6 +383,16 @@ function setupTradeDesk(){
      if(data.admin&&!p.action){status=await invoke({command:'status'});ready=status==='ready'}
      render();msg(feedback[status]||({create:'승인을 요청했습니다.',reject:'반려했습니다.',cancel:'신청을 취소했습니다.',close:'신청을 종료했습니다.'})[p.action]||'')}
    catch(e){problem(e)}finally{busy=false}
+   if(p.action)window.parent.postMessage('sss-notices',location.origin);
+   if(initialRoute && fundParams.get('desk')==='1' && !fundParams.has('side') && data){
+     initialRoute=false;
+     if(!root.open){skipToggle=true;root.open=true}
+     const id=fundParams.get('notice');
+     const card=Array.from(el('List').querySelectorAll('.ticket')).find(t=>t.dataset.notice===id);
+     if(card){card.style.outline='2px solid #2374c4';card.tabIndex=-1;card.focus({preventScroll:true})}
+     else if(id)msg('이 신청을 확인할 수 없습니다. 계정과 최근 신청 내역을 확인하세요.');
+     (card||el('List')).scrollIntoView({block:'start'});
+   }
    if(initialRoute&&openHolding){initialRoute=false;openHolding(fundParams.get('member'),fundParams.get('code'),fundParams.get('side'))}
  }
  el('List').onclick=async e=>{

@@ -27,6 +27,33 @@
   <button type="button" data-fund="picks" onclick="navigateToAppRoute('picks')">종목별</button>
   <button type="button" data-fund="trades" onclick="navigateToAppRoute('members?view=trades')">매매내역</button>
 </nav>
+<style>
+#desk{margin:10px 0 16px;color:inherit}
+#desk summary{cursor:pointer;font-weight:750;padding:13px 15px;border:1px solid #8294ab50;border-radius:12px}
+#desk summary span{font-size:12px;color:#3978df;margin-left:8px}
+#deskBody{padding:12px 3px}
+#desk .order-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#desk label,#desk .meta{font-size:12px;line-height:1.6}
+#desk label{display:block}
+#desk input,#desk select,#desk button,#desk a{box-sizing:border-box;border:1px solid #8398b455;border-radius:9px;padding:10px;font:inherit;color:inherit;background:transparent;min-height:40px}
+#desk input,#desk select{display:block;width:100%;margin-top:4px;font-size:15px}
+#desk button,#desk a{font-size:13px;cursor:pointer;font-weight:650;display:inline-block;margin:3px 4px 3px 0;text-decoration:none}
+#desk button.primary,#desk a{background:#195fc5;color:white}
+#desk button:disabled{opacity:.55;cursor:default}
+#desk .ticket{border-top:1px solid #8398b440;padding:13px 0;line-height:1.65;font-size:14px}
+#desk .order-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#desk .desk-total{font-weight:700;padding:10px 0;font-size:14px}
+#desk .whole{grid-column:1/-1}
+#desk .order-msg{font-size:13px;font-weight:bold;padding:6px 0}
+#desk .note{background:#4285da10;padding:10px 12px;border-radius:9px;font-size:12px;line-height:1.65;margin:8px 0}
+</style>
+<details id="desk"><summary>매수·매도 신청 <span id="deskCount"></span></summary>
+<div id="deskBody">
+<div class="order-head"><b id="deskTitle">매매 신청</b><button type="button" id="deskReload">목록 새로고침</button></div>
+<div class="note">관리자 승인 후 계좌 명의자가 토스증권에서 직접 주문합니다. 신청·승인만으로는 주문이 전송되지 않습니다.</div>
+<div class="order-msg" role="status" id="deskMsg"></div>
+<div id="deskForm"></div><div id="deskList"></div>
+</div></details>
   <div id="fundPanel" role="region" aria-label="투자 현황">장부를 불러오는 중입니다.</div>
   <div id="memberCards" class="member-cards-grid mb-card"></div>
 
@@ -185,6 +212,105 @@ async function readLedgerRows(table, columns, date) {
   }
 }
 
+function setupTradeDesk(){
+ const el=id=>document.getElementById('desk'+id);
+ const root=document.getElementById('desk');
+ const label={pending:'승인 대기',approved:'승인 · 체결 확인 전',rejected:'반려',cancelled:'신청 취소',closed:'종료',filled:'체결 일치'};
+ const live=x=>['pending','approved'].includes(x.state);
+ const name=id=>members.find(m=>m.id===id)?.name||'참여자';
+ const fmtTime=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+ const side=x=>x.side==='buy'?'매수':'매도';
+ const desc=x=>name(x.owner_id)+' · '+x.stock+' ('+x.symbol+') '+side(x)+' '+x.qty+'주 × '+won(x.price)+' = '+won(x.qty*x.price);
+ const call=async p=>{const {data,error}=await sb.rpc('sss_trade_desk',{p});if(error)throw error;return data};
+ let data,busy=false,selected=null,seq=0;
+ const msg=t=>{el('Msg').textContent=t};
+ const problem=e=>msg(e.code==='P0001'?e.message:'처리 결과를 확인할 수 없습니다. 목록을 새로고침하세요.');
+ const render=()=>{
+   selected=null;seq++;
+   const mine=members.filter(m=>m.is_active!==false&&(data.admin||m.id===data.me));
+   const items=data.items.slice().sort((a,b)=>Number(live(b))-Number(live(a)));
+   const count=items.filter(live).length;
+   el('Count').textContent=(data.admin?'관리자 · ':'')+(count?'진행 중 '+count+'건':'신청 내역');
+   el('Title').textContent=data.admin?'관리자 · 신청 및 승인':'내 매매 신청';
+   el('Form').innerHTML=mine.length?`<form id="deskOrder">
+    <div class="order-grid"><label>참여자<select id="deskOwner">${mine.map(m=>'<option value="'+m.id+'">'+escapeHtml(m.name)+'</option>').join('')}</select></label>
+    <label>구분<select id="deskSide"><option value="buy">매수</option><option value="sell">매도</option></select></label>
+    <div id="deskStock" class="whole"></div>
+    <label>수량 (주)<input id="deskQty" type="number" inputmode="numeric" required min="1" max="99999999" step="1" placeholder="수량 입력"></label>
+    <label>지정가 (원)<input id="deskPrice" type="number" inputmode="numeric" required min="1" max="999999999" step="1" placeholder="주당 가격"></label></div>
+    <div class="desk-total" id="deskTotal"></div><div id="deskLimit" class="meta"></div>
+    <button class="primary" type="submit" id="deskSubmit" disabled>승인 요청</button></form>`:'';
+   const button=(act,id,text)=>'<button type="button" data-action="'+act+'" data-id="'+id+'">'+text+'</button>';
+   el('List').innerHTML='<h3 style="font-size:15px;margin-top:18px">신청 내역 · 진행 중 및 최근 90일</h3>'+ (items.map(x=>{
+     let controls='';
+     if(x.state==='pending'){
+       if(data.admin)controls=button('approve',x.id,'승인')+button('reject',x.id,'반려');
+       if(x.owner_id===data.me)controls+=button('cancel',x.id,'신청 취소');
+     }
+     if(x.state==='approved'&&data.admin)controls='<div class="note">토스 미체결·체결 내역을 먼저 확인하세요. 중복 주문에 주의하세요. 실제 주문·취소는 토스에서만 가능합니다.</div><a href="https://www.tossinvest.com/" target="_blank" rel="noopener noreferrer">토스증권 열기 ↗</a>'+button('close',x.id,'미주문·취소 확인 후 종료');
+     return `<div class="ticket"><div class="order-head"><strong>${escapeHtml(x.stock)} · ${side(x)}</strong><b>${label[x.state]}</b></div>
+       <div>${escapeHtml(name(x.owner_id))} · ${x.symbol} · ${fmt(x.qty)}주 × ${won(x.price)} = ${won(x.qty*x.price)}</div>
+       <div class="meta">신청 ${fmtTime(x.created_at)}${x.decided_at?' · 처리 '+fmtTime(x.decided_at):''}${x.fill_price?' · 체결가 '+won(x.fill_price):''}</div>${controls}</div>`;
+   }).join('')||'<div class="meta">아직 신청 내역이 없습니다.</div>')+
+   '<div class="note">토스 동기화 후 승인 시점부터 7일 이내의 동일 참여자·종목·방향·수량 및 지정가 조건에 맞는 체결 한 건을 대조합니다. 부분 체결이나 연결되지 않은 거래는 관리자가 확인하세요. 신청 종료는 토스 주문을 취소하지 않습니다.</div>';
+   if(!mine.length)return;
+   if(mine.some(m=>m.id===data.me))el('Owner').value=data.me;
+   const owner=()=>mine.find(m=>m.id===el('Owner').value);
+   const val=()=>memberValuation(owner());
+   const update=()=>{
+     const v=val(),buy=el('Side').value==='buy',qty=Number(el('Qty').value),price=Number(el('Price').value);
+     const held=items.filter(x=>live(x)&&x.side==='buy'&&x.owner_id===owner().id).reduce((n,x)=>n+x.qty*x.price,0);
+     const cash=Math.max(0,Math.floor(v.cash-held));
+     el('Total').textContent='예상 '+(buy?'매수':'매도')+' 금액 '+won(qty*price);
+     el('Limit').textContent=buy?'장부상 신청 가능 '+won(cash)+' · 신청 중 '+won(held)+' · 수수료 별도':'보유 '+(selected?.quantity||0)+'주 · 매도 가능 수량은 신청 시 재검증';
+     el('Submit').disabled=!selected||!Number.isSafeInteger(qty*price)||qty<1||price<1||(buy?qty*price>cash:qty>selected.quantity);
+   };
+   const reset=()=>{
+     seq++;selected=null;msg('');el('Price').value='';el('Qty').value='';
+     if(el('Side').value==='sell'){
+       const pos=val().positions.filter(x=>x.quantity>0);
+       el('Stock').innerHTML='<label>보유 종목<select id="deskHolding"><option value="">'+(pos.length?'종목 선택':'보유 종목 없음')+'</option>'+pos.map((x,i)=>'<option value="'+i+'">'+escapeHtml(x.stock_name)+' · '+fmt(x.quantity)+'주</option>').join('')+'</select></label>';
+       el('Holding').onchange=()=>{selected=pos[el('Holding').value];el('Price').value='';update()};
+     }else{
+       el('Stock').innerHTML='<label>국내 종목 검색<input autocomplete="off" id="deskQuery" placeholder="종목명 또는 6자리 코드" maxlength="40"></label><div id="deskResults" class="meta"></div>';
+       el('Query').oninput=()=>{
+         const token=++seq,q=el('Query').value.trim();selected=null;update();el('Results').textContent=q?'검색 중…':'';
+         if(q)setTimeout(async()=>{if(token!==seq)return;
+           try{const list=await call({action:'search',q});if(token!==seq)return;
+             el('Results').textContent=list.length?'':'등록된 종목이 없습니다.';
+             for(const x of list){const b=document.createElement('button');b.type='button';b.textContent=x.name+' · '+x.code;
+               b.onclick=()=>{selected={stock_code:x.code,stock_name:x.name};el('Query').value=b.textContent;el('Results').textContent='선택 완료';update()};
+               el('Results').appendChild(b)}
+           }catch(e){if(token===seq)problem(e)}
+         },300)
+       };
+     }
+     update();
+   };
+   el('Owner').onchange=el('Side').onchange=reset;
+   el('Qty').oninput=el('Price').oninput=update;
+   el('Order').onsubmit=e=>{
+     e.preventDefault();if(!selected||el('Submit').disabled||busy)return;
+     const req={action:'create',owner:owner().id,code:selected.stock_code,side:el('Side').value,qty:+el('Qty').value,price:+el('Price').value};
+     if(confirm(desc({...req,owner_id:req.owner,stock:selected.stock_name,symbol:req.code})+'\n관리자에게 승인을 요청할까요?'))load(req);
+   };
+   reset();
+ };
+ async function load(p={}){
+   if(busy)return;busy=true;msg('확인 중…');
+   try{data=await call(p);render();msg(({create:'승인을 요청했습니다.',approve:'승인했습니다. 실제 주문은 토스증권에서 직접 제출하세요.',reject:'반려했습니다.',cancel:'신청을 취소했습니다.',close:'신청을 종료했습니다.'})[p.action]||'')}
+   catch(e){problem(e)}finally{busy=false}
+ }
+ el('List').onclick=e=>{
+   const b=e.target.closest('button[data-action]');if(!b||busy)return;
+   const {action,id}=b.dataset,x=data.items.find(i=>i.id===id);
+   const ask={approve:'승인할까요? 토스에 주문이 전송되지 않습니다.',reject:'반려할까요?',cancel:'신청을 취소할까요?',close:'토스에서 미주문 또는 취소를 확인하셨나요? SSS 신청만 종료합니다.'};
+   if(x&&confirm(desc(x)+'\n'+ask[action]))load({action,id})
+ };
+ el('Reload').onclick=()=>load();
+ root.ontoggle=()=>{if(root.open)load()};
+ load();
+}
 async function init() {
   await requireAuth();
   const snapshot=await sb.rpc('sss_toss_money');
@@ -197,6 +323,7 @@ async function init() {
     readLedgerRows("settlements","*, picks:trade_accounts(stock_name)","settled_at"),
     readLedgerRows("trades","*, members(name)","traded_at"),
   ]);
+  setupTradeDesk();
   expandedId=fundParams.get('member');
   renderMemberCards();
   if(!tradeView)await refreshMemberPrices();

@@ -1,0 +1,21 @@
+name: Fixie TLS check
+on: workflow_dispatch
+permissions: {}
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main'
+    environment: toss-sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check TLS tunnel without account credentials
+        env:
+          FIXIE_URL: ${{ secrets.FIXIE_URL }}
+        shell: bash
+        run: |
+          set +x
+          [[ "$FIXIE_URL" =~ ^https://fixie:[A-Za-z0-9._~%+-]+@[a-zA-Z0-9-]+[.]usefixie[.]com:443$ ]] || exit 2
+          export -n FIXIE_URL
+          result=$(printf 'proxy = "%s"\n' "$FIXIE_URL" | /usr/bin/curl -q --silent --config - --head --output /dev/null --noproxy '' --max-time 20 --write-out '%{http_connect} %{http_code}' https://openapi.tossinvest.com/oauth2/token)
+          echo "CONNECT and destination HTTP status: $result"
+          [[ "$result" =~ ^200[[:space:]](200|400|401|403|404|405)$ ]]

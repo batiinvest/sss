@@ -1,0 +1,359 @@
+name: SSS daily sync
+on:
+  schedule:
+    - cron: '30 11 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Sync confirmed trades into SSS
+        type: choice
+        options: [sync]
+        default: sync
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: sss-toss-fixie
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: toss-sync
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Sync confirmed KRW trades and check the recorded status
+        env:
+          FIXIE_URL: ${{ secrets.FIXIE_URL }}
+          TOSS_CLIENT_ID: ${{ secrets.TOSS_CLIENT_ID }}
+          TOSS_CLIENT_SECRET: ${{ secrets.TOSS_CLIENT_SECRET }}
+          SSS_EMAIL: ${{ secrets.SSS_EMAIL }}
+          SSS_PASSWORD: ${{ secrets.SSS_PASSWORD }}
+        run: |
+          node <<'NODE'
+          'use strict';
+          const TossSync = (() => {
+            const day = time => new Date(Date.parse(time) + 32400000).toISOString().slice(0,10);
+            const positive = v => +v > 0 && Number.isInteger(+v) && +v <= 2147483647;
+            const validNumber = v => /^(?:\d+)(?:\.\d+)?$/.test(String(v)) && Number.isFinite(+v);
+            function compare(file, positions, ideas, trades, members, now) {
+              const age = now - Date.parse(file?.asOf);
+              if (file?.format !== 'sss-toss-1' || !Array.isArray(file.holdings) || !Array.isArray(file.orders)
+                || !validNumber(file.buyingPower) || !Number.isFinite(age) || age < -60000) throw Error('SSS 토스 조회 파일과 PC 시간을 확인하세요.');
+              const assets = new Map(), ids = new Set();
+              const active = new Map(members.filter(m => m.is_active).map(m => [m.id,m.name]));
+              const asset = symbol => {
+                if (!assets.has(symbol)) assets.set(symbol,{symbol, name:symbol, local:0, broker:0, cost:0, pending:0});
+                return assets.get(symbol);
+              };
+              for (const h of file.holdings) {
+                if (!h.symbol || !['KRW','USD'].includes(h.currency) || !validNumber(h.quantity) || asset(h.symbol).currency) throw Error('잔고 데이터 확인이 필요합니다.');
+                Object.assign(asset(h.symbol),{currency:h.currency,name:h.name || h.symbol,average:h.average,broker:+h.quantity,last:h.last});
+              }
+              for (const p of positions) {
+                if (p.status !== 'hold') continue;
+                if (!p.stock_code || !positive(p.buy_quantity)) throw Error('SSS 보유 수량을 확인하세요.');
+                const a = asset(p.stock_code);
+                a.local += +p.buy_quantity;
+                a.cost += +p.buy_quantity * +p.buy_price;
+                a.name = p.stock_name;
+              }
+              const codes = new Map(positions.map(p => [p.pick_id,p.stock_code]));
+              const rows = [...file.orders].sort((a,b) => Date.parse(a.at)-Date.parse(b.at)).map(o => {
+                if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/.test(o.id) || ids.has(o.id) || !o.symbol) throw Error('주문 식별자가 없거나 중복되었습니다.');
+                ids.add(o.id);
+                const a = asset(o.symbol);
+                const note = 'SSS-TOSS-' + o.id;
+                const row = {o,a};
+                const hold = reason => ({...row,reason});
+                if (trades.some(t => t.note === note)) return hold('등록 완료');
+                if (o.currency !== 'KRW' || !/^[A-Z0-9]{6}$/.test(o.symbol)) return hold('해외·기타');
+                if (!['BUY','SELL'].includes(o.side) || o.status !== 'FILLED' || !validNumber(o.price) || !validNumber(o.quantity)
+                  || !positive(o.price) || !positive(o.quantity) || !Number.isSafeInteger(+o.amount) || +o.amount !== +o.price * +o.quantity
+                  || !Number.isFinite(Date.parse(o.at)) || Date.parse(o.at)>Math.min(now,Date.parse(file.asOf)) || !/(Z|[+-]\d\d:\d\d)$/.test(o.at)) return hold('체결 상세 확인');
+                if (Date.parse(o.at)<Date.parse(file.asOf)-31*86400000) return hold('조회 기간 확인');
+                const date = day(o.at), type = o.side.toLowerCase();
+                const history = trades.filter(t => codes.get(t.pick_id) === o.symbol);
+                const manual=history.filter(t=>day(t.traded_at)===date && t.trade_type===type && !/^SSS-TOSS-/.test(t.note||''));
+                if (manual.length) {
+                  const t=manual[0], p=positions.find(x=>x.pick_id===t.pick_id);
+                  if (type==='sell' && manual.length===1 && p?.status==='sold' && !a.local && !a.broker
+                    && t.id && p.member_id===t.member_id && active.has(t.member_id)
+                    && +t.quantity===+o.quantity && +t.price===+o.price
+                    && !history.some(x=>x.id!==t.id && day(x.traded_at)>=date)
+                    && file.orders.filter(x=>x.symbol===o.symbol && x.side==='SELL').length===1) {
+                    a.name=p.stock_name || o.symbol;
+                    return {...row,reason:'기존 매도 확인',existingSale:t.id,member:t.member_id,owner:active.get(t.member_id)};
+                  }
+                  return hold('수기 거래 대조');
+                }
+                if (history.some(t => Date.parse(t.traded_at)>Date.parse(o.at))) return hold('과거 거래 확인');
+                const held = positions.filter(p => p.stock_code===o.symbol && p.status==='hold');
+                const picks = ideas.filter(p => p.stock_code===o.symbol && p.month===date.slice(0,7));
+                const owners = new Set([...held,...(type==='buy'?picks:[])].map(p=>p.member_id));
+                const [owner] = owners;
+                if (held.length>1 || owners.size!==1 || !active.has(owner)) return hold('담당자 확인');
+                if (type==='sell' && (!held.length || +(held[0]._corporatePosition?.tradableQuantity ?? held[0].buy_quantity) < +o.quantity)) return hold('매도 수량 확인');
+                a.name = held[0]?.stock_name || picks[0]?.stock_name || a.name;
+                a.pending += (type==='buy'?1:-1)*+o.quantity;
+                return {...row,owner:active.get(owner),payload:{member_id:owner,...(held.length?{position_id:held[0].pick_id}:{stock_code:o.symbol}),
+                  trade_type:type,price:+o.price,quantity:+o.quantity,note,traded_at:new Date(o.at).toISOString()}};
+              });
+              for (const row of rows) {
+                if (!row.payload) continue;
+                const a = row.a;
+                if (age>900000) row.reason='새 파일 필요';
+                else if (a.currency==='USD' || a.local+a.pending!==a.broker || !a.pending) row.reason='잔고 대조 필요';
+                else if (rows.some(r=>r.a===a && r.reason && r.reason!=='등록 완료')) row.reason='같은 종목 확인';
+                else if (rows.some(r=>r.a===a && r.payload && r.o.side!==row.o.side)) row.reason='매수·매도 순서 확인';
+              }
+              return {assets:[...assets.values()].filter(a=>a.local||a.broker), rows};
+            }
+            function reconcile(file,positions,ideas,trades,members,now=Date.now()) {
+              const first=compare(file,positions,ideas,trades,members,now);
+              const unique=r=>first.rows.filter(x=>x.a===r.a && x.reason!=='등록 완료').length===1;
+              const exits=first.rows.filter(r=>unique(r) && (r.existingSale || (r.payload?.trade_type==='sell'
+                && r.a.broker===0 && r.a.local===+r.o.quantity && (!r.reason || r.reason==='새 파일 필요'))));
+              const ownerOf=r=>r.member ?? r.payload.member_id;
+              const entries=first.rows.filter(r=>r.o.side==='BUY' && unique(r) && r.a.currency==='KRW'
+                && !r.a.local && r.a.broker===+r.o.quantity && (r.payload || (r.reason==='담당자 확인'
+                && !ideas.some(p=>p.stock_code===r.o.symbol && p.month===day(r.o.at).slice(0,7)))));
+              const pairs=[];
+              // Prioritize same-day matches, then require mutual uniqueness within seven calendar days.
+              for (const days of [0,7]) {
+                const eligible=(s,b)=>(!b.payload || ownerOf(s)===b.payload.member_id)
+                  && Date.parse(s.o.at)<=Date.parse(b.o.at)
+                  && Date.parse(day(b.o.at))-Date.parse(day(s.o.at))<=days*86400000;
+                const sells=exits.filter(s=>!pairs.some(p=>p.sell===s));
+                const buys=entries.filter(b=>!pairs.some(p=>p.buy===b));
+                for (const buy of buys) {
+                  const matches=sells.filter(s=>eligible(s,buy));
+                  if (matches.length!==1 || buys.filter(b=>eligible(matches[0],b)).length!==1) continue;
+                  pairs.push({sell:matches[0],buy});
+                }
+              }
+              // These temporary assignments never modify monthly recommendations.
+              const inferred=pairs.map(({sell,buy})=>({stock_code:buy.o.symbol,member_id:ownerOf(sell),
+                stock_name:buy.a.name,month:day(buy.o.at).slice(0,7)}));
+              const plan=pairs.length?compare(file,positions,[...ideas,...inferred],trades,members,now):first;
+              plan.switches=pairs.map(pair=>{
+                const sell=plan.rows.find(r=>r.o.id===pair.sell.o.id);
+                const buy=plan.rows.find(r=>r.o.id===pair.buy.o.id);
+                const reason=(sell.existingSale ? null : sell.reason) || buy.reason;
+                buy.reason=reason || '교체 확인 대기';
+                if (!sell.existingSale) sell.reason=buy.reason;
+                return {sell,buy,reason};
+              });
+              for (const row of plan.rows) {
+                if (!row.reason && row.o.side==='SELL' && !row.a.broker && entries.some(b=>!pairs.some(p=>p.buy===b)
+                  && Date.parse(b.o.at)>=Date.parse(row.o.at) && Date.parse(day(b.o.at))-Date.parse(day(row.o.at))<=604800000))
+                  row.reason='교체 관계 확인';
+              }
+              return plan;
+            }
+            return {reconcile,day};
+          })();
+          
+          const {day,reconcile}=TossSync;
+          const fs=require('node:fs'), {createHash}=require('node:crypto'),{spawn}=require('node:child_process');
+          const hash=s=>createHash('sha256').update(s).digest('hex');
+          const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+          
+          const supabase='https://xqqrxmxjvvzxcfxmqfks.supabase.co';
+          const toss='https://openapi.tossinvest.com';
+          const key=()=>fs.readFileSync('js/config.js','utf8').match(/const SUPABASE_ANON\s*=\s*'([^']+)'/)[1];
+          function idFor(orderId) {
+            if (typeof orderId!=='string'||!orderId) throw Error('order-id');
+            return hash('SSS:toss:v1:'+orderId).slice(0,32).replace(/^(........)(....)(....)(....)/,'$1-$2-$3-$4-');
+          }
+          async function request(url,opts,stage) {
+            const res=await fetch(url,{...opts,redirect:'error',signal:AbortSignal.timeout(15000)});
+            if (!res.ok) throw Error(stage+'-'+res.status);
+            return res.json();
+          }
+          async function session(s,credentials) {
+            const auth=await request(supabase+'/auth/v1/token?grant_type='+(credentials?'password':'refresh_token'),{
+              method:'POST',headers:{apikey:key(),'Content-Type':'application/json'},
+              body:JSON.stringify(credentials||{refresh_token:s.refresh})},'sss-auth');
+            if (!auth.refresh_token || !auth.access_token) throw Error('sss-login');
+            s.refresh=auth.refresh_token;
+            return {token:auth.access_token,until:Date.now()+(auth.expires_in-120)*1000};
+          }
+          async function rpc(auth,method,body={}) {
+            return request(supabase+'/rest/v1/rpc/sss_toss_'+method,{method:'POST',
+              headers:{apikey:key(),Authorization:'Bearer '+auth.token,'Content-Type':'application/json'},body:JSON.stringify(body)},'sss-'+method);
+          }
+          async function broker(s,store=()=>{},send=request) {
+            if (!s.token || s.expiry<Date.now()+120000) {
+              const a=await send(toss+'/oauth2/token',{method:'POST',body:new URLSearchParams({
+                grant_type:'client_credentials',client_id:s.client,client_secret:s.secret})},'toss-auth');
+              if (!a.access_token || !(a.expires_in>120)) throw Error('toss-token');
+              s.token=a.access_token;
+              s.expiry=Date.now()+a.expires_in*1000;
+              store(s);
+            }
+            const headers={Authorization:'Bearer '+s.token};
+            async function read(endpoint) {
+              const res=await send(toss+'/api/v1/'+endpoint,{method:'GET',headers},'toss-read');
+              if (!res.result) throw Error('toss-format');
+              return res.result;
+            }
+            const accounts=await read('accounts');
+            if (!Array.isArray(accounts)||accounts.length!==1 || !accounts[0].accountNo || !Number.isInteger(accounts[0].accountSeq)) throw Error('account-count');
+            const fingerprint=hash(String(accounts[0].accountNo));
+            if (s.account && s.account!==fingerprint) throw Error('account-changed');
+            s.account=fingerprint;
+            headers['X-Tossinvest-Account']=String(accounts[0].accountSeq);
+            const asOf=new Date().toISOString();
+            const orders=[],seen=new Set();
+            const from=day(new Date(Date.now()-29*86400000).toISOString());
+            let cursor;
+            do {
+              const page=await read('orders?status=CLOSED&limit=100&from='+from+(cursor?'&cursor='+encodeURIComponent(cursor):''));
+              if (!Array.isArray(page.orders)||page.hasNext&&!page.nextCursor) throw Error('order-page');
+              for (const o of page.orders) {
+                const e=o.execution;
+                if (!e || !(+e.filledQuantity>0)) {
+                  if (o.status==='FILLED') throw Error('execution-missing');
+                  continue;
+                }
+                if (o.currency!=='KRW') continue;
+                orders.push({id:idFor(o.orderId),symbol:o.symbol,currency:o.currency,status:o.status,side:o.side,
+                  at:e.filledAt,price:e.averageFilledPrice,quantity:e.filledQuantity,amount:e.filledAmount});
+              }
+              cursor=page.nextCursor;
+              if (cursor) {
+                if (seen.has(cursor)||seen.size>=99) throw Error('order-cursor');
+                seen.add(cursor); await sleep(600);
+              }
+            } while(cursor);
+            const {items}=await read('holdings');
+            if (!Array.isArray(items)) throw Error('holdings');
+            const holdings=items.filter(h=>h.currency==='KRW').map(h=>({symbol:h.symbol,currency:h.currency,quantity:h.quantity,name:h.name,average:h.averagePurchasePrice}));
+            return {format:'sss-toss-1',asOf,holdings,orders};
+          }
+          function prepare(snapshot,ledger,start,now=Date.now()) {
+            if (!Number.isFinite(Date.parse(start))) throw Error('start');
+            const orders=snapshot.orders.filter(o=>!Number.isFinite(Date.parse(o.at)) || Date.parse(o.at)>=Date.parse(start));
+            const confirmed=orders.filter(o=>o.side==='SELL' && ledger.trades.some(t=>t.note==='SSS-TOSS-'+o.id));
+            // The reconciliation helper validates cash for file imports. This service never reads or reports cash.
+            const plan=reconcile({...snapshot,orders,buyingPower:0},ledger.positions,ledger.ideas,ledger.trades,ledger.members,now);
+            const batch=[], review=[];
+            for (const row of plan.rows) {
+              if (row.reason==='등록 완료'||row.existingSale) continue;
+              // A date match alone cannot authorize assigning a new purchase to a member.
+              const pair=plan.switches.find(p=>p.buy===row || p.sell===row);
+              const inferred=pair && !ledger.ideas.some(i=>i.stock_code===pair.buy.o.symbol && i.month===day(pair.buy.o.at).slice(0,7)
+                && i.member_id===pair.buy.payload?.member_id);
+              let reason=row.reason;
+              if (pair && !pair.reason && (!inferred || pair.sell===row)) reason=null;
+              if (!reason && row.payload.stock_code && !ledger.listed.includes(row.payload.stock_code)) reason='종목 목록 확인';
+              if (reason) {
+                const prev=confirmed.filter(o=>Date.parse(o.at)<=Date.parse(row.o.at)
+                  && Date.parse(day(row.o.at))-Date.parse(day(o.at))<=604800000
+                  && !snapshot.holdings.some(h=>h.symbol===o.symbol && +h.quantity>0));
+                const prior=row.o.side==='BUY' && prev.length===1 ? prev[0] : null;
+                const priorTrade=prior && ledger.trades.find(t=>t.note==='SSS-TOSS-'+prior.id);
+                review.push({symbol:row.o.symbol,side:row.o.side,at:row.o.at,qty:row.o.quantity,reason,
+                  previous:pair?.sell.o.symbol || prior?.symbol,
+                  suggested:pair?.sell.owner || (priorTrade && ledger.members.find(m=>m.id===priorTrade.member_id)?.name)});
+              } else batch.push({id:row.o.id,trade:row.payload});
+            }
+            for (const a of plan.assets) {
+              const projected=batch.filter(b=>plan.rows.some(r=>r.o.id===b.id&&r.a===a))
+                .reduce((q,b)=>q+(b.trade.trade_type==='buy'?1:-1)*b.trade.quantity,a.local);
+              if (projected!==a.broker&&!review.some(r=>r.symbol===a.symbol)) review.push({symbol:a.symbol,reason:'수량 차이',qty:a.broker,local:projected});
+            }
+            return {p_revision:ledger.revision,p_asof:snapshot.asOf,p_batch:batch,p_review:review};
+          }
+          const base='https://openapi.tossinvest.com';
+          function proxyURL(raw) {
+            if (!/^https?:\/\/fixie:[^@\s]+@[a-z0-9-]+\.usefixie\.com(?::80|:443)?\/?$/i.test(raw)) throw Error('proxy-format');
+            const u=new URL(raw);
+            u.protocol='https:'; u.port='443';
+            return u.href;
+          }
+          function quote(s) {
+            if (typeof s!=='string'||/[\x00-\x1f\x7f]/.test(s)) throw Error('bad-field');
+            return JSON.stringify(s);
+          }
+          function config(proxy,url,opts,probe=false) {
+            const lines=['proxy = '+quote(proxyURL(proxy)),'url = '+quote(url)];
+            if (probe) {
+              if (url!==base+'/oauth2/token'||opts.method!=='HEAD') throw Error('probe-only');
+              lines.push('head');
+            } else if (url===base+'/oauth2/token' && opts.method==='POST' && opts.body instanceof URLSearchParams) {
+              lines.push('data = '+quote(opts.body.toString()));
+            } else {
+              const u=new URL(url);
+              if (u.origin!==base||u.username||u.password||u.hash||opts.method!=='GET'||
+                  !['/api/v1/accounts','/api/v1/orders','/api/v1/holdings'].includes(u.pathname)) throw Error('read-only');
+              for(const [name,v] of Object.entries(opts.headers)) {
+                if (!['Authorization','X-Tossinvest-Account'].includes(name)) throw Error('unexpected-header');
+                lines.push('header = '+quote(name+': '+v));
+              }
+            }
+            return lines.join('\n')+'\n';
+          }
+          // The process table, inherited environment and logs must never contain credentials.
+          function curl(input) {
+            return new Promise((resolve,reject)=>{
+              const child=spawn('/usr/bin/curl',['-q','--silent','--proto','=https','--noproxy','','--max-time','20',
+                '--max-filesize','1000000','--write-out','\n%{http_code}','--config','-'],
+                {env:{LANG:'C'},stdio:['pipe','pipe','ignore']});
+              let data='';
+              child.stdout.setEncoding('utf8');
+              child.stdout.on('data',part=>{data+=part;if(data.length>1100000) child.kill();});
+              child.stdin.on('error',()=>reject(Error('proxy-stdin')));
+              child.on('error',()=>reject(Error('proxy-start')));
+              child.on('close',code=>code!==0?reject(Error('proxy-connect')):resolve({status:Number(data.slice(-3)),body:data.slice(0,-4)}));
+              child.stdin.end(input);
+            });
+          }
+          function transport(proxy,execute=curl) {
+            let n=0;
+            return async(url,opts,stage)=>{
+              if (++n>6) throw Error('page-budget');
+              const result=await execute(config(proxy,url,opts));
+              if (result.status!==200) throw Error(stage+'-'+result.status);
+              return JSON.parse(result.body);
+            };
+          }
+          
+          async function sync(){
+            const e=process.env;
+            const auth=await session({},{email:e.SSS_EMAIL.trim(),password:e.SSS_PASSWORD});
+            try {
+              const status=await rpc(auth,'status');
+              const start='2026-12-12T16:31:00+09:00';
+              if(Date.parse(start)>Date.now())throw Error('start');
+              const ledger=await rpc(auth,'ledger');
+              if(!ledger.revision||!ledger.positions.length)throw Error('ledger');
+              await rpc(auth,'fixie_reserve',{p_daily:process.env.GITHUB_EVENT_NAME==='schedule'});
+              const data=await broker({client:e.TOSS_CLIENT_ID,secret:e.TOSS_CLIENT_SECRET},()=>{},transport(e.FIXIE_URL));
+              if(!data.holdings.length&&!data.orders.length)throw Error('empty');
+              const draft=prepare(data,ledger,start);
+              if(!status.checked_at&&(draft.p_batch.length||draft.p_review.length))throw Error('baseline');
+              if(draft.p_review.length){
+                // Never commit an incomplete replacement or an inconsistent set of trades.
+                for(const item of draft.p_batch){
+                  const order=data.orders.find(o=>o.id===item.id);
+                  draft.p_review.push({symbol:order.symbol,side:order.side,at:order.at,qty:order.quantity,reason:'Batch held for review'});
+                }
+                draft.p_batch=[];
+              }
+              const n=await rpc(auth,'commit',draft);
+              const after=await rpc(auth,'status');
+              if(n!==draft.p_batch.length||after.applied!==n||!Array.isArray(after.review)||after.review.length!==draft.p_review.length||Date.parse(after.checked_at)!==Date.parse(data.asOf))throw Error('verification');
+              if(after.review.length)throw Error('review-required');
+              console.log('Sync verified');
+              if(!status.checked_at)console.log('Initial baseline verified without trade changes');
+            } finally {
+              await fetch(supabase+'/auth/v1/logout?scope=local',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{apikey:key(),Authorization:'Bearer '+auth.token}}).catch(()=>{});
+            }
+          }
+          sync().catch(err=>{console.error(/^(sss-[a-z_]+-[0-9]{3}|toss-(auth|read)-[0-9]{3}|review-required|empty|ledger|verification|baseline|account-count|proxy-connect|page-budget)$/.test(err.message)?err.message:'validation-failed');process.exitCode=1});
+          NODE

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <!-- 스타일: css/style.css 참조 -->
 <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
+<style>html:not(.can-schedule) :is(button[onclick*="openForm("],button[onclick*="editSchedule("],button[onclick*="confirmDelete("],#detailEditBtn,#detailDeleteBtn){display:none!important}</style>
 </head>
 <body>
 <div class="layout" style="display:block;"><main class="main">
@@ -489,8 +490,11 @@ async function copyScheduleToClipboard(scheduleId, e) {
   window.prompt('자동으로 복사하지 못했습니다. 아래 내용을 복사해 오픈채팅방에 붙여넣으세요.', text);
   return false;
 }
+let scheduleAdmin=false;
 async function init() {
   await requireAuth();
+  scheduleAdmin=await isAdmin();
+  document.documentElement.classList.toggle('can-schedule',scheduleAdmin);
   checkDBConnection();
   _loadCalState();   // 발표순서에서 이동한 달 상태 복원
 
@@ -1061,6 +1065,7 @@ function isScheduleFormDirty() {
 }
 
 function openForm(prefill={}) {
+  if(!scheduleAdmin)return;
   if (!scheduleDataReady) {
     toast('일정 데이터를 모두 확인한 뒤 편집할 수 있습니다. 새로고침해 주세요.');
     return;
@@ -1134,6 +1139,7 @@ function editSchedule(id) {
 
 async function saveSchedule(event) {
   event?.preventDefault?.();
+  if(!scheduleAdmin)return;
   if (!scheduleDataReady) {
     showScheduleFormError('일정 데이터를 모두 확인하지 못해 저장하지 않았습니다. 새로고침해 주세요.');
     return;
@@ -1373,6 +1379,7 @@ async function saveSchedule(event) {
 }
 
 async function confirmDelete(id) {
+  if(!scheduleAdmin)return;
   if (!scheduleDataReady) {
     toast('일정 데이터를 모두 확인하지 못해 삭제하지 않았습니다. 새로고침해 주세요.');
     return;

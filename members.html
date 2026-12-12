@@ -59,11 +59,14 @@ function cashPanel(cash,valuations){
     '<br>연결된 거래 '+Object.keys(money.costs||{}).length+'건 · 수수료 '+won(charges[0])+' · 세금 '+won(charges[1])+'</p>';
   if(money.power==null)return stampLine;
   const gap=money.power-Math.round(cash);
+  const sumFlow=kind=>(money.flows||[]).filter(f=>f.kind===kind&&f.settled&&!f.cancel).reduce((n,f)=>n+Number(f.net??f.amount??0),0);
+  const income=sumFlow('INTEREST')+sumFlow('DIVIDEND');
   const labels={DEPOSIT:'입금',WITHDRAWAL:'출금',EXCHANGE_IN:'환전 입금',EXCHANGE_OUT:'환전 출금',DIVIDEND:'배당',INTEREST:'이자',FEE:'수수료',SECURITIES_TRANSFER_IN:'입고',SECURITIES_TRANSFER_OUT:'출고'};
   const entries=(money.flows||[]).map(f=>`<tr><td class="left">${escapeHtml(f.date||'—')}</td><td class="left">${escapeHtml(labels[f.kind]||'기타')} ${escapeHtml(f.symbol||'')}</td><td>${fmt(f.net??f.amount)}</td><td>${f.cancel?'취소':f.settled?'결제':'미결제'}</td></tr>`).join('');
   return `<section class="fund-box"><div class="fund-head"><h2>토스 대조 · 관리자</h2><b>주문가능금액 ${won(money.power)}</b></div>
     <p class="fund-note">SSS 현금 ${won(Math.round(cash))} · 차이 <strong>${signedWon(gap)}</strong> · 비용 미연결 ${money.unmatched}건<br>주문가능금액은 예수금과 다를 수 있습니다. 차액은 개인에게 배분하지 않습니다.</p>
     ${stampLine}
+    ${money.complete?`<p class="fund-note">2026년 1월 이후 · 순입금 ${won(sumFlow('DEPOSIT')-sumFlow('WITHDRAWAL'))} · 매매 결제 순액 ${money.netTrades==null?'—':signedWon(money.netTrades)}<br>세후 이자 ${won(sumFlow('INTEREST'))} · 배당 ${won(sumFlow('DIVIDEND'))} · 이자·배당 제외 차이 ${signedWon(gap-income)}</p>`:''}
     <details><summary class="fund-note" style="cursor:pointer">입출금 · 배당 · 이자 ${money.complete?'('+money.flows.length+'건)':'조회 미완료'}</summary>
     <p class="fund-note">2026년 1월부터 원화 기준 · 개인 귀속 확인 전 · ${money.complete?'거래별 금액은 원 단위입니다.':'마지막 조회 자료가 표시될 수 있습니다.'}</p>
     <div class="fund-scroll"><table class="fund-table"><thead><tr><th class="left">결제일</th><th class="left">구분</th><th>금액</th><th>상태</th></tr></thead><tbody>${entries}</tbody></table></div></details></section>`;
@@ -101,7 +104,7 @@ function tradeTable(list){
     return `<tr><td class="left">${dateLabel(t.traded_at)}<small>${name}</small></td>
       <td class="left stock">${stock}</td><td class="${side==='매수'?'up':'dn'}">${side}</td>
       <td>${fmt(t.quantity)}주<small>${fmt(t.price)}원</small></td>
-      <td>${fmt(t.quantity*t.price)}<small>${cost?'수수료 '+fmt(cost[0])+' · 세금 '+fmt(cost[1]):'비용 미연결'}</small></td><td class="${tone(gain)}">${gain==null?'—':delta(gain)}</td></tr>`;
+      <td>${fmt(t.quantity*t.price+(cost?.[2]||0))}<small>${cost?'수수료 '+fmt(cost[0])+' · 세금 '+fmt(cost[1])+(cost[2]?' · 매입액 보정 '+signedWon(cost[2]):''):'비용 미연결'}</small></td><td class="${tone(gain)}">${gain==null?'—':delta(gain)}</td></tr>`;
   }).join('');
   return `<div class="fund-scroll" tabindex="0" role="region" aria-label="체결일순 거래 내역"><table class="fund-table">
     <thead><tr><th class="left">체결일 · 참여자</th><th class="left">종목</th><th>구분</th><th>수량 · 단가</th><th>거래금액</th><th>확정손익</th></tr></thead>

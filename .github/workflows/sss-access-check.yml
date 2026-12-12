@@ -1,0 +1,44 @@
+name: SSS access check
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: toss-sync
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify SSS login and ledger access
+        env:
+          EMAIL: ${{ secrets.SSS_EMAIL }}
+          PASSWORD: ${{ secrets.SSS_PASSWORD }}
+        run: |
+          node <<'NODE'
+          const config = require('node:fs').readFileSync('js/config.js','utf8');
+          const base = 'https://xqqrxmxjvvzxcfxmqfks.supabase.co';
+          const headers = {'Content-Type':'application/json',apikey:config.match(/const SUPABASE_ANON\s*=\s*'([^']+)'/)[1]};
+          async function check(stage,path,data) {
+            const r=await fetch(base+path,{headers,redirect:'error',method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(15000)});
+            console.log(stage+' HTTP '+r.status);
+            if(!r.ok) throw Error();
+            return r.text();
+          }
+          async function run(){
+            const login=JSON.parse(await check('login','/auth/v1/token?grant_type=password',{email:process.env.EMAIL,password:process.env.PASSWORD}));
+            if(!login.access_token) throw Error();
+            headers.Authorization='Bearer '+login.access_token;
+            try {
+              const trades=JSON.parse(await check('trades','/rest/v1/trades?select=id&limit=1'));
+              if(!Array.isArray(trades)||!trades.length) throw Error();
+              await check('admin','/rest/v1/rpc/sss_ca_require',{p_admin:true});
+              const ledger=JSON.parse(await check('ledger','/rest/v1/rpc/sss_toss_ledger',{}));
+              if(!ledger.revision||!Array.isArray(ledger.positions)) throw Error();
+              console.log('Ledger verified');
+            } finally {await check('logout','/auth/v1/logout?scope=local',{});}
+          }
+          run().catch(()=>{process.exitCode=1});
+          NODE

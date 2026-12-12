@@ -19,14 +19,17 @@
         <h1 class="page-title">투자 현황</h1>
         <div class="updated">실제 매매 기록으로 계산한 보유 수량과 손익입니다. 탑픽은 별도 화면에서 관리합니다.</div>
       </div>
-      <button class="btn btn-primary" onclick="navigateToAppRoute('trade')">매수·매도 등록</button>
+      <button class="btn btn-primary" onclick="navigateToAppRoute('members?desk=1&side=buy')">매수 신청</button>
     </div>
 
-    <nav class="fund-nav" aria-label="투자 현황">
+    <nav class="fund-nav sss-invest" aria-label="투자 현황">
   <button type="button" data-fund="members" onclick="navigateToAppRoute('members')">참여자별</button>
   <button type="button" data-fund="picks" aria-current="page" onclick="navigateToAppRoute('picks')">종목별</button>
+  <button type="button" data-fund="ideas" onclick="navigateToAppRoute('top-picks')">탑픽</button>
+  <button type="button" data-fund="request" onclick="navigateToAppRoute('members?desk=1&side=buy')">매매 신청</button>
   <button type="button" data-fund="trades" onclick="navigateToAppRoute('members?view=trades')">매매내역</button>
 </nav>
+<style>.sss-invest.fund-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:4px;border:none;background:#eaf0f7;border-radius:13px;margin:0 0 14px}.sss-invest.fund-nav button{min-width:0;padding:10px 0;border:0;background:none;color:#465f76;min-height:42px;cursor:pointer;font-size:clamp(11px,3.25vw,14px);letter-spacing:-.45px;white-space:nowrap;font-weight:600;border-radius:10px}.sss-invest.fund-nav button[aria-current=page]{background:white;color:#1056a1;box-shadow:0 1px 4px #1537581c;font-weight:750}</style>
 <section class="investment-workspace" aria-labelledby="investmentWorkspaceTitle">
       <div class="investment-workspace-head">
         <div>
@@ -132,8 +135,8 @@
     <div id="investmentDetailBody"></div>
     <div class="detail-actions">
       <button type="button" class="btn" id="investmentShareBtn">공유 링크 복사</button>
-      <button type="button" class="btn" id="investmentBuyBtn">매수 등록</button>
-      <button type="button" class="btn btn-primary" id="investmentSellBtn">매도 등록</button>
+      <button type="button" class="btn" id="investmentBuyBtn">매수 신청</button>
+      <button type="button" class="btn btn-primary" id="investmentSellBtn">매도 신청</button>
     </div>
   </section>
 </div>
@@ -406,8 +409,8 @@ function renderInvestmentStage(items, containerId, mode) {
     const empty = mode === 'ideas'
       ? ['이번 달 아이디어가 없습니다.', '새 아이디어를 등록하거나 보유 중 탭을 확인하세요.', '아이디어 등록', 'openPickForm()']
       : mode === 'holding'
-        ? ['현재 보유 중인 종목이 없습니다.', '매수 거래를 등록하면 이곳에서 수량과 평가 현황을 확인할 수 있습니다.', '매수 등록', "navigateToAppRoute('trade')"]
-        : ['완료된 투자 기록이 없습니다.', '매도가 완료되면 확정 성과가 이곳에 쌓입니다.', '매수 등록', "navigateToAppRoute('trade')"];
+        ? ['현재 보유 중인 종목이 없습니다.', '매수 거래를 등록하면 이곳에서 수량과 평가 현황을 확인할 수 있습니다.', '매수 신청', "navigateToAppRoute('members?desk=1&side=buy')"]
+        : ['완료된 투자 기록이 없습니다.', '매도가 완료되면 확정 성과가 이곳에 쌓입니다.', '매수 신청', "navigateToAppRoute('members?desk=1&side=buy')"];
     container.innerHTML = `<div class="investment-stage-empty"><strong>${empty[0]}</strong><p>${empty[1]}</p><button type="button" class="btn" onclick="${empty[3]}">${empty[2]}</button></div>`;
     return;
   }
@@ -525,7 +528,7 @@ function renderInvestmentCards(picks, containerId, emptyMessage) {
   const container = document.getElementById(containerId);
   if (!container) return;
   if (!picks.length) {
-    container.innerHTML = `<div class="mobile-empty-state"><strong>${escapeHtml(emptyMessage)}</strong><span>필터를 초기화하거나 아이디어를 등록해 보세요.</span><button type="button" class="btn btn-primary" onclick="navigateToAppRoute('trade')">매수·매도 등록</button></div>`;
+    container.innerHTML = `<div class="mobile-empty-state"><strong>${escapeHtml(emptyMessage)}</strong><span>필터를 초기화하거나 아이디어를 등록해 보세요.</span><button type="button" class="btn btn-primary" onclick="navigateToAppRoute('members?desk=1&side=buy')">매수·매도 신청</button></div>`;
     return;
   }
   container.innerHTML = picks.map(pick => {
@@ -760,7 +763,7 @@ async function openInvestmentDetail(id, displayMonth = '') {
   const profit = buy && current && quantity ? (current - buy) * quantity : null;
   const state = investmentState(pick);
   const stateHelp = state.key === 'waiting'
-    ? '투자 아이디어와 목표가를 확인한 뒤 매수 등록을 진행하세요.'
+    ? '투자 아이디어와 목표가를 확인한 뒤 매수 신청을 진행하세요.'
     : state.key === 'investing'
       ? '현재 보유 중입니다. 추가 매수나 일부 매도를 기록할 수 있습니다.'
       : '매도가 완료된 기록입니다. 성과와 매매내역을 확인하세요.';
@@ -802,13 +805,15 @@ async function openInvestmentDetail(id, displayMonth = '') {
   detailShareButton.onclick = () => copyShareLink(
     `picks?id=${encodeURIComponent(pick.pick_id || pick.id)}${pick._isCarryFallback ? `&month=${encodeURIComponent(pick.month)}` : ''}`
   );
-  detailBuyButton.hidden = false;
+  const allowed = !!holdingDeskAccess && (holdingDeskAccess.admin || String(holdingDeskAccess.me)===String(pick.member_id));
+  const requestRoute = side => 'members?' + new URLSearchParams({desk:'1',side, ...(allowed && state.key==='investing' ? {member:pick.member_id,code:pick.stock_code} : {})});
+  detailBuyButton.hidden = !allowed;
   detailBuyButton.disabled = false;
-  detailBuyButton.onclick = () => navigateToAppRoute(`trade?type=buy&pick=${encodeURIComponent(pick.pick_id || pick.id)}`);
-  detailSellButton.hidden = state.key !== 'investing';
+  detailBuyButton.onclick = () => navigateToAppRoute(requestRoute('buy'));
+  detailSellButton.hidden = !allowed || state.key !== 'investing';
   detailSellButton.disabled = (pick._corporatePosition ? Number(pick._corporatePosition.tradableQuantity) : quantity) <= 0;
-  detailSellButton.textContent = detailSellButton.disabled ? '보유수량 없음' : '매도 등록';
-  detailSellButton.onclick = () => navigateToAppRoute(`trade?type=sell&pick=${encodeURIComponent(pick.pick_id || pick.id)}`);
+  detailSellButton.textContent = detailSellButton.disabled ? '보유수량 없음' : '매도 신청';
+  detailSellButton.onclick = () => navigateToAppRoute(requestRoute('sell'));
 }
 
 function closeInvestmentDetail() {

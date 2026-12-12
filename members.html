@@ -46,8 +46,8 @@
 #desk [hidden]{display:none}#desk .whole{grid-column:1/-1}
 #desk .order-msg{font-size:13px;font-weight:bold;padding:6px 0}
 #desk .note{background:#4285da10;padding:10px 12px;border-radius:9px;font-size:12px;line-height:1.65;margin:8px 0}
-</style>
-<details id="desk"><summary>매수·매도 신청 <span id="deskCount"></span></summary>
+.desk-short{display:flex;gap:5px;margin:5px 0}.desk-short button,#desk .ratios button{border-radius:8px;font-weight:650;padding:6px 10px;cursor:pointer;border:1px solid #8193ac55;background:#4180dd0b;color:inherit;min-height:34px}.desk-short button:first-child{color:#d64049}.desk-short button:last-child{color:#2473d5}#deskCount[data-alert=yes]{background:#b82939;color:#fff;border-radius:20px;padding:4px 9px}#desk .ratios{display:flex;gap:5px}#desk .ratios button{flex:1}#desk .ratios button[aria-pressed=true]{color:white;background:#195fc5}#deskQuote{margin:5px 0}#desk{scroll-margin-top:12px}</style>
+<details id="desk"><summary>매수·매도 신청 <span id="deskCount" role="status" aria-live="polite"></span></summary>
 <div id="deskBody">
 <div class="order-head"><b id="deskTitle">매매 신청</b><button type="button" id="deskReload">목록 새로고침</button></div>
 <div class="note">신청은 관리자에게 전달됩니다. 계좌 명의자가 ‘승인 및 실주문’을 확인하면 토스에 실제 지정가 주문이 전송됩니다. 접수와 체결은 다릅니다.</div>
@@ -212,6 +212,17 @@ async function readLedgerRows(table, columns, date) {
   }
 }
 
+let deskAccess=null;
+function deskPortion(buy,cash,price,quantity,percent){
+  if(![25,50,100].includes(percent))return 0;
+  if(buy&&(!Number.isSafeInteger(price)||price<1))return 0;
+  const budget=buy?cash:quantity;
+  return Number.isFinite(budget)&&budget>0?Math.floor(budget*percent/100/(buy?price:1)):0;
+}
+function deskHoldingButtons(id,code){
+ if(!deskAccess||(!deskAccess.admin&&deskAccess.me!==id)||!/^[0-9A-Z]{6}$/.test(code))return '';
+ return '<div class="desk-short">'+['buy','sell'].map(side=>'<button type="button" data-order-side="'+side+'" data-owner="'+escapeHtml(id)+'" data-code="'+code+'">'+(side==='buy'?'매수':'매도')+'</button>').join('')+'</div>';
+}
 function setupTradeDesk(){
  const el=id=>document.getElementById('desk'+id);
  const root=document.getElementById('desk');
@@ -232,12 +243,22 @@ function setupTradeDesk(){
  let data,busy=false,selected=null,seq=0;
  const msg=t=>{el('Msg').textContent=t};
  const problem=e=>msg(e.code==='P0001'?e.message:'처리 결과를 확인할 수 없습니다. 목록을 새로고침하세요.');
+ let openHolding=null,initialRoute=true,skipToggle=false,revision=0;
+ const badge=d=>{
+   const pending=d.items.filter(x=>x.state==='pending').length;
+   const active=d.items.filter(live).length;
+   el('Count').dataset.alert=d.admin&&pending?'yes':'no';
+   el('Count').textContent=d.admin?'관리자 · 승인 대기 '+pending+'건':(active?'진행 중 '+active+'건':'신청 내역');
+ };
  const render=()=>{
+   revision++;
+   deskAccess={admin:data.admin,me:data.me};
+   if(expandedId)renderMemberCards();
+   openHolding=null;
    selected=null;seq++;
    const mine=members.filter(m=>m.is_active!==false&&(data.admin||m.id===data.me));
    const items=data.items.slice().sort((a,b)=>Number(live(b))-Number(live(a)));
-   const count=items.filter(live).length;
-   el('Count').textContent=(data.admin?'관리자 · ':'')+(count?'진행 중 '+count+'건':'신청 내역');
+   badge(data);
    el('Check').hidden=!data.admin;
    el('Title').textContent=data.admin?'관리자 · 신청 및 승인':'내 매매 신청';
    el('Form').innerHTML=mine.length?`<form id="deskOrder">
@@ -246,6 +267,7 @@ function setupTradeDesk(){
     <div id="deskStock" class="whole"></div>
     <label>수량 (주)<input id="deskQty" type="number" inputmode="numeric" required min="1" max="99999999" step="1" placeholder="수량 입력"></label>
     <label>지정가 (원)<input id="deskPrice" type="number" inputmode="numeric" required min="1" max="999999999" step="1" placeholder="주당 가격"></label></div>
+    <div class="meta" id="deskQuote" aria-live="polite"></div><div class="ratios" id="deskRatios" aria-label="수량 비율"><button type="button" aria-pressed="false" data-ratio="25">25%</button><button type="button" aria-pressed="false" data-ratio="50">50%</button><button type="button" aria-pressed="false" data-ratio="100">100%</button></div>
     <div class="desk-total" id="deskTotal"></div><div id="deskLimit" class="meta"></div>
     <button class="primary" type="submit" id="deskSubmit" disabled>승인 요청</button></form>`:'';
    const button=(act,id,text)=>'<button type="button" data-action="'+act+'" data-id="'+id+'">'+text+'</button>';
@@ -265,29 +287,65 @@ function setupTradeDesk(){
    if(mine.some(m=>m.id===data.me))el('Owner').value=data.me;
    const owner=()=>mine.find(m=>m.id===el('Owner').value);
    const val=()=>memberValuation(owner());
+   let portion=0;
+   const sellable=()=>Math.max(0,Math.floor(Math.min(selected?.quantity||0,Number(selected?._corporatePosition?.tradableQuantity??selected?.quantity??0))));
    const update=()=>{
-     const v=val(),buy=el('Side').value==='buy',qty=Number(el('Qty').value),price=Number(el('Price').value);
+     const v=val(),buy=el('Side').value==='buy',price=Number(el('Price').value);let qty=Number(el('Qty').value);
      const held=items.filter(x=>live(x)&&x.side==='buy'&&x.owner_id===owner().id).reduce((n,x)=>n+x.qty*x.price,0);
      const cash=Math.max(0,Math.floor(v.cash-held));
+     const limit=sellable();
+     for(const b of el('Ratios').children){
+       b.disabled=!selected||(buy?!(price>0&&cash>0):!limit);
+       b.setAttribute('aria-pressed',String(+b.dataset.ratio===portion));
+     }
+     if(portion){
+       const amount=deskPortion(buy,cash,price,limit,portion);
+       el('Qty').value=amount||'';
+       qty=amount;
+     }
      el('Total').textContent='예상 '+(buy?'매수':'매도')+' 금액 '+won(qty*price);
-     el('Limit').textContent=buy?'장부상 신청 가능 '+won(cash)+' · 신청 중 '+won(held)+' · 수수료 별도':'보유 '+(selected?.quantity||0)+'주 · 매도 가능 수량은 신청 시 재검증';
-     el('Submit').disabled=!selected||!Number.isSafeInteger(qty*price)||qty<1||price<1||(buy?qty*price>cash:qty>selected.quantity);
+     el('Limit').textContent=buy?'장부상 신청 가능 '+won(cash)+' · 신청 중 '+won(held)+' · 수수료 별도 · 최대 '+fmt(deskPortion(true,cash,price,0,100))+'주':'보유 '+(selected?.quantity||0)+'주 · 매도 가능 '+limit+'주';
+     if(portion&&!qty)el('Limit').textContent+=' · 선택한 비율로는 1주 미만입니다.';
+     el('Submit').disabled=!selected||!Number.isSafeInteger(qty*price)||qty<1||price<1||(buy?qty*price>cash:qty>limit);
+   };
+   const choose=async position=>{
+     const token=++seq;selected=position;portion=0;
+     el('Qty').value='';el('Price').value='';update();
+     el('Quote').textContent=position?'참고 시세 확인 중…':'';
+     if(!position)return;
+     const code=position.stock_code;
+     let entry=memberPriceMap[code];
+     try{
+       const fetched=(await fetchPriceMapByCodes([code]))[code];
+       if(fetched&&(!entry||Date.parse(fetched.updatedAt)>=Date.parse(entry.updatedAt)))entry=fetched;
+     }catch{}
+     if(token!==seq)return;
+     const t=Date.parse(entry?.updatedAt||entry?.updated_at||'');
+     const value=Number(entry?.price);
+     if(!Number.isSafeInteger(value)||value<=0||!Number.isFinite(t)||Date.now()-t>4*86400000||t>Date.now()+60000||
+       (position._corporatePosition?.history||[]).some(h=>Date.parse(h.ex_date+'T00:00:00+09:00')>t)){
+       el('Quote').textContent='최근 시세 미확인 · 지정가를 직접 입력하세요.';return;
+     }
+     el('Quote').textContent='참고가 '+won(value)+' · '+fmtTime(t)+' 기준 (한국시간) · 지정가 수정 가능';
+     if(!el('Price').value)el('Price').value=value;
+     update();
    };
    const reset=()=>{
+     portion=0;el('Quote').textContent='';
      seq++;selected=null;msg('');el('Price').value='';el('Qty').value='';
      if(el('Side').value==='sell'){
        const pos=val().positions.filter(x=>x.quantity>0);
        el('Stock').innerHTML='<label>보유 종목<select id="deskHolding"><option value="">'+(pos.length?'종목 선택':'보유 종목 없음')+'</option>'+pos.map((x,i)=>'<option value="'+i+'">'+escapeHtml(x.stock_name)+' · '+fmt(x.quantity)+'주</option>').join('')+'</select></label>';
-       el('Holding').onchange=()=>{selected=pos[el('Holding').value];el('Price').value='';update()};
+       el('Holding').onchange=()=>choose(pos[el('Holding').value]);
      }else{
        el('Stock').innerHTML='<label>국내 종목 검색<input autocomplete="off" id="deskQuery" placeholder="종목명 또는 6자리 코드" maxlength="40"></label><div id="deskResults" class="meta"></div>';
        el('Query').oninput=()=>{
-         const token=++seq,q=el('Query').value.trim();selected=null;update();el('Results').textContent=q?'검색 중…':'';
+         const token=++seq,q=el('Query').value.trim();selected=null;portion=0;el('Quote').textContent='';el('Qty').value='';el('Price').value='';update();el('Results').textContent=q?'검색 중…':'';
          if(q)setTimeout(async()=>{if(token!==seq)return;
            try{const list=await call({action:'search',q});if(token!==seq)return;
              el('Results').textContent=list.length?'':'등록된 종목이 없습니다.';
              for(const x of list){const b=document.createElement('button');b.type='button';b.textContent=x.name+' · '+x.code;
-               b.onclick=()=>{selected={stock_code:x.code,stock_name:x.name};el('Query').value=b.textContent;el('Results').textContent='선택 완료';update()};
+               b.onclick=()=>{el('Query').value=b.textContent;el('Results').textContent='선택 완료';choose(val().positions.find(v=>v.stock_code===x.code)||{stock_code:x.code,stock_name:x.name})};
                el('Results').appendChild(b)}
            }catch(e){if(token===seq)problem(e)}
          },300)
@@ -296,7 +354,22 @@ function setupTradeDesk(){
      update();
    };
    el('Owner').onchange=el('Side').onchange=reset;
-   el('Qty').oninput=el('Price').oninput=update;
+   el('Qty').oninput=()=>{portion=0;update()};
+   el('Price').oninput=update;
+   el('Ratios').onclick=e=>{const b=e.target.closest('[data-ratio]');if(!b||b.disabled)return;portion=+b.dataset.ratio;update()};
+   openHolding=(id,code,side)=>{
+     if(!mine.some(m=>m.id===id)||!['buy','sell'].includes(side))return;
+     const positions=memberValuation(mine.find(m=>m.id===id)).positions.filter(x=>x.quantity>0);
+     const idx=positions.findIndex(x=>x.stock_code===code);
+     if(idx<0)return;
+     if(!root.open){skipToggle=true;root.open=true}
+     el('Owner').value=id;el('Side').value=side;reset();
+     const pos=positions[idx];
+     if(side==='sell')el('Holding').value=String(idx);
+     else el('Query').value=pos.stock_name+' · '+code;
+     choose(pos);
+     root.scrollIntoView({block:'start'});el('Qty').focus({preventScroll:true});
+   };
    el('Order').onsubmit=e=>{
      e.preventDefault();if(!selected||el('Submit').disabled||busy)return;
      const req={action:'create',owner:owner().id,code:selected.stock_code,side:el('Side').value,qty:+el('Qty').value,price:+el('Price').value};
@@ -310,6 +383,7 @@ function setupTradeDesk(){
      if(data.admin&&!p.action){status=await invoke({command:'status'});ready=status==='ready'}
      render();msg(feedback[status]||({create:'승인을 요청했습니다.',reject:'반려했습니다.',cancel:'신청을 취소했습니다.',close:'신청을 종료했습니다.'})[p.action]||'')}
    catch(e){problem(e)}finally{busy=false}
+   if(initialRoute&&openHolding){initialRoute=false;openHolding(fundParams.get('member'),fundParams.get('code'),fundParams.get('side'))}
  }
  el('List').onclick=async e=>{
    const b=e.target.closest('button[data-action]');if(!b||busy)return;
@@ -332,7 +406,24 @@ function setupTradeDesk(){
    msg(feedback[status]||feedback.offline);busy=false;
  };
  el('Reload').onclick=()=>load();
- root.ontoggle=()=>{if(root.open)load()};
+ root.ontoggle=()=>{if(skipToggle){skipToggle=false;return}if(root.open)load()};
+ document.getElementById('memberCards').addEventListener('click',e=>{
+   const b=e.target.closest('[data-order-side]');if(!b||busy)return;
+   openHolding?.(b.dataset.owner,b.dataset.code,b.dataset.orderSide);
+ });
+ let refreshing=false;
+ async function refreshBadge(){
+   if(!data?.admin||busy||refreshing||document.hidden)return;
+   refreshing=true;const version=revision;
+   try{
+     const fresh=await call({});
+     if(version!==revision||busy||!fresh.admin)return;
+     badge(fresh);
+     if(root.open&&fresh.items.some(x=>x.state==='pending'&&!data.items.some(y=>y.id===x.id)))msg('새 신청이 있습니다. 목록 새로고침을 눌러 확인하세요.');
+   }catch{}finally{refreshing=false}
+ }
+ setInterval(refreshBadge,60000);
+ document.addEventListener('visibilitychange',refreshBadge);
  load();
 }
 async function init() {
@@ -351,7 +442,7 @@ async function init() {
   expandedId=fundParams.get('member');
   renderMemberCards();
   if(!tradeView)await refreshMemberPrices();
-  if(expandedId)focusPerson();
+  if(expandedId&&!document.getElementById('desk').open)focusPerson();
 }
 
 function memberValuation(member, priceMap = memberPriceMap) {
@@ -377,7 +468,7 @@ function signedWon(value) {
   return `${Number(value) >= 0 ? '+' : ''}${won(value)}`;
 }
 
-function renderHoldingRows(valuation) {
+function renderHoldingRows(valuation,ownerId) {
   if (!valuation.positions.length) {
     return '<tr><td colspan="5" class="empty-cell">현재 보유 중인 종목이 없습니다.</td></tr>';
   }
@@ -400,7 +491,7 @@ function renderHoldingRows(valuation) {
     return `<tr>
       <td>
         <span class="member-holding-name">${stockName}</span>
-        <span class="member-holding-meta">${stockCode}</span>
+        <span class="member-holding-meta">${stockCode}</span>${deskHoldingButtons(ownerId,position.stock_code)}
       </td>
       <td class="member-number-cell">
         <span>${quantity}주</span>
@@ -545,7 +636,7 @@ function renderMemberCards() {
               <th scope="col">평가금액</th>
               <th scope="col">평가손익</th>
             </tr></thead>
-            <tbody>${renderHoldingRows(valuation)}</tbody>
+            <tbody>${renderHoldingRows(valuation,memberId)}</tbody>
           </table>
         </div>
       </section>

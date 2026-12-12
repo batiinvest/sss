@@ -178,6 +178,17 @@ async function reloadPicksData() {
   investmentPriceMap = await fetchCurrentPrices(codes);
 }
 
+let holdingDeskAccess=null;
+function holdingDeskButtons(row){
+ const member=row.member_id,code=row.stock_code;
+ if(!holdingDeskAccess||(!holdingDeskAccess.admin&&holdingDeskAccess.me!==member)||!/^[a-f0-9-]{36}$/i.test(member)||!/^[0-9A-Z]{6}$/.test(code))return '';
+ return '<div style="display:flex;gap:6px;margin:5px 0">'+['buy','sell'].map(side=>
+   '<button type="button" class="btn" style="min-height:34px;padding:6px 10px;color:'+(side==='buy'?'#d64049':'#2473d5')+'" data-desk-route="members?member='+member+'&amp;code='+code+'&amp;side='+side+'">'+(side==='buy'?'매수':'매도')+'</button>').join('')+'</div>';
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-desk-route]');
+ if(button)navigateToAppRoute(button.dataset.deskRoute);
+});
 async function init() {
   const session = await requireAuth();
   if (!session) return;
@@ -186,6 +197,10 @@ async function init() {
     navigateToAppRoute('top-picks?' + legacyParams.toString()); return;
   }
   checkDBConnection();
+  try{
+    const {data}=await sb.rpc('sss_trade_desk',{p:{}});
+    if(data)holdingDeskAccess={admin:data.admin,me:data.me};
+  }catch{}
 
   // 조회 화면은 DB를 변경하지 않는다. 이월 항목은 화면에서만 합성한다.
   [members, allPicks, investmentTrades] = await Promise.all([
@@ -396,7 +411,11 @@ function renderInvestmentStage(items, containerId, mode) {
     container.innerHTML = `<div class="investment-stage-empty"><strong>${empty[0]}</strong><p>${empty[1]}</p><button type="button" class="btn" onclick="${empty[3]}">${empty[2]}</button></div>`;
     return;
   }
-  container.innerHTML = items.map(pick => investmentCardMarkup(pick, mode)).join('');
+  container.innerHTML = items.map(pick => {
+    const card=investmentCardMarkup(pick,mode);
+    const buttons=mode==='holding'?holdingDeskButtons(pick):'';
+    return buttons?'<div>'+card+buttons+'</div>':card;
+  }).join('');
 }
 
 function setHoldingSort(key) {
@@ -410,7 +429,7 @@ function renderHoldingTable(rows) {
   const body = document.getElementById('investmentHoldingTableBody');
   const sorted = sortPortfolioHoldings(rows, holdingSortKey, holdingSortDirection);
   body.innerHTML = sorted.length ? sorted.map(row => '<tr>' +
-    '<td><strong>' + escapeHtml(row.stock_name || '종목 미정') + '</strong><small>' + escapeHtml(row.stock_code || '') + '</small><small>' + escapeHtml(corporatePositionLabel(row)) + '</small></td>' +
+    '<td><strong>' + escapeHtml(row.stock_name || '종목 미정') + '</strong><small>' + escapeHtml(row.stock_code || '') + '</small><small>' + escapeHtml(corporatePositionLabel(row)) + '</small>'+holdingDeskButtons(row)+'</td>' +
     '<td>' + escapeHtml(row.member_name) + '</td>' +
     '<td>' + row.quantity.toLocaleString('ko-KR') + '주</td>' +
     '<td>' + money(row.buyPrice) + '</td><td>' + money(row.currentPrice) + '</td>' +

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SSS · 매수·매도 등록</title>
+  <title>SSS · 거래 수동 보정</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 </head>
@@ -13,8 +13,8 @@
 
     <div class="topbar">
       <div>
-        <div class="page-title">매수·매도 등록</div>
-        <div class="updated">탑픽 등록 없이 매수할 수 있습니다. 실제 거래한 가격과 수량을 입력하면 보유현황에 반영됩니다.</div>
+        <div class="page-title">거래 수동 보정</div>
+        <div class="updated">관리자 전용 · 토스에서 체결됐으나 장부에 누락된 거래만 입력하세요. 주문은 전송되지 않습니다.</div>
       </div>
     </div>
 
@@ -33,7 +33,7 @@
       <section class="card trade-form-card active" id="buyFormCard" aria-labelledby="buyFormTitle">
         <div class="trade-card-heading">
           <span class="trade-type-icon" aria-hidden="true">+</span>
-          <div><h2 id="buyFormTitle">매수 등록</h2><p>실제로 산 가격과 수량을 기록하세요.</p></div>
+          <div><h2 id="buyFormTitle">매수 기록 보정</h2><p>실제로 산 가격과 수량을 기록하세요.</p></div>
           <span class="trade-type-tag">BUY</span>
         </div>
         <div class="form-section">
@@ -78,7 +78,7 @@
       <section class="card trade-form-card" id="sellFormCard" aria-labelledby="sellFormTitle">
         <div class="trade-card-heading">
           <span class="trade-type-icon" aria-hidden="true">−</span>
-          <div><h2 id="sellFormTitle">매도 등록</h2><p>실제로 판 가격과 수량을 기록하세요.</p></div>
+          <div><h2 id="sellFormTitle">매도 기록 보정</h2><p>실제로 판 가격과 수량을 기록하세요.</p></div>
           <span class="trade-type-tag">SELL</span>
         </div>
         <div class="form-section">
@@ -164,6 +164,11 @@ const tradeParams = new URLSearchParams(location.search);
 async function init() {
   const session = await requireAuth();
   if (!session) return;
+  if (!await isAdmin()) {
+    document.querySelector('main').textContent='거래 수동 보정은 관리자 전용입니다.';
+    navigateToAppRoute('members?desk=1&side='+(new URLSearchParams(location.search).get('type')==='sell'?'sell':'buy'));
+    return;
+  }
   setupTradeStockSearch();
 
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });

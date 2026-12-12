@@ -212,7 +212,7 @@ jobs:
             const from='2026-01-01';
             let cursor;
             do {
-              const page=await read('orders?status=CLOSED&limit=100&from='+from+(cursor?'&cursor='+encodeURIComponent(cursor):''));
+              const page=await read('orders?status=CLOSED&limit=100'+(cursor?'&cursor='+encodeURIComponent(cursor):''));
               if (!Array.isArray(page.orders)||page.hasNext&&!page.nextCursor) throw Error('order-page');
               for (const o of page.orders) {
                 const e=o.execution;
@@ -256,14 +256,14 @@ jobs:
               complete=true;
             }catch{console.log('Transaction feed incomplete');}
             const money={account:fingerprint,power:cash.cashBuyingPower,prices,flows,complete,
-              orders:orders.filter(o=>o.status==='FILLED'&&o.commission!=null&&o.tax!=null)};
+              orders:orders.filter(o=>o.status==='FILLED')};
             return {format:'sss-toss-1',asOf,holdings,money,orders:orders.filter(o=>!Number.isFinite(Date.parse(o.at))||Date.parse(o.at)>=Date.now()-30*86400000)};
           }
           function prepare(snapshot,ledger,start,now=Date.now()) {
             if (!Number.isFinite(Date.parse(start))) throw Error('start');
             const orders=snapshot.orders.filter(o=>!Number.isFinite(Date.parse(o.at)) || Date.parse(o.at)>=Date.parse(start));
             const confirmed=orders.filter(o=>o.side==='SELL' && ledger.trades.some(t=>t.note==='SSS-TOSS-'+o.id));
-            // The reconciliation helper validates cash for file imports. This service never reads or reports cash.
+            // The reconciliation helper validates cash for file imports. Cash is reconciled separately without logging balances.
             const plan=reconcile({...snapshot,orders,buyingPower:0},ledger.positions,ledger.ideas,ledger.trades,ledger.members,now);
             const batch=[], review=[];
             for (const row of plan.rows) {

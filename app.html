@@ -390,10 +390,11 @@ function normalizeRoute(input) {
   return { page, route: page + (query ? '?' + query : ''), params };
 }
 
-function routeFrameSrc(route) {
+function routeFrameSrc(route, freshToken) {
   const parsed = normalizeRoute(route);
   const params = new URLSearchParams(parsed.params);
-  params.set('v', refreshPending ? refreshToken : '20261127.1');
+  params.set('v', '20261127.1');
+  if (freshToken) params.set('v', freshToken);
   if (parsed.page === 'index') params.set('homeVersion','20261212.1');
   if (['members','picks','mypage'].includes(parsed.page)) params.set('fundVersion','20261212.2');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
@@ -425,7 +426,7 @@ function loadPage(route, options = {}) {
   }
 
   const frame = document.getElementById('page-frame');
-  const nextFrameSrc = routeFrameSrc(parsed.route);
+  const nextFrameSrc = routeFrameSrc(parsed.route, refreshPending ? refreshToken : null);
   const nextFrameUrl = new URL(nextFrameSrc, location.href).href;
   if (!options.force && currentRoute === parsed.route && frame.src === nextFrameUrl) {
     closeAllSheets();

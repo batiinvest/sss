@@ -239,14 +239,19 @@ jobs:
               prices[h.symbol]={price:+h.lastPrice,quantity:+h.quantity};
             const cash=await read('buying-power?currency=KRW');
             if(cash.currency!=='KRW'||!/^\d+$/.test(cash.cashBuyingPower))throw Error('cash');
-            const flows=[];
+            const flows=[],settlements=[];
             let complete=false;
             try{
               do{
                 const page=await read('transactions?limit=100&from='+from+(cursor?'&cursor='+encodeURIComponent(cursor):''));
                 if(!Array.isArray(page.transactions)||page.hasNext&&!page.nextCursor)throw Error('transaction-page');
                 for(const t of page.transactions){
-                  if(t.currency!=='KRW'||['BUY','SELL'].includes(t.transactionType))continue;
+                  if(t.currency!=='KRW')continue;
+                  if(['BUY','SELL'].includes(t.transactionType)){
+                    if(t.settled===true&&!t.isCancellation)settlements.push({symbol:t.symbol,side:t.transactionType,
+                      date:t.settlementDate,qty:t.quantity,amount:t.amount,net:t.netAmount,commission:t.commission,tax:t.tax});
+                    continue;
+                  }
                   flows.push({kind:t.transactionType,date:t.settlementDate,symbol:t.symbol,net:t.netAmount,
                     amount:t.amount,tax:t.tax,settled:t.settled===true,cancel:t.isCancellation===true});
                 }
@@ -256,7 +261,8 @@ jobs:
               complete=true;
             }catch{console.log('Transaction feed incomplete');}
             const money={account:fingerprint,power:cash.cashBuyingPower,prices,flows,complete,
-              orders:orders.filter(o=>o.status==='FILLED')};
+              settlements:complete?settlements:[],orders:orders.filter(o=>o.status==='FILLED'),
+              partial:orders.filter(o=>o.status!=='FILLED')};
             return {format:'sss-toss-1',asOf,holdings,money,orders:orders.filter(o=>!Number.isFinite(Date.parse(o.at))||Date.parse(o.at)>=Date.now()-30*86400000)};
           }
           function prepare(snapshot,ledger,start,now=Date.now()) {

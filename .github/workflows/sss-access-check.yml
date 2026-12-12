@@ -24,11 +24,15 @@ jobs:
           async function check(stage,path,data) {
             const r=await fetch(base+path,{headers,redirect:'error',method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(15000)});
             console.log(stage+' HTTP '+r.status);
-            if(!r.ok) throw Error();
+            if(!r.ok){
+              const code=(await r.json()).error_code;
+              if(['invalid_credentials','email_not_confirmed','user_banned','over_request_rate_limit','validation_failed'].includes(code)) console.log('Reason '+code);
+              throw Error();
+            }
             return r.text();
           }
           async function run(){
-            const login=JSON.parse(await check('login','/auth/v1/token?grant_type=password',{email:process.env.EMAIL,password:process.env.PASSWORD}));
+            const login=JSON.parse(await check('login','/auth/v1/token?grant_type=password',{email:process.env.EMAIL.trim(),password:process.env.PASSWORD}));
             if(!login.access_token) throw Error();
             headers.Authorization='Bearer '+login.access_token;
             try {

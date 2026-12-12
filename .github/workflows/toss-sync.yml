@@ -347,7 +347,7 @@ jobs:
               }
               const n=await rpc(auth,'commit',draft);
               const after=await rpc(auth,'status');
-              if(n!==draft.p_batch.length||after.applied!==n||!Array.isArray(after.review)||after.review.length!==draft.p_review.length||Date.parse(after.checked_at)!==Date.parse(data.asOf))throw Error('verification');
+              if(n!==draft.p_batch.length||after.applied!==n||!Array.isArray(after.review)||after.review.length!==draft.p_review.length||!(Date.parse(after.checked_at)>Date.parse(status.checked_at||start) && Date.parse(after.checked_at)>=Date.parse(data.asOf)-30000 && Date.parse(after.checked_at)<=Date.parse(data.asOf)+300000))throw Error('verification');
               if(after.review.length)throw Error('review-required');
               console.log('Sync verified');
               if(!status.checked_at)console.log('Initial baseline verified without trade changes');

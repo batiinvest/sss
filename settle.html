@@ -21,7 +21,7 @@
 
     <!-- 자동 결산 안내 -->
     <div class="info-banner mb-card">
-      <strong>자동 결산</strong>: 매수/매도 페이지에서 매도를 입력하면 결산이 자동으로 생성됩니다.<br>
+      <strong>자동 결산</strong>: 매도 체결 내역이 반영되면 결산이 자동으로 생성됩니다.<br>
       수수료는 거래금액의 0.3%로 자동 계산됩니다.
     </div>
 
@@ -106,7 +106,8 @@ let annualSettlementLocked = false;
 async function init() {
   await requireAuth();
   checkDBConnection();
-  annualAdmin = await isAdmin();
+  annualAdmin = await isAdmin() && new URLSearchParams(location.search).get('manage')==='1';
+  if(!annualAdmin) document.querySelector('.page-title').textContent='결산 내역';
   document.getElementById('annualOpenBtn').hidden = !annualAdmin;
 
   // 멤버 & 결산 내역 병렬 로드

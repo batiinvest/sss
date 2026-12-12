@@ -90,8 +90,15 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 #pwaGuide #pwaLink{display:block;color:#4c6480;font-size:12px;overflow-wrap:anywhere;user-select:all}
 #pwaGuide #pwaNotice{display:block;margin-top:8px;font-size:13px;color:#15569b;text-align:center}
 </style>
+<style>
+#refreshStatus{position:fixed;z-index:100000;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;text-align:center;padding:11px 17px;color:white;background:#134e86;font-size:13px;font-weight:600;line-height:1.45;pointer-events:none;border-radius:24px;box-shadow:0 5px 18px #09244225}
+#refreshScreen{font-size:23px;line-height:1;flex-shrink:0}
+#refreshScreen:disabled{opacity:.55}
+@media(max-width:380px){.mobile-appbar .mobile-appbar-actions{gap:3px}.mobile-appbar .mobile-icon-btn{width:38px}.mobile-appbar .mobile-add-btn{padding:0 9px}}
+</style>
 </head>
 <body>
+<div id="refreshStatus" role="status" aria-live="polite" hidden></div>
 <dialog id="pwaGuide" aria-labelledby="pwaHeading">
 <section>
 <header><img width="49" height="49" src="assets/icon-180.png" alt="" style="border-radius:12px"><div><h2 id="pwaHeading">SSS 홈 화면에 추가</h2><p>스터디 펀드 · 멤버용 웹앱</p></div></header>
@@ -160,6 +167,7 @@ window.addEventListener('appinstalled',()=>{
       <span class="mobile-page-title" id="mobilePageTitle" aria-live="polite">홈</span>
     </div>
     <div class="mobile-appbar-actions">
+      <button type="button" class="mobile-icon-btn" id="refreshScreen" title="화면 새로고침" aria-label="화면 새로고침">↻</button>
       <button type="button" class="mobile-icon-btn" onclick="openGlobalSearch()" aria-label="전체 종목 검색">
         <span aria-hidden="true">⌕</span>
       </button>
@@ -282,7 +290,7 @@ window.addEventListener('appinstalled',()=>{
   <button class="app-sheet-backdrop" type="button" onclick="closeMoreMenu()" aria-label="내 메뉴 닫기"></button>
   <section class="app-sheet-panel app-sheet-panel-small">
     <div class="app-sheet-handle" aria-hidden="true"></div>
-    <div class="app-sheet-head"><div><h2 id="moreMenuTitle">내 메뉴</h2><p>개인 정보와 보조 기능입니다.</p></div><button type="button" class="app-sheet-close" onclick="closeMoreMenu()" aria-label="내 메뉴 닫기">×</button></div>
+    <div class="app-sheet-head"><div><h2 id="moreMenuTitle">내 메뉴</h2><p id="refreshInfo">화면 맨 위에서 아래로 당겨 새로고침</p></div><button type="button" class="app-sheet-close" onclick="closeMoreMenu()" aria-label="내 메뉴 닫기">×</button></div>
     <div class="more-menu-grid">
       <button type="button" onclick="runMoreRoute('top-picks')">투자 아이디어 (탑픽)</button>
       <button type="button" onclick="runMoreRoute('mypage')">내 정보</button>
@@ -385,7 +393,7 @@ function normalizeRoute(input) {
 function routeFrameSrc(route) {
   const parsed = normalizeRoute(route);
   const params = new URLSearchParams(parsed.params);
-  params.set('v', '20261127.1');
+  params.set('v', refreshPending ? refreshToken : '20261127.1');
   if (parsed.page === 'index') params.set('homeVersion','20261212.1');
   if (['members','picks','mypage'].includes(parsed.page)) params.set('fundVersion','20261212.2');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
@@ -458,6 +466,8 @@ function syncRouteFromFrame() {
     const page = file.replace(/\.html$/i, '');
     if (!APP_PAGES.has(page) && page !== 'schedule-order') return;
     url.searchParams.delete('v');
+    url.searchParams.delete('homeVersion');
+    url.searchParams.delete('fundVersion');
     const query = url.searchParams.toString();
     const actual = normalizeRoute(page + (query ? '?' + query : ''));
     if (actual.route === currentRoute) return;
@@ -671,6 +681,90 @@ document.getElementById('globalSearchInput').addEventListener('input', event => 
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
+
+const screenBuild='2026.12.12.3';
+const refreshFrame=document.getElementById('page-frame');
+const refreshStatus=document.getElementById('refreshStatus');
+const refreshButton=document.getElementById('refreshScreen');
+const refreshURL=new URL(location.href);
+const refreshToken=refreshURL.searchParams.get('_fresh');
+let refreshPending=/^\d{13}$/.test(refreshToken)&&Math.abs(Date.now()-Number(refreshToken))<120000;
+let refreshBusy=false,refreshTimer,edited=0;
+if(refreshToken!==null){
+  refreshURL.searchParams.delete('_fresh');
+  history.replaceState(history.state,'',refreshURL.href);
+}
+function showRefresh(message,ms=0){
+  clearTimeout(refreshTimer);
+  refreshStatus.textContent=message;refreshStatus.hidden=!message;
+  if(ms)refreshTimer=setTimeout(()=>{refreshStatus.hidden=true},ms);
+}
+async function refreshScreenNow(){
+  if(refreshBusy||refreshPending)return;
+  if(!navigator.onLine){showRefresh('인터넷 연결을 확인하세요',3200);return}
+  if(edited&&!confirm('작성 중인 내용이 사라질 수 있습니다. 새로고침할까요?')){showRefresh('');return}
+  const revision=edited,page=refreshFrame.contentDocument,route=location.href;
+  const target=new URL(route);target.searchParams.set('_fresh',Date.now());
+  refreshBusy=true;refreshButton.disabled=true;showRefresh('화면을 새로고치는 중…');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+  try{
+    const res=await fetch(target.href,{cache:'no-store',signal:controller.signal});
+    if(!res.ok||!(await res.text()).includes('id="page-frame"'))throw Error('unavailable');
+    if(route!==location.href||page!==refreshFrame.contentDocument){showRefresh('');return}
+    if(edited!==revision){showRefresh('내용이 바뀌어 새로고침을 취소했습니다',3000);return}
+    location.replace(target.href);
+  }catch{showRefresh('새로고침 실패 · 연결 상태를 확인하세요',3500)}
+  finally{clearTimeout(timer);refreshBusy=false;refreshButton.disabled=false}
+}
+refreshButton.onclick=refreshScreenNow;
+function attachPull(doc){
+  let start=null,dragging=false,ready=false;
+  const top=()=>doc.body.scrollTop<=0&&doc.documentElement.scrollTop<=0;
+  function stop(){if(dragging)showRefresh('');start=null;dragging=false;ready=false}
+  doc.addEventListener('touchstart',e=>{
+    stop();
+    if(refreshBusy||refreshPending||e.touches.length!==1||!top()||e.defaultPrevented)return;
+    if(e.target.closest('input,textarea,select,button,a,[contenteditable],[role="slider"],dialog,[role="dialog"],canvas,video')||doc.querySelector('dialog[open],[aria-modal="true"]:not([hidden]):not([aria-hidden="true"])')?.getClientRects().length)return;
+    for(let el=e.target;el&&el!==doc.body;el=el.parentElement)if(el.scrollTop>0||el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(doc.defaultView.getComputedStyle(el).overflowY))return;
+    const t=e.touches[0];start={x:t.clientX,y:t.clientY};
+  },{passive:true});
+  doc.addEventListener('touchmove',e=>{
+    if(!start)return;
+    if(e.touches.length!==1||!top()||refreshBusy||e.defaultPrevented)return stop();
+    const t=e.touches[0],dy=t.clientY-start.y,dx=Math.abs(t.clientX-start.x);
+    if(!dragging&&Math.max(Math.abs(dy),dx)<7)return;
+    if(dy<=0||dx>dy*.8)return stop();
+    if(e.cancelable)e.preventDefault();
+    const armed=dy>=85;
+    if(!dragging||ready!==armed)showRefresh(armed?'↻  놓으면 새로고침':'↓  더 당기면 새로고침');
+    dragging=true;ready=armed;
+  },{passive:false});
+  doc.addEventListener('touchcancel',stop,{passive:true});
+  doc.addEventListener('touchend',e=>{
+    const run=ready&&top()&&!e.touches.length;stop();if(run)refreshScreenNow();
+  },{passive:true});
+}
+refreshFrame.addEventListener('load',()=>{
+  const doc=refreshFrame.contentDocument;
+  if(!doc?.body||doc.URL==='about:blank'||!doc.querySelector('.main,main,.layout'))return;
+  edited=0;
+  doc.addEventListener('input',()=>{edited++},true);
+  doc.addEventListener('change',()=>{edited++},true);
+  attachPull(doc);
+  const time=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
+  document.getElementById('refreshInfo').textContent='화면 로드 '+time+' · 앱 v'+screenBuild;
+  if(refreshPending){refreshPending=false;showRefresh('✓ 화면 새로고침 완료 · '+time,3000)}
+  else if(matchMedia('(max-width:768px)').matches){
+    try{if(localStorage.getItem('sss-refresh-tip')!==screenBuild){
+      localStorage.setItem('sss-refresh-tip',screenBuild);
+      showRefresh('새 기능 · 맨 위에서 아래로 당겨 새로고침',4000);
+    }}catch{}
+  }
+});
+if(refreshPending){
+  showRefresh('화면을 새로고치는 중…');
+  setTimeout(()=>{if(refreshPending){refreshPending=false;showRefresh('화면을 확인하지 못했습니다. 다시 시도하세요.',3500)}},15000);
+}
 
 initApp();
 </script>

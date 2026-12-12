@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SSS · 보유·완료</title>
+  <title>SSS · 투자 현황</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 
+  <link rel="stylesheet" href="css/fund.css?v=20261212.2">
 </head>
 <body>
 
@@ -15,13 +16,18 @@
 
     <div class="topbar investment-topbar">
       <div>
-        <h1 class="page-title">보유·완료</h1>
+        <h1 class="page-title">투자 현황</h1>
         <div class="updated">실제 매매 기록으로 계산한 보유 수량과 손익입니다. 탑픽은 별도 화면에서 관리합니다.</div>
       </div>
       <button class="btn btn-primary" onclick="navigateToAppRoute('trade')">매수·매도 등록</button>
     </div>
 
-    <section class="investment-workspace" aria-labelledby="investmentWorkspaceTitle">
+    <nav class="fund-nav" aria-label="투자 현황">
+  <button type="button" data-fund="members" onclick="navigateToAppRoute('members')">참여자별</button>
+  <button type="button" data-fund="picks" aria-current="page" onclick="navigateToAppRoute('picks')">종목별</button>
+  <button type="button" data-fund="trades" onclick="navigateToAppRoute('members?view=trades')">매매내역</button>
+</nav>
+<section class="investment-workspace" aria-labelledby="investmentWorkspaceTitle">
       <div class="investment-workspace-head">
         <div>
           <div class="investment-eyebrow">PORTFOLIO</div>

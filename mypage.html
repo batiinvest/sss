@@ -91,12 +91,12 @@
     <!-- 핵심 지표 -->
     <div class="metric-grid metric-grid-dashboard mb-card" id="myMetricGrid">
       <div class="metric">
-        <div class="metric-label">기준금액</div>
+        <div class="metric-label">확정손익 반영액</div>
         <div class="metric-value" id="myBaseAmount">—</div>
         <div class="metric-sub" id="myBaseAmountSub">—</div>
       </div>
       <div class="metric">
-        <div class="metric-label">누적 수익률</div>
+        <div class="metric-label">확정 수익률</div>
         <div class="metric-value" id="myReturnRate">—</div>
         <div class="metric-sub" id="myReturnSub">확정 결산 기준</div>
       </div>
@@ -126,7 +126,7 @@
     <div class="card mb-card">
       <div class="card-head">
         <div class="card-title">보유 종목</div>
-        <a href="picks.html" class="fs-12 color-accent" style="text-decoration:none;">전체 →</a>
+        <button type="button" class="btn" onclick="navigateToAppRoute('members?member='+encodeURIComponent(myMember.id))">내 투자 상세 →</button>
       </div>
       <div class="table-wrap">
         <table>

@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SSS · 참여자 현황</title>
+  <title>SSS · 투자 현황</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
+  <link rel="stylesheet" href="css/fund.css?v=20261212.2">
 </head>
 <body>
 <div class="layout layout-page"><main class="main">
 
   <div class="topbar member-page-topbar">
     <div>
-      <div class="page-title">참여자 현황</div>
-      <div class="updated">보유종목 현재가를 반영한 총자산 · 확정 종목 히스토리</div>
+      <div class="page-title">투자 현황</div>
+      <div class="updated">1인당 최초 원금 50만원 · 확정손익과 보유종목 평가손익을 합산합니다.</div>
     </div>
     <div class="member-price-actions topbar-actions">
       <span id="memberPriceStatus" class="member-price-status" role="status" aria-live="polite">현재가를 불러오는 중입니다.</span>
@@ -21,6 +22,12 @@
     </div>
   </div>
 
+<nav class="fund-nav" aria-label="투자 현황">
+  <button type="button" data-fund="members" onclick="navigateToAppRoute('members')">참여자별</button>
+  <button type="button" data-fund="picks" onclick="navigateToAppRoute('picks')">종목별</button>
+  <button type="button" data-fund="trades" onclick="navigateToAppRoute('members?view=trades')">매매내역</button>
+</nav>
+  <div id="fundPanel" role="region" aria-label="투자 현황">장부를 불러오는 중입니다.</div>
   <div id="memberCards" class="member-cards-grid mb-card"></div>
 
 </main></div>
@@ -40,18 +47,129 @@ let allTrades = [];
 let allPicks = [];
 let settlements = [];
 let memberPriceMap = {};
-let expandedId = null;
+let expandedId = null, historyOpen=null;
+const fundParams = new URLSearchParams(location.search);
+const tradeView = fundParams.get('view') === 'trades';
+let sortBy = 'totalReturnRate';
+let tradeFilter = '';
+let sideFilter = '';
+
+const tone = n => n ? rCls(n) : 'flat';
+const fmt = n => n == null ? '평가 대기' : Number(n).toLocaleString('ko-KR',{maximumFractionDigits:0});
+const delta = n => n == null ? '평가 대기' : (n>0?'+':'')+fmt(n);
+const rateLabel = n => n == null ? '평가 대기' : n===0?'0.0%':pct(n);
+const dateLabel = stamp => {
+  const time = Date.parse(stamp);
+  return Number.isFinite(time) ? new Date(time+32400000).toISOString().slice(0,10) : '—';
+};
+function tradeTable(list){
+  const names = new Map(allPicks.map(p=>[String(p.pick_id || p.id),p.stock_name]));
+  const realized = new Map();
+  for(const s of settlements){
+    if(s.source_trade_id)realized.set(s.source_trade_id,(realized.get(s.source_trade_id)||0)+Number(s.net_profit||0));
+  }
+  const rows = [...list].sort((a,b)=>Date.parse(b.traded_at)-Date.parse(a.traded_at)).map(t=>{
+    const name = escapeHtml(t.members?.name || members.find(m=>m.id===t.member_id)?.name || '—');
+    const stock = escapeHtml(names.get(String(t.pick_id)) || t.stock_name || '종목 확인 필요');
+    const side = t.trade_type==='buy'?'매수':t.trade_type==='sell'?'매도':'기타';
+    const gain = realized.get(t.id);
+    return `<tr><td class="left">${dateLabel(t.traded_at)}<small>${name}</small></td>
+      <td class="left stock">${stock}</td><td class="${side==='매수'?'up':'dn'}">${side}</td>
+      <td>${fmt(t.quantity)}주<small>${fmt(t.price)}원</small></td>
+      <td>${fmt(t.quantity*t.price)}</td><td class="${tone(gain)}">${gain==null?'—':delta(gain)}</td></tr>`;
+  }).join('');
+  return `<div class="fund-scroll" tabindex="0" role="region" aria-label="체결일순 거래 내역"><table class="fund-table">
+    <thead><tr><th class="left">체결일 · 참여자</th><th class="left">종목</th><th>구분</th><th>수량 · 단가</th><th>거래금액</th><th>확정손익</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="6" class="left">해당 거래가 없습니다.</td></tr>'}</tbody></table></div>`;
+}
+function renderTradeView(){
+  const rows=allTrades.filter(t=>(!tradeFilter || t.member_id===tradeFilter)&&(!sideFilter || sideFilter===t.trade_type));
+  document.getElementById('fundTrades').innerHTML=tradeTable(rows)+`<p class="fund-note">${rows.length}건 · 단위 원 · 체결일은 한국시간 기준입니다. 확정손익은 해당 거래에 연결된 결산만 표시합니다.</p>`;
+}
+function renderFund(valuations){
+  const panel=document.getElementById('fundPanel');
+  if(tradeView){
+    if(!document.getElementById('fundTrades')){
+      const choices=new Map(allTrades.map(t=>[t.member_id,t.members?.name||'이전 참여자']));
+      members.forEach(m=>choices.set(m.id,m.name));
+      panel.innerHTML=`<section class="fund-box"><div class="fund-head"><h2>매매내역</h2>
+      <div><select aria-label="참여자 선택" onchange="tradeFilter=this.value;renderTradeView()"><option value="">전체 참여자</option>
+      ${[...choices].map(([id,name])=>`<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`).join('')}</select>
+      <select aria-label="매매 구분" onchange="sideFilter=this.value;renderTradeView()"><option value="">매수·매도</option><option value="buy">매수</option><option value="sell">매도</option></select></div></div>
+      <div id="fundTrades"></div></section>`;
+    }
+    renderTradeView();
+    return;
+  }
+  const sum=key=>valuations.reduce((total,v)=>total+v[key],0);
+  const ready=valuations.every(v=>v.hasCompletePricing);
+  const initial=sum('initialAmount'), assets=ready?sum('totalAsset'):null;
+  const profit=ready?assets-initial:null;
+  const rate=ready&&initial?profit/initial*100:null;
+  const rows=valuations.map((v,i)=>({v,m:members[i],i})).sort((a,b)=>
+    sortBy==='name'?a.m.name.localeCompare(b.m.name,'ko'):
+    (b.v[sortBy]??-Infinity)-(a.v[sortBy]??-Infinity)||a.i-b.i);
+  panel.innerHTML=`<section class="fund-summary" aria-label="전체 운용 요약">
+    <div>전체 원금<b>${won(initial)}</b><span>${members.length}명 × ${won(BASE_AMOUNT)}</span></div>
+    <div>현재 총자산<b>${ready?won(assets):'평가 대기'}</b><span>현금 ${won(sum('cash'))}</span></div>
+    <div>누적 손익<b class="${tone(profit)}">${ready?signedWon(profit):'평가 대기'}</b><span>확정 ${signedWon(sum('baseAmount')-initial)}</span></div>
+    <div>누적 수익률<b class="${tone(rate)}">${rateLabel(rate)}</b><span>최초 원금 기준</span></div>
+  </section>
+  <section class="fund-box"><div class="fund-head"><h2>참여자 ${members.length}명</h2>
+  <select id="fundSort" aria-label="참여자 정렬" onchange="sortBy=this.value;renderMemberCards();document.getElementById('fundSort').focus()">
+  <option value="totalReturnRate">수익률순</option><option value="cash">현금 많은 순</option><option value="name">이름순</option></select></div>
+  <div class="fund-scroll"><table class="fund-table"><thead><tr>
+  <th class="left">참여자</th><th class="left medium">보유종목</th><th class="wide">확정손익</th><th class="wide">평가손익</th>
+  <th>현금</th><th>총자산</th><th>수익률</th></tr></thead><tbody>
+  ${rows.map(({v,m,i})=>{
+    const selected=expandedId===String(m.id);
+    const stock=escapeHtml(v.positions.map(p=>p.stock_name).join(' · ')||'보유 없음');
+    const fixed=v.baseAmount-v.initialAmount;
+    return `<tr data-person="${i}" class="${selected?'chosen':''}" onclick="showPerson(${i})">
+    <td class="left"><button id="person-${i}" class="fund-link" aria-expanded="${selected}" aria-controls="memberCards">${escapeHtml(m.name)} ${selected?'⌃':'›'}</button><small class="mobile-stock">${stock}</small></td>
+    <td class="left medium stock">${stock}</td><td class="wide ${tone(fixed)}">${delta(fixed)}</td>
+    <td class="wide ${tone(v.unrealizedPnl)}">${delta(v.unrealizedPnl)}</td><td>${fmt(v.cash)}</td>
+    <td><strong>${fmt(v.totalAsset)}</strong></td><td class="${tone(v.totalReturnRate)}"><strong>${rateLabel(v.totalReturnRate)}</strong><small>${delta(v.totalProfit)}</small></td></tr>`;
+  }).join('')}</tbody></table></div>
+  <p class="fund-note">단위 원 · 이름을 누르면 개인별 매매내역을 볼 수 있습니다.<br>현금은 개인별 장부 잔액이며 증권사 주문가능금액과 다를 수 있습니다.</p></section>`;
+  document.getElementById('fundSort').value=sortBy;
+}
+function focusPerson(){
+  const detail=document.querySelector('#memberCards article');
+  if(detail){detail.focus({preventScroll:true});detail.scrollIntoView({block:'start'});}
+}
+function showPerson(i){
+  const id=String(members[i].id);
+  expandedId=expandedId===id?null:id;
+  renderMemberCards();
+  if(expandedId)focusPerson();
+  else document.getElementById('person-'+i)?.focus();
+}
+
+async function readLedgerRows(table, columns, date) {
+  const rows=[];
+  for(let start=0;;start+=500){
+    const {data,error}=await sb.from(table).select(columns).order(date,{ascending:false}).order('id').range(start,start+499);
+    if(error)throw error;
+    rows.push(...data);
+    if(data.length<500)return rows;
+  }
+}
 
 async function init() {
   await requireAuth();
+  document.querySelector('[data-fund="'+(tradeView?'trades':'members')+'"]').setAttribute('aria-current','page');
+  if(tradeView) document.querySelector('.member-price-actions').style.display='none';
   [members, allPicks, settlements, allTrades] = await Promise.all([
-    fetchMembers(),
+    fetchMembers({strict:true}),
     fetchTradePositions(),
-    fetchSettlements(),
-    fetchAllTrades(),
+    readLedgerRows("settlements","*, picks:trade_accounts(stock_name)","settled_at"),
+    readLedgerRows("trades","*, members(name)","traded_at"),
   ]);
+  expandedId=fundParams.get('member');
   renderMemberCards();
-  await refreshMemberPrices();
+  if(!tradeView)await refreshMemberPrices();
+  if(expandedId)focusPerson();
 }
 
 function memberValuation(member, priceMap = memberPriceMap) {
@@ -143,19 +261,24 @@ function renderHistoryRows(picks, mySettles) {
 function renderMemberCards() {
   const container = document.getElementById('memberCards');
   if (!members.length) {
+    document.getElementById('fundPanel').innerHTML='';
     container.innerHTML = '<div class="card member-empty-state" role="status">표시할 참여자가 없습니다.</div>';
     return [];
   }
 
   const valuations = members.map(member => memberValuation(member));
+  renderFund(valuations);
+  if(tradeView || !expandedId){container.innerHTML='';return valuations;}
   container.innerHTML = members.map((member, index) => {
     const memberId = String(member.id);
+    if(memberId!==expandedId)return '';
+    const myTrades=allTrades.filter(t=>String(t.member_id)===memberId);
     const picks = allPicks.filter(pick => String(pick.member_id) === memberId);
     const mySettles = settlements.filter(settle => String(settle.member_id) === memberId);
     const valuation = valuations[index];
     const initialAmount = valuation.initialAmount;
     const hasCompletePricing = valuation.hasCompletePricing;
-    const isExpanded = expandedId === memberId;
+    const isExpanded = historyOpen===memberId;
     const historyId = `member-history-${index}`;
     const toggleId = `member-history-toggle-${index}`;
     const cardId = `member-card-${index}`;
@@ -175,16 +298,8 @@ function renderMemberCards() {
     const returnRate = hasCompletePricing ? valuation.totalReturnRate : null;
     const barWidth = returnRate === null ? 0 : Math.min(Math.abs(returnRate) * 4, 100);
     const barClass = returnRate === null ? '' : (returnRate >= 0 ? 'bar-up' : 'bar-dn');
-    const bestPick = mySettles.reduce((best, settle) =>
-      settle.return_rate > (best?.return_rate ?? -Infinity) ? settle : best, null
-    );
-    const winCount = mySettles.filter(settle => settle.net_profit > 0).length;
-    const winRate = mySettles.length ? Math.round(winCount / mySettles.length * 100) : null;
-    const bestPickText = bestPick
-      ? `<div class="member-best-pick">최고 확정 수익: <strong>${escapeHtml(bestPick.picks?.stock_name || '—')}</strong> <span class="${rCls(bestPick.return_rate)}">${pct(bestPick.return_rate)}</span></div>`
-      : '';
-
-    return `<article id="${cardId}" class="card member-card" data-member-card-id="${escapeHtml(memberId)}" aria-labelledby="${titleId}">
+    return `<article tabindex="-1" id="${cardId}" class="card member-card" data-member-card-id="${escapeHtml(memberId)}" aria-labelledby="${titleId}">
+      <button class="fund-link" onclick="showPerson(${index})">← 참여자 목록</button>
       <div class="member-card-header">
         <div class="member-identity">
           <div class="avatar ${avCls[index % 6]} member-avatar">${escapeHtml(String(member.name || '').slice(0, 2))}</div>
@@ -207,11 +322,11 @@ function renderMemberCards() {
 
       <div class="member-stat-grid">
         <div class="member-stat">
-          <span>기준금액</span>
+          <span>확정손익 반영액</span>
           <strong>${won(valuation.baseAmount)}</strong>
         </div>
         <div class="member-stat">
-          <span>투자원금</span>
+          <span>보유 매입금액</span>
           <strong>${won(valuation.totalCost)}</strong>
         </div>
         <div class="member-stat">
@@ -227,8 +342,8 @@ function renderMemberCards() {
           <strong class="${rCls(valuation.unrealizedPnl)}">${pnlText}</strong>
         </div>
         <div class="member-stat">
-          <span>확정 승률</span>
-          <strong>${winRate === null ? '—' : `${winRate}%`}</strong>
+          <span>누적 확정손익</span>
+          <strong class="${tone(valuation.baseAmount-initialAmount)}">${signedWon(valuation.baseAmount-initialAmount)}</strong>
         </div>
       </div>
 
@@ -252,7 +367,8 @@ function renderMemberCards() {
         </div>
       </section>
 
-      ${bestPickText}
+      <section class="fund-ledger"><div class="member-section-head"><h3>매매내역</h3><span>${myTrades.length}건</span></div>
+      ${tradeTable(myTrades)}<p class="fund-note">단위 원 · 최근 체결순 · 거래별 확정손익은 연결된 결산 기준입니다.</p></section>
 
       <div id="${historyId}" class="hist-wrap" ${isExpanded ? '' : 'hidden'}>
         <div class="member-section-head">
@@ -263,7 +379,7 @@ function renderMemberCards() {
           <table class="member-history-table">
             <caption class="sr-only">종목별 매수가, 매도가, 수익률과 확정 손익 히스토리</caption>
             <thead><tr>
-              <th scope="col">월</th><th scope="col">종목</th><th scope="col">매수가</th><th scope="col">매도가</th><th scope="col">수익률</th><th scope="col">확정 손익</th><th scope="col">상태</th>
+              <th scope="col">월</th><th scope="col">종목</th><th scope="col">매수가</th><th scope="col">매도가</th><th scope="col">주가 수익률</th><th scope="col">확정 손익</th><th scope="col">상태</th>
             </tr></thead>
             <tbody>${renderHistoryRows(picks, mySettles)}</tbody>
           </table>
@@ -317,22 +433,26 @@ async function refreshMemberPrices(options = {}) {
 }
 
 function toggleHistory(memberId) {
-  expandedId = expandedId === String(memberId) ? null : String(memberId);
+  historyOpen = historyOpen === String(memberId) ? null : String(memberId);
   renderMemberCards();
 
   const index = members.findIndex(member => String(member.id) === String(memberId));
   if (index < 0) return;
   const button = document.getElementById(`member-history-toggle-${index}`);
   button?.focus({ preventScroll: true });
-  if (expandedId) {
-    document.getElementById(`member-card-${index}`)?.scrollIntoView({
+  if (historyOpen) {
+    document.getElementById(`member-history-${index}`)?.scrollIntoView({
       behavior: 'smooth',
       block: 'nearest',
     });
   }
 }
 
-init();
+init().catch(()=>{
+  document.getElementById('fundPanel').textContent='장부를 불러오지 못했습니다. 페이지를 다시 열어 주세요.';
+  document.getElementById('memberPriceStatus').textContent='조회 실패';
+  document.getElementById('memberPriceRefreshBtn').disabled=true;
+});
 </script>
 </body>
 </html>

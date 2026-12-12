@@ -122,6 +122,11 @@
       </div>
     </div>
 
+    <div class="card" style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" class="btn" onclick="navigateToAppRoute('members?member='+encodeURIComponent(myMember.id))">내 투자 상세 →</button>
+      <button type="button" class="btn" onclick="navigateToAppRoute('presentations?view=history&mine=1')">내 발표 내역 →</button>
+    </div>
+    <div hidden>
     <!-- 보유 종목 -->
     <div class="card mb-card">
       <div class="card-head">
@@ -158,6 +163,7 @@
       </div>
     </div>
 
+    </div>
     <!-- 결산 내역 -->
     <div class="card">
       <div class="card-head">

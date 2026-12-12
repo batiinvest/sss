@@ -209,7 +209,7 @@ jobs:
             headers['X-Tossinvest-Account']=String(accounts[0].accountSeq);
             const asOf=new Date().toISOString();
             const orders=[],seen=new Set();
-            const from=day(new Date(Date.now()-29*86400000).toISOString());
+            const from='2026-01-01';
             let cursor;
             do {
               const page=await read('orders?status=CLOSED&limit=100&from='+from+(cursor?'&cursor='+encodeURIComponent(cursor):''));
@@ -222,7 +222,8 @@ jobs:
                 }
                 if (o.currency!=='KRW') continue;
                 orders.push({id:idFor(o.orderId),symbol:o.symbol,currency:o.currency,status:o.status,side:o.side,
-                  at:e.filledAt,price:e.averageFilledPrice,quantity:e.filledQuantity,amount:e.filledAmount});
+                  at:e.filledAt,price:e.averageFilledPrice,quantity:e.filledQuantity,amount:e.filledAmount,
+                  commission:e.commission,tax:e.tax});
               }
               cursor=page.nextCursor;
               if (cursor) {
@@ -233,7 +234,30 @@ jobs:
             const {items}=await read('holdings');
             if (!Array.isArray(items)) throw Error('holdings');
             const holdings=items.filter(h=>h.currency==='KRW').map(h=>({symbol:h.symbol,currency:h.currency,quantity:h.quantity,name:h.name,average:h.averagePurchasePrice}));
-            return {format:'sss-toss-1',asOf,holdings,orders};
+            const prices={};
+            for(const h of items)if(h.currency==='KRW'&&/^[0-9A-Z]{6}$/.test(h.symbol)&&+h.lastPrice>0)
+              prices[h.symbol]={price:+h.lastPrice,quantity:+h.quantity};
+            const cash=await read('buying-power?currency=KRW');
+            if(cash.currency!=='KRW'||!/^\d+$/.test(cash.cashBuyingPower))throw Error('cash');
+            const flows=[];
+            let complete=false;
+            try{
+              do{
+                const page=await read('transactions?limit=100&from='+from+(cursor?'&cursor='+encodeURIComponent(cursor):''));
+                if(!Array.isArray(page.transactions)||page.hasNext&&!page.nextCursor)throw Error('transaction-page');
+                for(const t of page.transactions){
+                  if(t.currency!=='KRW'||['BUY','SELL'].includes(t.transactionType))continue;
+                  flows.push({kind:t.transactionType,date:t.settlementDate,symbol:t.symbol,net:t.netAmount,
+                    amount:t.amount,tax:t.tax,settled:t.settled===true,cancel:t.isCancellation===true});
+                }
+                cursor=page.nextCursor;
+                if(cursor)await sleep(650);
+              }while(cursor);
+              complete=true;
+            }catch{console.log('Transaction feed incomplete');}
+            const money={account:fingerprint,power:cash.cashBuyingPower,prices,flows,complete,
+              orders:orders.filter(o=>o.status==='FILLED'&&o.commission!=null&&o.tax!=null)};
+            return {format:'sss-toss-1',asOf,holdings,money,orders:orders.filter(o=>!Number.isFinite(Date.parse(o.at))||Date.parse(o.at)>=Date.now()-30*86400000)};
           }
           function prepare(snapshot,ledger,start,now=Date.now()) {
             if (!Number.isFinite(Date.parse(start))) throw Error('start');
@@ -290,7 +314,7 @@ jobs:
             } else {
               const u=new URL(url);
               if (u.origin!==base||u.username||u.password||u.hash||opts.method!=='GET'||
-                  !['/api/v1/accounts','/api/v1/orders','/api/v1/holdings'].includes(u.pathname)) throw Error('read-only');
+                  !['/api/v1/accounts','/api/v1/orders','/api/v1/holdings','/api/v1/transactions','/api/v1/buying-power'].includes(u.pathname)) throw Error('read-only');
               for(const [name,v] of Object.entries(opts.headers)) {
                 if (!['Authorization','X-Tossinvest-Account'].includes(name)) throw Error('unexpected-header');
                 lines.push('header = '+quote(name+': '+v));
@@ -316,7 +340,7 @@ jobs:
           function transport(proxy,execute=curl) {
             let n=0;
             return async(url,opts,stage)=>{
-              if (++n>6) throw Error('page-budget');
+              if (++n>8) throw Error('page-budget');
               const result=await execute(config(proxy,url,opts));
               if (result.status!==200) throw Error(stage+'-'+result.status);
               return JSON.parse(result.body);
@@ -332,7 +356,7 @@ jobs:
               if(Date.parse(start)>Date.now())throw Error('start');
               const ledger=await rpc(auth,'ledger');
               if(!ledger.revision||!ledger.positions.length)throw Error('ledger');
-              await rpc(auth,'fixie_reserve',{p_daily:process.env.GITHUB_EVENT_NAME==='schedule'});
+              await rpc(auth,'cash_reserve',{p_daily:process.env.GITHUB_EVENT_NAME==='schedule'});
               const data=await broker({client:e.TOSS_CLIENT_ID,secret:e.TOSS_CLIENT_SECRET},()=>{},transport(e.FIXIE_URL));
               if(!data.holdings.length&&!data.orders.length)throw Error('empty');
               const draft=prepare(data,ledger,start);
@@ -345,7 +369,10 @@ jobs:
                 }
                 draft.p_batch=[];
               }
-              const n=await rpc(auth,'commit',draft);
+              const n=await rpc(auth,'integrate',{...draft,p_data:data.money});
+              const money=await rpc(auth,'money');
+              if(Date.parse(money.checked)!==Date.parse(data.asOf)||+money.power!==+data.money.power)throw Error('verification');
+              console.log('Cash snapshot verified');
               const after=await rpc(auth,'status');
               if(n!==draft.p_batch.length||after.applied!==n||!Array.isArray(after.review)||after.review.length!==draft.p_review.length||!(Date.parse(after.checked_at)>Date.parse(status.checked_at||start) && Date.parse(after.checked_at)>=Date.parse(data.asOf)-30000 && Date.parse(after.checked_at)<=Date.parse(data.asOf)+300000))throw Error('verification');
               if(after.review.length)throw Error('review-required');

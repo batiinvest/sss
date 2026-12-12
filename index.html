@@ -128,9 +128,9 @@
     <div class="home-priority-grid" aria-live="polite">
       <article class="home-priority-card" data-home-action="next-study">
         <div class="home-priority-card-head"><span class="home-priority-icon blue" aria-hidden="true">01</span><span id="homeNextStudyState" class="home-priority-state">확인 중</span></div>
-        <div class="home-priority-label">다음 스터디</div>
+        <div class="home-priority-label">다음 일정</div>
         <strong id="homeNextStudyTitle">일정을 불러오는 중...</strong>
-        <p id="homeNextStudyMeta">발표 일정과 순서를 확인합니다.</p>
+        <p id="homeNextStudyMeta">날짜와 장소를 확인합니다.</p>
         <button id="homeNextStudyLink" type="button" class="home-priority-link" onclick="navigateToAppRoute('schedule-calendar')">일정 보기 <span aria-hidden="true">→</span></button>
       </article>
 
@@ -491,25 +491,20 @@ async function reloadHomeDashboard({ showSkeleton = false } = {}) {
   renderDashboard(dashboardData);
   renderHomePriorities(dashboardData, null);
 
+  const pricesReady = refreshPrices(dashboardData.holdings);
   if (me) {
     const myData = await loadMyDashboardData(me.id);
     currentHomeMyData = myData;
     document.getElementById('mySection').style.display = 'grid';
     document.getElementById('myMemberNotice').style.display = 'none';
     renderMyPicksData(me, myData.picks);
-    await renderMyPresData(me, myData.presentations, {});
     renderHomePriorities(dashboardData, myData);
-
-    await refreshPrices();
-    if (globalPriceMap && Object.keys(globalPriceMap).length) {
-      renderMyPicksData(me, myData.picks);
-      await renderMyPresData(me, myData.presentations, globalPriceMap);
-    }
-    renderHomePriorities(dashboardData, myData);
+    await pricesReady;
+    renderMyPicksData(me, myData.picks);
+    await renderMyPresData(me, myData.presentations, globalPriceMap || {});
   } else {
     document.getElementById('myMemberNotice').style.display = 'block';
-    await refreshPrices();
-    renderHomePriorities(dashboardData, null);
+    await pricesReady;
   }
 }
 
@@ -674,16 +669,19 @@ async function loadPresentationOrderData() {
       .order('presented_at', { ascending: true })
       .order('created_at', { ascending: true }),
     sb.from('schedules')
-      .select('id, title, category, event_date, event_time')
-      .order('event_date', { ascending: true }),
+      .select('id, title, category, event_date, event_time, location')
+      .order('event_date', { ascending: true })
+      .then(result => {
+        if (!result.error) renderNextHomeEvent(result.data || []);
+        else setHomePriorityCard('next-study', {state:'조회 실패', title:'일정을 확인할 수 없습니다', meta:'일정 탭에서 다시 확인해 주세요.', tone:'attention'});
+        return result;
+      }),
     sb.from('members')
       .select('id,name,is_active,joined_at')
       .eq('is_active', true)
       .order('joined_at', { ascending: true }),
-    getConfigStrict('pres_order').then(async order => {
-      await loadPresentationManualRosters();
-      return order;
-    }),
+    getConfigStrict('pres_order'),
+    loadPresentationManualRosters(),
   ]);
   if (presentationResult.error) throw presentationResult.error;
   if (scheduleResult.error) throw scheduleResult.error;
@@ -826,6 +824,43 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
   box.hidden=false;
 }
 
+function nextHomeEvent(rows, today) {
+  const key = s => s.event_date + 'T' + (s.event_time || '99:99');
+  return rows.filter(s => s.event_date >= today).sort((a,b) => key(a).localeCompare(key(b)))[0];
+}
+
+function renderNextHomeEvent(rows, plan) {
+  const nextSchedule = nextHomeEvent(rows, toDateStr(new Date()));
+  const presenting = nextSchedule && isPresentationSchedule(nextSchedule);
+  const names = presenting && plan?.nextSchedule?.id === nextSchedule.id
+    ? plan.nextMembers.map(member => member.name).join(', ') : '';
+  const label = nextSchedule?.category === 'dinner' ? '회식' : presenting ? '스터디' : '기타 일정';
+  const title = nextSchedule?.title?.trim() || label;
+  const nextStudyTitle = nextSchedule
+    ? `${formatHomeScheduleDate(nextSchedule.event_date)} · ${title}`
+    : '예정된 일정이 없습니다';
+  const nextStudyMeta = nextSchedule
+    ? [
+        nextSchedule.event_time?.slice(0, 5) || '시간 미정',
+        nextSchedule.location?.trim(),
+        names ? '발표 ' + names : '',
+      ].filter(Boolean).join(' · ')
+    : '일정이 등록되면 여기에 표시됩니다.';
+  setHomePriorityCard('next-study', {
+    state: nextSchedule ? label : '일정 없음',
+    title: nextStudyTitle,
+    meta: nextStudyMeta,
+    tone: nextSchedule ? 'ready' : 'attention',
+  });
+  const studyLink = document.getElementById('homeNextStudyLink');
+  studyLink.textContent = nextSchedule ? '일정 상세 →' : '일정 보기 →';
+  studyLink.onclick = () => navigateToAppRoute(
+    nextSchedule?.id
+      ? `schedule-calendar?schedule=${encodeURIComponent(nextSchedule.id)}`
+      : 'schedule-calendar'
+  );
+}
+
 function renderHomePriorities(dashboardData, myData) {
   renderMyStocks(dashboardData);
   if (!dashboardData) return;
@@ -845,29 +880,7 @@ function renderHomePriorities(dashboardData, myData) {
     orderedMembers,
     { fromDate: toDateStr(now) }
   );
-  const nextSchedule = plan.nextSchedule;
-  const nextStudyTitle = nextSchedule
-    ? `${formatHomeScheduleDate(nextSchedule.event_date)} · ${nextSchedule.title || '스터디'}`
-    : '등록된 다음 스터디가 없습니다';
-  const nextStudyMeta = nextSchedule
-    ? [
-        nextSchedule.event_time ? String(nextSchedule.event_time).slice(0, 5) : '시간 미정',
-        plan.nextMembers.length ? `발표 ${plan.nextMembers.map(member => member.name).join(', ')}` : '발표자 확인 중',
-      ].join(' · ')
-    : '일정이 등록되면 발표 순서와 함께 표시됩니다.';
-  setHomePriorityCard('next-study', {
-    state: nextSchedule ? '예정' : '일정 없음',
-    title: nextStudyTitle,
-    meta: nextStudyMeta,
-    tone: nextSchedule ? 'ready' : 'attention',
-  });
-  const studyLink = document.getElementById('homeNextStudyLink');
-  studyLink.textContent = nextSchedule ? '일정 상세 →' : '일정 보기 →';
-  studyLink.onclick = () => navigateToAppRoute(
-    nextSchedule?.id
-      ? `schedule-calendar?schedule=${encodeURIComponent(nextSchedule.id)}`
-      : 'schedule-calendar'
-  );
+  renderNextHomeEvent(turnData.schedules || [], plan);
 
   if (!me) {
     setHomePriorityCard('next-presentation', {
@@ -1230,7 +1243,7 @@ async function renderMyPresData(me, presData, priceMap) {
 
   // priceMap에 없는 발표종목 코드 추가 조회
   const missingCodes = [...new Set(
-    done.filter(p => p.stock_code && !priceMap[p.stock_code]).map(p => p.stock_code)
+    done.slice(0, 6).filter(p => p.stock_code && !priceMap[p.stock_code]).map(p => p.stock_code)
   )];
   const mergedMap = { ...priceMap };
   if (missingCodes.length) {
@@ -1289,12 +1302,12 @@ async function triggerAndRefresh() {
   }
 }
 
-async function refreshPrices() {
+async function refreshPrices(holdings) {
   const pnlEl  = document.getElementById('unrealizedPnl');
   const rateEl = document.getElementById('unrealizedRate');
 
   try {
-    const holdPicks = await fetchTradePositions();
+    const holdPicks = holdings ?? await fetchTradePositions();
 
     const activeMemberIds = new Set(
       (currentPortfolioContext.members || []).map(member => String(member.id))

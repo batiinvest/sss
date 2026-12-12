@@ -173,6 +173,10 @@ async function init() {
     members = pageData.members || [];
     populateMemberFilter(members);
     populateMobileMemberFilter(members);
+    if(new URLSearchParams(location.search).get('mine')==='1'){
+      const owner=await getCurrentMember();
+      if(owner) for(const id of ['filterMember','mobileFilterMember']) document.getElementById(id).value=owner.id;
+    }
     await loadPresentationHistoryCycles();
 
     if (!allData.length) {

@@ -1,0 +1,48 @@
+name: SSS read check
+on: workflow_dispatch
+permissions: {}
+concurrency: sss-toss-fixie
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: toss-sync
+    steps:
+      - name: Verify read access without printing financial data
+        env:
+          PROXY: ${{ secrets.FIXIE_URL }}
+          CLIENT: ${{ secrets.TOSS_CLIENT_ID }}
+          SECRET: ${{ secrets.TOSS_CLIENT_SECRET }}
+        shell: python
+        run: |
+          import datetime as dt, json, os, re, subprocess, sys, time, urllib.parse
+          proxy, client, secret = [os.environ.pop(k, '') for k in ('PROXY','CLIENT','SECRET')]
+          if not client or not secret or not re.fullmatch(r'https://fixie:[A-Za-z0-9._~%+-]+@[a-zA-Z0-9-]+[.]usefixie[.]com:443', proxy):
+              sys.exit('Invalid configuration')
+          def request(stage, path, fields):
+              cfg = [('proxy',proxy),('url','https://openapi.tossinvest.com/'+path)] + fields
+              data = ''.join(k+' = '+json.dumps(v)+chr(10) for k,v in cfg)
+              r = subprocess.run(['/usr/bin/curl','-q','--silent','--noproxy','','--max-time','20','--max-filesize','1000000','--config','-','--write-out','%{http_code}'],input=data,capture_output=True,text=True,env={'LANG':'C'})
+              if r.returncode: sys.exit(stage+' connection failed')
+              status = r.stdout[-3:]
+              if status != '200': sys.exit(stage+' HTTP '+(status if status.isdigit() else 'error'))
+              return json.loads(r.stdout[:-3])
+          try:
+              form = urllib.parse.urlencode(dict(grant_type='client_credentials',client_id=client,client_secret=secret))
+              token = request('auth','oauth2/token',[('data',form)])['access_token']
+              if not token or not token.isprintable(): sys.exit('Invalid token')
+              headers = [('header','Authorization: Bearer '+token)]
+              accounts = request('accounts','api/v1/accounts',headers)['result']
+              if not isinstance(accounts,list) or len(accounts)!=1 or type(accounts[0]['accountSeq']) is not int: sys.exit('Check account selection')
+              headers.append(('header','X-Tossinvest-Account: '+str(accounts[0]['accountSeq'])))
+              time.sleep(0.7)
+              positions = request('holdings','api/v1/holdings',headers)['result']
+              if not isinstance(positions,(list,dict)): sys.exit('Check holdings format')
+              time.sleep(0.7)
+              start = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()-dt.timedelta(days=29)
+              orders = request('orders','api/v1/orders?status=CLOSED&limit=100&from='+start.isoformat(),headers)['result']['orders']
+              if not isinstance(orders,list): sys.exit('Check orders format')
+              print('Read check passed')
+          except Exception:
+              sys.exit('Response validation failed')

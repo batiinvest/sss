@@ -8,7 +8,7 @@
 </head>
 <body>
 <div class="layout layout-page"><main class="main">
-<link rel="stylesheet" href="invest.css?v=18">
+<link rel="stylesheet" href="invest.css?v=18a">
 <script src="invest.js?v=18"></script>
 <nav class="fund-nav sss-invest" aria-label="투자 메뉴">
 <button data-fund="members"  onclick="navigateToAppRoute('members')">투자 현황</button>
@@ -16,7 +16,7 @@
 <button data-fund="manage" onclick="navigateToAppRoute('members?desk=1&view=manage')">매매 관리 <span id="manageBadge" hidden></span></button>
 </nav>
 <div class="iv-line"><strong id="ideaTotal">월별 탑픽</strong><button class="btn btn-primary" id="newIdea" onclick="openPickForm()">탑픽 등록·수정</button></div>
-<div class="iv-switch" id="ideaMode"><button aria-pressed="true" data-mode="all">전체</button><button data-mode="mine" aria-pressed="false">내 탑픽</button><button data-mode="missing" aria-pressed="false">미등록</button></div>
+<div class="iv-switch" id="ideaMode"><button aria-pressed="true" data-idea-mode="all">전체</button><button data-idea-mode="mine" aria-pressed="false">내 탑픽</button><button data-idea-mode="missing" aria-pressed="false">미등록</button></div>
   <div id="ideaFilters"><div class="form-row" style="padding:16px;flex-wrap:wrap">
     <div class="form-group"><label for="ideaMonth">추천 월</label><input id="ideaMonth" type="month" onchange="renderIdeas()"></div>
     <div class="form-group"><label for="ideaMember">담당자</label><select id="ideaMember" onchange="renderIdeas()"><option value="">전체 담당자</option></select></div>
@@ -34,5 +34,5 @@
 <script src="js/db.js?v=20261127.1"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/modal-pick.js?v=20261127.1"></script>
-<script src="js/top-picks.js?v=20261213.18"></script>
+<script src="js/top-picks.js?v=20261213.18a"></script>
 </body></html>

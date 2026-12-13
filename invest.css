@@ -43,3 +43,18 @@ body .sss-invest.fund-nav button[aria-current=page]{background:#164e97;color:#ff
 .iv-idea button.iv-buy{margin-left:auto}.iv-up{color:#c7263d}.iv-down{color:#1766bf}
 .sss-dark .iv-up{color:#ff989e}.sss-dark .iv-down{color:#86beff}
 @media(max-width:620px){#fundPanel .iv-rank :is(td,th):nth-child(5){display:none}#fundPanel .iv-rank{min-width:0;width:100%}#fundPanel .iv-rank :is(td,th){padding-inline:5px}#fundPanel .iv-rank .mobile-stock{white-space:normal;overflow-wrap:anywhere}.iv-hero{padding-inline:14px}.iv-metrics b{font-size:12px}#ivTotals>summary{font-size:13px}}
+.member-price-actions.topbar-actions:not([hidden]){flex-flow:row nowrap!important;justify-content:space-between!important}
+#memberPriceRefreshBtn{width:auto!important;flex:none}
+#ideaFilters .form-row{display:grid!important;gap:10px!important}
+#ideaFilters .form-group{width:100%!important;min-width:0!important}
+#ideaFilters input[type=month]{max-width:100%!important;font-size:14px}
+#ideaMode{max-width:100%}
+#ideaMode button{padding-inline:12px}
+@media(max-width:620px){
+#fundPanel table.iv-rank{table-layout:fixed!important;width:100%!important;min-width:0!important}
+#fundPanel table.iv-rank :is(th,td){min-width:0!important;width:auto!important;white-space:normal;overflow-wrap:anywhere}
+#fundPanel table.iv-rank th:first-child{width:40%!important}
+#fundPanel table.iv-rank .fund-link{min-width:0!important;padding:4px 0;white-space:normal;text-align:left}
+#fundPanel table.iv-rank .mobile-stock{max-width:100%}
+#investmentViewTabs{background:#8193ad24}
+}

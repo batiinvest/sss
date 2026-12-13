@@ -507,7 +507,7 @@ function routeFrameSrc(route, freshToken) {
   if (freshToken) params.set('v', freshToken);
   if (parsed.page === 'index') params.set('homeVersion','20261213.18');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
-  if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261213.18');
+  if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261213.18a');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
     ? 'schedule-order'
     : parsed.page;
@@ -823,7 +823,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.13.18';
+const screenBuild='2026.12.13.18a';
 const refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 const refreshButton=document.getElementById('refreshScreen');
@@ -898,7 +898,7 @@ refreshFrame.addEventListener('load',()=>{
   else if(matchMedia('(max-width:768px)').matches){
     try{if(localStorage.getItem('sss-refresh-tip')!==screenBuild){
       localStorage.setItem('sss-refresh-tip',screenBuild);
-      showRefresh('투자 탭에서 탑픽과 매매 신청을 확인하세요',4000);
+      showRefresh('투자 메뉴가 업데이트되었습니다',1500);
     }}catch{}
   }
 });

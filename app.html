@@ -150,13 +150,19 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 #noticeItems button{width:100%;text-align:left;margin-bottom:6px;line-height:1.5;color:#153650}
 #noticeItems small{margin:3px 0 0}
 #noticeItems button.read{background:white;border:1px solid #e0e7ef;color:#526477}
+    #noticePanel{background:var(--surface);color:var(--text)}
+    #noticePanel #noticeItems button{background:var(--bg);color:var(--text)}
+    #noticePanel #noticeItems button.read{background:var(--surface);border-color:var(--border)}
+    #noticePanel p,#noticePanel small{color:var(--muted)}
+    #noticePanel footer{flex-wrap:wrap}
+    #noticePanel footer button{font-size:13px;padding:8px;flex:auto}
 @media(max-width:415px){.mobile-appbar .mobile-appbar-actions{gap:2px}.mobile-appbar .mobile-icon-btn,.mobile-appbar .noticeBell{min-width:36px;width:36px;padding:0}.mobile-appbar .mobile-add-btn{padding:0 7px}}
 @media(max-width:359px){.mobile-appbar .mobile-brand-home{width:32px}.mobile-appbar .mobile-appbar-actions{gap:0}.mobile-appbar .mobile-page-title{font-size:12px}}
 </style>
 <dialog id="noticePanel" aria-labelledby="noticeHeading">
-<header><h2 id="noticeHeading">매매 알림</h2><button type="button" onclick="noticePanel.close()" aria-label="알림 닫기">닫기</button></header>
+<header><h2 id="noticeHeading">일정·매매 알림</h2><button type="button" onclick="noticePanel.close()" aria-label="알림 닫기">닫기</button></header>
 <p id="noticeHelp"></p>
-<footer><button type="button" id="noticeToggle" disabled>이 기기 알림 켜기</button><button type="button" id="noticeRead">모두 읽음</button></footer>
+<footer><button type="button" id="noticeToggle" disabled>이 기기 알림 켜기</button><button type="button" id="noticeTest">내게 테스트</button><button type="button" id="noticeRead">모두 읽음</button></footer>
 <p role="status" id="noticeStatus"></p><div id="noticeItems"></div>
 </dialog>
 <div id="refreshStatus" role="status" aria-live="polite" hidden></div>
@@ -228,7 +234,7 @@ window.addEventListener('appinstalled',()=>{
       <span class="mobile-page-title" id="mobilePageTitle" aria-live="polite">홈</span>
     </div>
     <div class="mobile-appbar-actions">
-      <button type="button" class="noticeBell" aria-label="매매 알림" onclick="openNotices()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a3 3 0 0 0 4 0"/></svg><b hidden></b></button>
+      <button type="button" class="noticeBell" aria-label="일정·매매 알림" onclick="openNotices()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a3 3 0 0 0 4 0"/></svg><b hidden></b></button>
       <button type="button" class="mobile-icon-btn" id="refreshScreen" title="화면 새로고침" aria-label="화면 새로고침"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-6v6h6"/></svg></button>
       <button type="button" class="mobile-icon-btn" onclick="openGlobalSearch()" aria-label="전체 종목 검색">
         <span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 17l4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg></span>
@@ -244,7 +250,7 @@ window.addEventListener('appinstalled',()=>{
       SSS
     </a>
 
-    <button type="button" class="noticeBell" id="deskBell" aria-label="매매 알림" onclick="openNotices()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a3 3 0 0 0 4 0"/></svg>매매 알림<b hidden></b></button>
+    <button type="button" class="noticeBell" id="deskBell" aria-label="일정·매매 알림" onclick="openNotices()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a3 3 0 0 0 4 0"/></svg>매매 알림<b hidden></b></button>
     <!-- 미니 프로필 카드 -->
     <div id="sideProfile" style="display:none;margin:8px 10px 4px;padding:10px 12px;background:var(--bg);border-radius:var(--r-md);border:0.5px solid var(--border);">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
@@ -796,7 +802,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.13.15';
+const screenBuild='2026.12.13.16';
 const refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 const refreshButton=document.getElementById('refreshScreen');
@@ -886,28 +892,32 @@ let noticeKey='',noticeReg,noticeSub,noticeUid,noticeSeq=0,noticeReady=false;
 const noticeKinds={pending:'승인 요청',approved:'승인 · 체결 확인 전',rejected:'반려',filled:'체결 확인',closed:'신청 종료'};
 async function noticeFetch(p={}){
  const seq=++noticeSeq;
- const {data,error}=await sb.rpc('sss_notices',{p});
+ let {data,error}=await sb.rpc('sss_inbox',{p});
+ if(error?.code==='PGRST202' && p.action!=='test') ({data,error}=await sb.rpc('sss_notices',{p}));
  if(error||!data)throw Error('알림 조회 실패');
  if(seq!==noticeSeq)return;
  noticeKey=data.key;
  document.querySelectorAll('.noticeBell').forEach(b=>{
-   b.setAttribute('aria-label','매매 알림'+(data.unread?' · 읽지 않은 알림 '+data.unread+'건':''));
+   b.setAttribute('aria-label','일정·매매 알림'+(data.unread?' · 읽지 않은 알림 '+data.unread+'건':''));
    const badge=b.querySelector('b');badge.hidden=!data.unread;badge.textContent=data.unread>99?'99+':data.unread;
  });
  if(!noticePanel.open)return;
  const list=noticeEl('Items');
  list.replaceChildren();
  noticeEl('Read').disabled=!data.unread;
- if(!data.items.length)list.textContent='최근 90일간 받은 매매 알림이 없습니다.';
+ if(!data.items.length)list.textContent='최근 90일간 받은 일정·매매 알림이 없습니다.';
  for(const x of data.items){
    const b=document.createElement('button');b.type='button';b.className=x.seen?'read':'';
-   b.textContent=(x.seen?'':'● ')+x.stock+' · '+(x.side==='buy'?'매수':'매도')+' '+noticeKinds[x.kind];
+   const study=['study_day','study_soon','study_test'].includes(x.kind);
+   const label={study_day:'전날 알림',study_soon:'시작 2시간 전',study_test:'[테스트] 일정 알림'}[x.kind];
+   b.textContent=(x.seen?'':'● ')+(study?label+' · '+x.title:x.stock+' · '+(x.side==='buy'?'매수':'매도')+' '+noticeKinds[x.kind]);
    const meta=document.createElement('small');
-   meta.textContent=(x.name||'참여자')+' · '+x.qty+'주 · '+new Date(x.created).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+   meta.textContent=study?x.when_kst+' · 한국 시간':(x.name||'참여자')+' · '+x.qty+'주 · '+new Date(x.created).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
    b.append(meta);
-   b.onclick=()=>{noticePanel.close();noticeFetch({action:'read',id:x.id}).catch(()=>{});loadPage('members?desk=1&notice='+x.request_id,{force:true})};
+   b.onclick=()=>{noticePanel.close();noticeFetch({action:'read',id:x.id}).catch(()=>{});loadPage(study?'schedule-calendar?schedule='+encodeURIComponent(x.request_id):'members?desk=1&notice='+x.request_id,{force:true})};
    list.append(b);
  }
+ return data;
 }
 function noticePoll(){
  if(!noticeReady||document.hidden)return;
@@ -921,7 +931,7 @@ async function openNotices(){
   await noticeFetch();
   noticeEl('Status').textContent='';
   const help=noticeEl('Help');
-  help.textContent='새 신청은 관리자에게, 승인·반려·체결·종료는 해당 참여자에게 알립니다. 체결은 동기화 후 표시됩니다.';
+  help.textContent='스터디와 회식 등 모든 일정은 전날 오후 8시와 시작 2시간 전에 알려드립니다. 시간이 없는 일정은 전날만 알립니다. 매매 신청과 처리 결과도 여기서 확인하세요.';
   if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!installedSSS()){help.textContent='아이폰과 아이패드는 홈 화면에 추가한 SSS 앱에서 알림을 켜세요.';return}
   if(!('Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator)){help.textContent='이 환경에서는 앱 안에서 알림을 확인하세요.';return}
   if(!noticeKey){help.textContent='기기 알림 준비 중입니다. 앱 안에서 알림을 확인하세요.';return}
@@ -955,10 +965,18 @@ noticeEl('Toggle').onclick=async()=>{
    noticeSub=await noticeReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
    await noticeFetch({action:'subscribe',subscription:noticeSub.toJSON(),key:noticeKey});
    localStorage.setItem('sss-notice-owner',noticeUid);
-   toggle.textContent='이 기기 알림 끄기';noticeEl('Status').textContent='이 기기에서 매매 알림을 받습니다.';
+   toggle.textContent='이 기기 알림 끄기';noticeEl('Status').textContent='이 기기에서 일정·매매 알림을 받습니다.';
   }
  }catch{noticeEl('Status').textContent='알림 설정을 저장하지 못했습니다. 권한과 연결을 확인하세요.'}
  finally{toggle.disabled=false}
+};
+noticeEl('Test').onclick=async()=>{
+ const button=noticeEl('Test');button.disabled=true;
+ try{
+   const result=await noticeFetch({action:'test'});
+   noticeEl('Status').textContent=({queued:'내 기기로 테스트 발송을 요청했습니다.',inbox:'알림함에만 도착했습니다. 기기 알림을 켜 주세요.',empty:'테스트할 예정 일정이 없습니다.',wait:'1분 후 다시 시도하세요.'})[result?.test]||'알림함을 확인하세요.';
+ }catch{noticeEl('Status').textContent='테스트를 요청하지 못했습니다.'}
+ finally{button.disabled=false}
 };
 noticeEl('Read').onclick=()=>noticeFetch({action:'read',id:'all'}).catch(()=>noticeEl('Status').textContent='다시 시도하세요.');
 function startNotices(uid){

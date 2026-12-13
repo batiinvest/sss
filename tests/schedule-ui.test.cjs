@@ -227,7 +227,7 @@ test('schedule form previews and saves a three-session presentation series', () 
   assert.match(source, /function getSelectedScheduleCategory\(\)[\s\S]*getScheduleCategoryForEventType/);
   assert.match(source, /themeSelect\.disabled = !isStudy/);
   assert.match(source, /otherTitleInput\.disabled = !isOther/);
-  assert.match(source, /발표 관리의 종목·산업명이 일정 제목에 자동 표시됩니다/);
+  assert.match(source, /발표 순서에 입력한 종목·산업명이 일정 제목에 자동 표시됩니다/);
   assert.match(source, /<option value="stock">기업 분석<\/option>/);
   assert.match(source, /기타 일정 이름 \(선택\)/);
   assert.doesNotMatch(source, /id="s-title-preview"|updateScheduleTitlePreview/);
@@ -455,13 +455,21 @@ test('generated presentation blocks are removed from editable memo text', () => 
   );
 });
 
-test('mobile shell exposes schedule and one integrated presentation section', () => {
+test('one study tab covers calendar, preparation and history', () => {
   const source = read('app.html');
   assert.match(source, /data-page="schedule-calendar" onclick="loadPage\('schedule-calendar'\)"/);
   assert.match(source, /schedule-calendar\?action=new/);
-  assert.match(source, /'schedule-calendar': '스터디 일정'/);
-  assert.match(source, /presentations: '발표 관리'/);
-  assert.match(source, /data-page="presentations" onclick="loadPage\('presentations\?view=prepare'\)"/);
+  assert.match(source, /'schedule-calendar': '스터디'/);
+  assert.match(source, /presentations: '스터디'/);
+  assert.doesNotMatch(source, /data-page="presentations"/);
+  assert.match(source, /page === 'presentations' \? 'schedule-calendar'/);
+  const mobile = source.split('<nav class="mobile-bottom-nav"')[1].split('</nav>')[0];
+  assert.equal((mobile.match(/<button /g) || []).length, 5);
+  for (const page of ['schedule-calendar.html','schedule-order.html','presentations.html']) {
+    const tabs = read(page).split('<nav class="schedule-view-tabs"')[1].split('</nav>')[0];
+    assert.match(tabs, />일정<.*>발표 순서<.*>발표 기록</s);
+    assert.equal((tabs.match(/aria-current="page"/g) || []).length,1);
+  }
   assert.match(source, /runQuickRoute\('presentations\?view=prepare'\)/);
   assert.doesNotMatch(source, /data-page="schedule-order"/);
   assert.match(source, /if \(page === 'schedule-order'\)[\s\S]*params\.set\('view', 'prepare'\)/);
@@ -472,9 +480,34 @@ test('mobile shell exposes schedule and one integrated presentation section', ()
   assert.match(read('js/schedule-shared.js'), /page \+ '\.html' \+ \(query \? '\?' \+ query : ''\)/);
 });
 
+test('study summary follows the next unfinished assignment and carries its id to preparation', () => {
+  const calendar = read('schedule-calendar.html');
+  const order = read('schedule-order.html');
+  const readiness = src => sourceSection(src,'function getPresentationReadiness','\n}');
+  assert.equal(readiness(calendar),readiness(order));
+  const button = {};
+  const card = { querySelector: () => button };
+  let route;
+  const ctx = {
+    document: {getElementById:()=>card}, schedules:[], presentations:[], presentationDraftEpoch:null,
+    scheduleDataReady:true, studyMember:{id:'m'}, CAT_LABEL:{stock:'기업 분석'},
+    getNextPresentationInputPlanItem: plan => plan.next,
+    findCurrentPresentationDraft:()=>null, getPresentationDisplayInfo:()=>({topic:''}),
+    getPresentationReadiness:()=> '주제 미입력', escapeHtml:String, formatScheduleDate:String,
+    goToSchedulePage: target=>{route=target}
+  };
+  vm.runInNewContext(sourceSection(calendar,'function renderStudyTurn','function toggleStudyCalendar'),ctx);
+  ctx.renderStudyTurn({},'2026-12-13');
+  assert.match(card.innerHTML,/배정된 일정이 없습니다/);
+  ctx.renderStudyTurn({next:{schedule:{id:'round-3',event_date:'2026-12-16',category:'stock'}}},'2026-12-13');
+  assert.match(card.innerHTML,/D-3/);
+  button.onclick();
+  assert.equal(route,'presentations?view=prepare&schedule=round-3&focus=mine');
+});
+
 test('legacy presentation routes normalize to the integrated canonical views', () => {
   const source = read('app.html');
-  const assetVersion = source.match(/href="css\/style\.css\?v=([^"]+)"/)?.[1];
+  const assetVersion = source.match(/includes\(parsed.page\)\) params.set\('v','([^']+)'\)/)?.[1];
   const helperSource = sourceSection(source, 'const APP_PAGES', 'function updateActiveNavigation');
   const context = { URLSearchParams };
   vm.createContext(context);
@@ -503,12 +536,12 @@ test('presentation management uses prepare and history views without a duplicate
   const history = read('presentations.html');
   const dashboard = read('index.html');
 
-  assert.match(prepare, /<h1 class="page-title">발표 관리<\/h1>/);
-  assert.match(prepare, /class="active" aria-current="page">발표 준비<\/button>/);
+  assert.match(prepare, /<h1 class="page-title">스터디<\/h1>/);
+  assert.match(prepare, /class="active" aria-current="page">발표 순서<\/button>/);
   assert.match(prepare, /presentations\?view=history/);
   assert.doesNotMatch(prepare, /id="calGrid"/);
 
-  assert.match(history, /<h1 class="page-title">발표 관리<\/h1>/);
+  assert.match(history, /<h1 class="page-title">스터디<\/h1>/);
   assert.match(history, /presentations\?view=prepare/);
   assert.match(history, /class="active" aria-current="page">발표 기록<\/button>/);
   assert.doesNotMatch(history, /tabPlanned|tabDone|mobilePresentationStatus|switchTab/);

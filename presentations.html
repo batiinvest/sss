@@ -25,6 +25,7 @@
 .history-quick button:disabled {opacity:.5}
 .presentation-topic-summary {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 </style>
+  <link rel="stylesheet" href="study.css?v=20261213.15">
 </head>
 <body>
 
@@ -33,11 +34,12 @@
 
     <div class="topbar schedule-topbar">
       <div>
-        <h1 class="page-title">발표 관리</h1>
-        <div class="updated" id="priceUpdatedAt">다가오는 발표를 준비하고 지난 발표 성과를 확인합니다.</div>
+        <h1 class="page-title">스터디</h1>
+        <div class="updated" id="priceUpdatedAt"></div>
       </div>
-      <nav class="schedule-view-tabs" aria-label="발표 관리 화면 전환">
-        <button type="button" onclick="navigateToAppRoute('presentations?view=prepare')">발표 준비</button>
+      <nav class="schedule-view-tabs" aria-label="스터디 화면 전환">
+        <button type="button" onclick="navigateToAppRoute('schedule-calendar')">일정</button>
+        <button type="button" onclick="navigateToAppRoute('presentations?view=prepare')">발표 순서</button>
         <button type="button" class="active" aria-current="page">발표 기록</button>
       </nav>
     </div>
@@ -422,7 +424,7 @@ function renderPresentationCards(data) {
     const hasFilter = presentationSearchTerm || ['filterMember', 'filterCategory', 'filterFormat', 'filterCycle'].some(id => document.getElementById(id).value);
     container.innerHTML = hasFilter
       ? '<div class="mobile-empty-state"><strong>조건에 맞는 발표가 없습니다.</strong><span>필터를 초기화하거나 다른 주제를 검색해 보세요.</span><button type="button" class="btn" onclick="resetPresentationFilters()">필터 초기화</button></div>'
-      : '<div class="mobile-empty-state"><strong>아직 완료된 발표 기록이 없습니다.</strong><span>발표 준비 화면에서 다음 발표를 확인해 보세요.</span><button type="button" class="btn btn-primary" onclick="navigateToAppRoute(\'presentations?view=prepare\')">발표 준비 보기</button></div>';
+      : '<div class="mobile-empty-state"><strong>아직 완료된 발표 기록이 없습니다.</strong><span>발표 순서 화면에서 다음 발표를 확인해 보세요.</span><button type="button" class="btn btn-primary" onclick="navigateToAppRoute(\'presentations?view=prepare\')">발표 준비 보기</button></div>';
     return;
   }
 

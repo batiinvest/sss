@@ -1,0 +1,68 @@
+/* Shared study navigation and agenda */
+body .schedule-topbar{display:grid;align-items:center;grid-template-columns:1fr auto auto;gap:10px;margin-bottom:16px}
+body .schedule-topbar>:first-child,body .schedule-topbar .schedule-topbar-actions{display:contents}
+body .schedule-topbar .page-title{grid-row:1;grid-column:1}
+body .schedule-topbar .updated{grid-row:1;grid-column:2/-1;margin:0}
+body .schedule-topbar .schedule-view-tabs{
+  grid-template-columns:repeat(3,minmax(0,1fr));grid-column:1/-1;grid-row:2;
+  border-radius:14px;padding:3px;gap:3px;background:var(--surface);width:100%
+}
+body .schedule-topbar .schedule-view-tabs button{font-size:14px;min-height:44px;padding:0 3px;white-space:nowrap;border-radius:11px}
+#studyView{display:flex;align-items:center;justify-content:center;gap:5px;background:none;color:var(--accent);border:none;font:inherit;font-weight:650;font-size:13px;min-height:44px;cursor:pointer}
+body .schedule-topbar:has(#studyView){grid-template-columns:1fr auto auto auto}
+body .schedule-topbar #studyView{grid-area:1/2}
+body .schedule-topbar .schedule-topbar-actions>.btn{grid-row:1;min-height:44px}
+#studyTurn:not([hidden]){
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  margin-bottom:18px;padding:18px 20px;border-radius:19px;background:linear-gradient(112deg,#0b1d3d,#173766);color:white
+}
+#studyTurn div{min-width:0;overflow-wrap:anywhere}
+#studyTurn strong,#studyTurn span{color:#ffda81;font-size:14px}
+#studyTurn span{margin-left:6px;font-weight:700}
+#studyTurn h2{font-size:19px;margin:7px 0;letter-spacing:-.03em}
+#studyTurn p{font-size:14px;color:#d6e1f3;margin:4px 0 0}
+#studyTurn button{border:none;background:#ffda81;color:#102346;border-radius:12px;min-height:44px;padding:0 15px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+body .schedule-overview-grid{display:flex!important;flex-direction:column;gap:16px}
+#studyCalendar[hidden],#studyTurn[hidden]{display:none!important}
+body #studyCalendar{order:-2;width:100%}
+body .schedule-upcoming-card{width:100%;padding:0;background:none;border:none;box-shadow:none}
+body .schedule-upcoming-card>.card-head{padding:0 3px;margin-bottom:10px}
+#upcomingList{display:grid;gap:12px}
+#upcomingList .upcoming-item{display:block;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;min-width:0}
+#upcomingList .upcoming-date{align-self:flex-start;min-width:52px;padding:9px 6px}
+#upcomingList .upcoming-day{font-size:23px;font-weight:750}
+#upcomingList .upcoming-title{font-size:16px;overflow-wrap:anywhere}
+#upcomingList .upcoming-meta{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+#upcomingList .upcoming-actions{display:flex;gap:8px;margin:12px 0 0 62px}
+#upcomingList .btn{min-height:42px;font-size:13px;flex:1;justify-content:center}
+#upcomingList .upcoming-presenters{border-top:1px solid var(--border);margin-top:12px;padding-top:10px;gap:6px}
+#upcomingList .study-progress{font-size:12px;font-weight:650;color:var(--accent)}
+#upcomingList .upcoming-presenter{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;overflow-wrap:anywhere}
+#upcomingList .upcoming-presenter strong{font-size:13px;color:var(--text);max-width:5em}
+#upcomingList .upcoming-presenter span{font-size:13px}
+#upcomingList .is-me strong{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#upcomingList small{font-size:11px;white-space:nowrap;border-radius:8px;padding:3px 6px;color:var(--muted);background:var(--bg)}
+#upcomingList small.ready{color:var(--green);background:var(--greenbg)}
+#upcomingList .ev-dinner{color:#754600;background:#ffedbb}
+#upcomingList .ev-deadline{color:#5937a0;background:#ede5ff}
+#upcomingList .ev-meeting{color:#104e92;background:#dcecff}
+@media(min-width:940px){#upcomingList{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media(max-width:768px){
+  html.in-iframe .schedule-topbar .page-title{display:none}
+  body .schedule-topbar,body .schedule-topbar:has(#studyView){grid-template-columns:auto 1fr auto;gap:7px}
+  body .schedule-topbar .schedule-view-tabs{grid-row:1}
+  body .schedule-topbar #studyView{grid-area:2/1}
+  body .schedule-topbar .schedule-topbar-actions>.btn{grid-row:2;padding:0 8px;font-size:12px;white-space:nowrap}
+  body .schedule-topbar .updated{grid-row:2;grid-column:1/-1}
+  body .schedule-topbar .updated:empty{display:none}
+  body .schedule-topbar .page-title{grid-row:auto;grid-column:1/-1}
+  #studyTurn:not([hidden]){padding:15px;gap:10px}
+  #studyTurn button{flex:1 0 auto}
+  #upcomingList .upcoming-item{padding:13px}
+}
+@media(max-width:355px){
+  #studyView span{display:none}
+  #studyView{width:40px}
+  #upcomingList .upcoming-actions{margin-left:0}
+  #upcomingList .upcoming-presenters{margin-left:-62px;margin-top:16px}
+}

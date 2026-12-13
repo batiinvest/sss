@@ -18,6 +18,13 @@
     })();
   </script>
 
+<style>
+.history-quick {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-width:500px;margin:12px 0}
+.history-quick button {border:1px solid var(--border);border-radius:24px;color:inherit;background:var(--surface);font:inherit;font-size:13px;min-height:44px;cursor:pointer;padding:3px}
+.history-quick button[aria-pressed="true"] {background:var(--accent);color:white;border-color:var(--accent);font-weight:700}
+.history-quick button:disabled {opacity:.5}
+.presentation-topic-summary {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 
@@ -30,11 +37,16 @@
         <div class="updated" id="priceUpdatedAt">다가오는 발표를 준비하고 지난 발표 성과를 확인합니다.</div>
       </div>
       <nav class="schedule-view-tabs" aria-label="발표 관리 화면 전환">
-        <button type="button" onclick="navigateToAppRoute('presentations?view=prepare')">준비 중</button>
+        <button type="button" onclick="navigateToAppRoute('presentations?view=prepare')">발표 준비</button>
         <button type="button" class="active" aria-current="page">발표 기록</button>
       </nav>
     </div>
-
+    <div class="history-quick" role="group" aria-label="발표 기록 빠른 필터">
+      <button type="button" data-history="all" aria-pressed="true" onclick="resetPresentationFilters()">전체</button>
+      <button type="button" data-history="mine" aria-pressed="false" onclick="quickHistory('mine')" disabled>내 발표</button>
+      <button type="button" data-history="stock" aria-pressed="false" onclick="quickHistory('stock')">기업 분석</button>
+      <button type="button" data-history="industry" aria-pressed="false" onclick="quickHistory('industry')">산업 분석</button>
+    </div>
     <div class="presentation-history-controls desktop-filter-controls" aria-label="발표 기록 필터">
       <input type="search" id="presentationDesktopSearch" aria-label="발표 기록 검색" placeholder="주제·종목·발표자 검색" autocomplete="off" />
       <select id="filterMember" aria-label="발표자 필터" onchange="applyFilter()">
@@ -173,9 +185,12 @@ async function init() {
     members = pageData.members || [];
     populateMemberFilter(members);
     populateMobileMemberFilter(members);
-    if(new URLSearchParams(location.search).get('mine')==='1'){
-      const owner=await getCurrentMember();
-      if(owner) for(const id of ['filterMember','mobileFilterMember']) document.getElementById(id).value=owner.id;
+    const owner = await getCurrentMember().catch(() => null);
+    if (owner) {
+      historyOwner = String(owner.id);
+      document.querySelector('[data-history="mine"]').disabled = false;
+      if (new URLSearchParams(location.search).get('mine') === '1')
+        for (const id of ['filterMember','mobileFilterMember']) document.getElementById(id).value = historyOwner;
     }
     await loadPresentationHistoryCycles();
 
@@ -265,6 +280,13 @@ function applyMobilePresentationFilters() {
   document.getElementById('filterFormat').value = document.getElementById('mobileFilterFormat').value;
   document.getElementById('filterCycle').value = document.getElementById('mobileFilterCycle').value;
   renderAll(getFilteredData());
+}
+
+let historyOwner = '';
+function quickHistory(key) {
+  document.getElementById('filterMember').value = key === 'mine' ? historyOwner : '';
+  document.getElementById('filterCategory').value = key === 'mine' ? '' : key;
+  applyFilter();
 }
 
 function resetPresentationFilters() {
@@ -376,6 +398,13 @@ function parseStockName(p) {
 }
 
 function renderAll(data) {
+  if (document.querySelectorAll) {
+  const member = document.getElementById('filterMember').value;
+  const category = document.getElementById('filterCategory').value;
+  const active = member ? (member === historyOwner && !category ? 'mine' : '') :
+    category || (presentationSearchTerm || document.getElementById('filterCycle').value || document.getElementById('filterFormat').value ? '' : 'all');
+  document.querySelectorAll('[data-history]').forEach(btn => btn.setAttribute('aria-pressed', String(active === btn.dataset.history)));
+  }
   const otherOnly = document.getElementById('filterFormat').value === 'free';
   document.getElementById('presentationHistoryContent').classList.toggle('other-presentations', otherOnly);
   renderPresentationCards(data);
@@ -393,7 +422,7 @@ function renderPresentationCards(data) {
     const hasFilter = presentationSearchTerm || ['filterMember', 'filterCategory', 'filterFormat', 'filterCycle'].some(id => document.getElementById(id).value);
     container.innerHTML = hasFilter
       ? '<div class="mobile-empty-state"><strong>조건에 맞는 발표가 없습니다.</strong><span>필터를 초기화하거나 다른 주제를 검색해 보세요.</span><button type="button" class="btn" onclick="resetPresentationFilters()">필터 초기화</button></div>'
-      : '<div class="mobile-empty-state"><strong>아직 완료된 발표 기록이 없습니다.</strong><span>준비 중 화면에서 다음 발표를 확인해 보세요.</span><button type="button" class="btn btn-primary" onclick="navigateToAppRoute(\'presentations?view=prepare\')">준비 중 보기</button></div>';
+      : '<div class="mobile-empty-state"><strong>아직 완료된 발표 기록이 없습니다.</strong><span>발표 준비 화면에서 다음 발표를 확인해 보세요.</span><button type="button" class="btn btn-primary" onclick="navigateToAppRoute(\'presentations?view=prepare\')">발표 준비 보기</button></div>';
     return;
   }
 
@@ -406,12 +435,12 @@ function renderPresentationCards(data) {
     return `<button type="button" class="mobile-stock-card" onclick="openPresentationDetail('${escapeHtml(item.id)}')">
       <span class="mobile-stock-card-head"><strong>${escapeHtml(stockName)}</strong><span class="badge ${item.status === 'planned' ? 'b-warn' : 'b-sold'}">${status}</span></span>
       <span class="mobile-stock-card-meta">${escapeHtml(memberName)} · ${escapeHtml(item.presented_at || '날짜 미정')} ${item.stock_code ? '· ' + escapeHtml(item.stock_code) : ''}</span>
-      ${isFreePresentation(item) ? `<span class="mobile-stock-card-meta presentation-topic-summary">기타 · ${escapeHtml(item.reason || '발표 내용 미입력')}</span>` : `<span class="mobile-stock-card-metrics">
+      <span class="mobile-stock-card-meta presentation-topic-summary">${item.category === 'industry' ? '산업 분석' : '기업 분석'} · ${escapeHtml(item.reason || '요약 미등록')}</span>
+      ${isFreePresentation(item) ? '' : `<span class="mobile-stock-card-metrics">
         <span title="${escapeHtml(getPresentationPriceTitle(item))}">발표일 종가<strong>${item.price_at ? Number(item.price_at).toLocaleString('ko-KR') + '원' : isAutomaticPresentationPrice(item) ? '확인 대기' : '—'}</strong></span>
         <span>현재가<strong>${current?.price ? Number(current.price).toLocaleString('ko-KR') + '원' : '—'}</strong></span>
         <span>발표 후 수익률<strong class="${rate === null ? '' : rate >= 0 ? 'up' : 'dn'}">${rate === null ? '—' : (rate >= 0 ? '+' : '') + rate.toFixed(1) + '%'}</strong></span>
       </span>`}
-      <span class="mobile-stock-card-foot">최근 정보 · ${escapeHtml(item.updated_at ? fmtDate(item.updated_at) : item.presented_at || '업데이트 없음')}</span>
     </button>`;
   }).join('');
 }
@@ -704,7 +733,7 @@ function renderTable(data) {
       </td>
       <td style="font-weight:500;">
         <button type="button" class="btn" onclick="openPresentationDetail('${escapeHtml(p.id)}')">${escapeHtml(stockName)}</button>
-        ${isFreePresentation(p) ? '<div class="muted">기타</div>' : ''}
+        <div class="muted presentation-topic-summary">${escapeHtml(p.reason || '요약 미등록')}</div>
         ${p.stock_code ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(p.stock_code)}</div>` : ''}
       </td>
       <td style="text-align:right;">

@@ -87,4 +87,17 @@ html:root.sss-dark{
 .sss-dark body :is(.ev-dinner,.ev-deadline){color:#352404}
 .sss-dark body .presentation-order-person.is-next .presentation-order-number,
 .sss-dark body .schedule-calendar-card .cal-day.today .cal-day-count{background:#325887;color:white}
+.sss-dark body :is(.presentation-turn-panel,.presentation-order-summary){background:linear-gradient(130deg,#1a3455,var(--surface) 75%);border-color:var(--border)}
+.sss-dark body .my-presentation-card .presentation-order-eyebrow{color:var(--gold)}
+.sss-dark body :is(.fund-summary>div,.fund-box,.sss-invest.fund-nav){background:var(--surface)}
+.sss-dark body .fund-table th{color:var(--muted);background:var(--bg)}
+.sss-dark body .fund-table tr[data-person]:is(.chosen,:hover){background:#1c3655}
+.sss-dark body :is(.fund-note,.fund-table .flat,.fund-summary .flat,.sss-invest.fund-nav button){color:var(--muted)}
+.sss-dark body .sss-invest.fund-nav button[aria-current=page]{color:white;background:#254572}
+.sss-dark body #desk summary span{color:var(--accent)}
+.sss-dark body #myStocks .own-down,.sss-dark body .fund-table .dn,.sss-dark body .fund-summary b.dn{color:var(--dn)}
+.sss-dark body #myStocks .own-up,.sss-dark body .fund-table .up,.sss-dark body .fund-summary b.up,
+.sss-dark body span[style*="color:#a32d2d"]{color:var(--up)!important}
+.sss-dark #myStocks .own-row{border-color:var(--border)}
+.sss-dark #fundTrend{border-color:var(--border)}
 

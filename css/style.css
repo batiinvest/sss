@@ -3557,3 +3557,76 @@ button:disabled { cursor: wait; opacity: 0.62; }
   .trade-page .field-error { grid-row: 7; }
   .trade-page .trade-save { grid-row: 8; }
 }
+
+/* SSS • navy and gold */
+:root {
+  --navy: #0c1933;
+  --gold: #ffcf64;
+  --bg: #f3f5f9;
+  --text: #14213b;
+  --muted: #58677e;
+  --hint: #68788e;
+  --border: #dfe5ee;
+  --border2: #c7d1df;
+  --accent: #193764;
+  --r-lg: 16px;
+  --r-md: 10px;
+}
+body { font-variant-numeric: tabular-nums; }
+.page-title, .card-title, .home-priority-card strong { letter-spacing: -.025em; }
+.card, .mobile-stock-card, .my-presentation-card, #mobileActionHome .home-priority-card, #myStocks {
+  box-shadow: 0 3px 12px rgba(13,31,66,.045);
+}
+body .mobile-appbar, body .sidebar {
+  background: var(--navy);
+  color: white;
+  border-color: transparent;
+}
+.mobile-appbar .mobile-page-title { color:white; font-weight:700; }
+.mobile-appbar .mobile-icon-btn, .mobile-appbar .noticeBell {
+  color:#f3f6ff; background:transparent; border:0;
+}
+.mobile-appbar .mobile-icon-btn:active, .mobile-appbar .noticeBell:active { background:#263956; }
+.mobile-appbar .mobile-add-btn {
+  background:var(--gold); color:var(--navy); border:0; font-weight:750;
+}
+.mobile-appbar .mobile-brand-mark { box-shadow:0 0 0 1px #ffffff33; }
+.mobile-appbar button:focus-visible, .sidebar a:focus-visible { outline:2px solid var(--gold); }
+.sidebar .logo { border-color:#ffffff1a; }
+.sidebar .nav-section-label { color:#a1b2ce; }
+.sidebar .nav-item { color:#dbe5f6; }
+.sidebar .nav-item:hover { color:white; background:#182b4a; }
+.sidebar .nav-item.active {
+  background:#213657; color:var(--gold); font-weight:700;
+  box-shadow:inset 3px 0 var(--gold);
+}
+.sidebar .nav-item.active .nav-dot { background:var(--gold); }
+.sidebar #sideProfile { color:var(--text); }
+.sidebar .sidebar-footer { border-color:#ffffff1a; }
+.sidebar-footer .btn { background:#1b2d49; color:white; border-color:#354969; }
+body .mobile-bottom-nav { background:white; box-shadow:0 -4px 16px #11244409; }
+body .mobile-bottom-nav button { font-size:11px; gap:4px; }
+body .mobile-bottom-nav button.active { color:var(--navy); background:transparent; }
+.mobile-bottom-nav button > span:first-child {
+  display:grid; place-items:center; width:42px; height:28px; border-radius:16px;
+}
+.mobile-bottom-nav button.active > span:first-child { color:var(--gold); background:var(--navy); }
+.mobile-bottom-nav svg, .mobile-icon-btn svg { display:block; margin:auto; }
+body #myStocks { border-color:var(--border); }
+body #myStocks header {
+  background:radial-gradient(ellipse at 100% 120%,#344164 0%,transparent 62%),
+             linear-gradient(112deg,#09152e,#182c51);
+}
+body #myStocks header h2, body #myStocks header button { color:var(--gold); }
+body #myStocks header .own-base { color:#c8d4ea; }
+body #myStocks .own-row button { background:#edf1f8; color:#1b365d; }
+body #myStocks .own-row button:hover { background:var(--navy); color:white; }
+body #mobileActionHome .home-priority-card { border-color:var(--border); }
+body #mobileActionHome .home-priority-label { color:var(--muted); }
+body #mobileActionHome .home-priority-card>strong { color:var(--navy); }
+body #mobileActionHome .home-priority-link { color:var(--accent); }
+body .schedule-view-tabs button.active, body .history-quick button[aria-pressed="true"] {
+  background:var(--navy); color:var(--gold); border-color:var(--navy);
+}
+body .my-presentation-card { border-color:#ddbd76; background:#fffdf7; }
+body .my-presentation-card .presentation-order-eyebrow { color:#845600; }

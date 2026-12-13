@@ -155,6 +155,16 @@ body #portfolioOverview .fund-data b{font-size:16px}
  .home-entry .home-status{font-size:11px;padding:2px 6px}
  .home-entry .home-action{font-size:12px}
 }
+body #myStocks .own-name small span{display:inline-block;white-space:nowrap}
+@media(min-width:360px) and (max-width:400px){
+ body #myStocks .own-row{gap:7px}
+ body #myStocks .own-row button{min-width:76px;padding:0 8px}
+ body #myStocks .own-row small{letter-spacing:-.025em}
+}
+@media(max-width:400px){
+ body #portfolioOverview .fund-links{gap:5px}
+ body #portfolioOverview .fund-links .btn{padding-inline:7px;font-size:12px}
+}
 @media(max-width:350px){
  .home-entry h3 svg{display:none}
  #myStocks .asset-facts dd{font-size:12px}
@@ -851,7 +861,7 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
     const code=String(p.stock_code||'');
     const qty=Number(p.quantity).toLocaleString('ko-KR',{maximumFractionDigits:6});
     const trend=p.returnRate>0?'own-up':p.returnRate<0?'own-down':'';
-    row.innerHTML='<div class="own-name"><strong>'+escapeHtml(name)+'</strong><small>'+qty+'주 · 평균 '+won(p.buyPrice)+'</small></div>' +
+    row.innerHTML='<div class="own-name"><strong>'+escapeHtml(name)+'</strong><small>'+qty+'주 · <span>평균 '+won(p.buyPrice)+'</span></small></div>' +
       '<div class="own-price"><strong class="'+trend+'">'+(p.returnRate==null?'—':pct(p.returnRate))+'</strong><small>'+(p.hasLivePrice?'현재 '+won(p.currentPrice):'시세 대기')+'</small></div>';
     if(/^[A-Z0-9]{6}$/.test(code) && positions.filter(x=>x.stock_code===p.stock_code).length===1){
       const sell=document.createElement('button');sell.type='button';sell.textContent='매도 신청';

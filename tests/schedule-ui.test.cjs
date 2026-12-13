@@ -504,7 +504,7 @@ test('presentation management uses prepare and history views without a duplicate
   const dashboard = read('index.html');
 
   assert.match(prepare, /<h1 class="page-title">발표 관리<\/h1>/);
-  assert.match(prepare, /class="active" aria-current="page">준비 중<\/button>/);
+  assert.match(prepare, /class="active" aria-current="page">발표 준비<\/button>/);
   assert.match(prepare, /presentations\?view=history/);
   assert.doesNotMatch(prepare, /id="calGrid"/);
 

@@ -223,14 +223,17 @@ test('portfolio snapshot fails closed when there are no active members', () => {
   assert.equal(snapshot.allocations.length, 0);
 });
 
-test('home dashboard places portfolio chart and holdings table above monthly picks', () => {
+test('home combines fund totals and holdings in the final section', () => {
   const index = read('index.html');
   const portfolioStart = index.indexOf('id="portfolioOverview"');
   const topPicksStart = index.indexOf('class="card top-picks-card');
 
   assert.notEqual(portfolioStart, -1);
-  assert.ok(topPicksStart > portfolioStart);
-  assert.match(index, /class="portfolio-overview-grid desktop-home-dashboard"/);
+  assert.ok(topPicksStart > 0 && portfolioStart > topPicksStart);
+  assert.ok(portfolioStart > index.indexOf('id="tradesTbody"'));
+  assert.equal(index.split('id="totalAsset"').length, 2);
+  assert.ok(!index.includes('id="homeFundTitle"'));
+  assert.match(index, /id="portfolioOverview" class="fund"/);
   assert.match(index, /id="portfolioDonut"[^>]+role="img"/);
   assert.match(index, /id="portfolioHoldingsTbody"/);
   assert.match(index, /<caption class="sr-only">현재 보유 중인 종목별 수량, 평가금액, 총자산 대비 비중과 수익률<\/caption>/);

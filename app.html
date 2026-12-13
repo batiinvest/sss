@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <link rel="icon" type="image/png" href="assets/sss-icon-180.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#185fa5">
+  <meta name="theme-color" content="#0c1933">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="SSS">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="manifest" href="manifest.webmanifest?v=20261213.6">
+  <link rel="manifest" href="manifest.webmanifest?v=20261213.7">
   <link rel="apple-touch-icon" href="assets/sss-icon-180.png">
   <title>SSS · 스터디 펀드</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
@@ -202,7 +202,7 @@ window.addEventListener('appinstalled',()=>{
       <button type="button" class="noticeBell" aria-label="매매 알림" onclick="openNotices()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a3 3 0 0 0 4 0"/></svg><b hidden></b></button>
       <button type="button" class="mobile-icon-btn" id="refreshScreen" title="화면 새로고침" aria-label="화면 새로고침">↻</button>
       <button type="button" class="mobile-icon-btn" onclick="openGlobalSearch()" aria-label="전체 종목 검색">
-        <span aria-hidden="true">⌕</span>
+        <span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 17l4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg></span>
       </button>
       <button type="button" class="mobile-add-btn" onclick="openQuickAdd()">+ 등록</button>
     </div>
@@ -277,12 +277,12 @@ window.addEventListener('appinstalled',()=>{
   <iframe id="page-frame" src="about:blank" title="SSS 페이지 콘텐츠" scrolling="yes" allow="clipboard-write" style="flex:1;border:none;width:100%;height:100vh;background:var(--bg);"></iframe>
 
   <nav class="mobile-bottom-nav" aria-label="주요 메뉴">
-    <button type="button" data-page="index" onclick="loadPage('index')"><span aria-hidden="true">⌂</span><span>홈</span></button>
-    <button type="button" data-page="presentations" onclick="loadPage('presentations?view=prepare')"><span aria-hidden="true">▤</span><span>발표</span></button>
-    <button type="button" data-page="schedule-calendar" onclick="loadPage('schedule-calendar')"><span aria-hidden="true">▦</span><span>일정</span></button>
-    <button type="button" data-page="members" onclick="loadPage('members')"><span aria-hidden="true">◇</span><span>투자</span></button>
-    <button type="button" data-more-nav onclick="openMoreMenu()"><span aria-hidden="true">☰</span><span>내 메뉴</span></button>
-    <button type="button" id="adminTab" data-admin-only hidden aria-haspopup="dialog" aria-controls="mobileAdminMenu" aria-expanded="false" onclick="openAdminMenu()"><span aria-hidden="true">⚙︎</span><span>관리자</span></button>
+    <button type="button" data-page="index" onclick="loadPage('index')"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg></span><span>홈</span></button>
+    <button type="button" data-page="presentations" onclick="loadPage('presentations?view=prepare')"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H3zM12 17v4m-4 0h8M7 12l3-3 3 2 4-4"/></svg></span><span>발표</span></button>
+    <button type="button" data-page="schedule-calendar" onclick="loadPage('schedule-calendar')"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm2-2v4m10-4v4M3 10h18M8 15h2"/></svg></span><span>일정</span></button>
+    <button type="button" data-page="members" onclick="loadPage('members')"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20v-6m6 6V10m6 10v-4M3 10l6-6 6 7 6-7m-5 0h5v5"/></svg></span><span>투자</span></button>
+    <button type="button" data-more-nav onclick="openMoreMenu()"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>내 메뉴</span></button>
+    <button type="button" id="adminTab" data-admin-only hidden aria-haspopup="dialog" aria-controls="mobileAdminMenu" aria-expanded="false" onclick="openAdminMenu()"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5ZM8 12l3 3 5-6"/></svg></span><span>관리자</span></button>
   </nav>
 
 </div>
@@ -756,7 +756,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.13.6';
+const screenBuild='2026.12.13.7';
 const refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 const refreshButton=document.getElementById('refreshScreen');

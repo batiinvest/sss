@@ -823,7 +823,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.13.18a';
+const screenBuild='2026.12.14.1';
 const refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 const refreshButton=document.getElementById('refreshScreen');
@@ -955,7 +955,7 @@ async function noticeFetch(p={}){
    const meta=document.createElement('small');
    meta.textContent=study?x.when_kst+' · 한국 시간':(x.name||'참여자')+' · '+x.qty+'주 · '+new Date(x.created).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
    b.append(meta);
-   b.onclick=()=>{noticePanel.close();noticeFetch({action:'read',id:x.id}).catch(()=>{});loadPage(study?'schedule-calendar?schedule='+encodeURIComponent(x.request_id):'members?desk=1&notice='+x.request_id,{force:true})};
+   b.onclick=()=>{noticePanel.close();noticeFetch({action:'read',id:x.id}).catch(()=>{});loadPage(study?'schedule-calendar?schedule='+encodeURIComponent(x.request_id):x.kind==='filled'?'members?view=trades':'members?desk=1&notice='+x.request_id,{force:true})};
    list.append(b);
  }
  return data;

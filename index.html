@@ -61,19 +61,26 @@
 #mobileActionHome .home-priority-card>strong{grid-column:1/-1;font-size:17px;line-height:1.4;margin:0;display:block;overflow-wrap:anywhere;white-space:normal;color:#122e4b}
 #mobileActionHome .home-priority-card>p{display:block;grid-column:1/-1;color:#536a80;margin:0;line-height:1.55;font-size:13px;word-break:keep-all;overflow-wrap:anywhere}
 #mobileActionHome .home-priority-link{grid-column:1/-1;min-height:40px;margin:0;justify-self:start;width:auto;padding:0;color:#12599d;font-size:13px;font-weight:650}
-#mobileActionHome [data-home-action='fund-summary']{order:-1;grid-column:1/-1;padding:14px 18px;gap:4px 8px}
-#mobileActionHome [data-home-action='fund-summary'] .home-priority-card-head{display:none}
-#mobileActionHome [data-home-action='fund-summary'] .home-priority-link{grid-area:1/2/3/3;justify-self:end}
-#mobileActionHome #homeFundTitle{font-size:23px;letter-spacing:-.7px;grid-area:2/1}
-#mobileActionHome #homeFundMeta{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:4px;border-top:1px solid #e7ecf1;padding-top:10px;margin-top:7px}
-#homeFundMeta span{font-size:12px;color:#62778a}
-#homeFundMeta span:last-child{text-align:right}
-#homeFundMeta span:nth-child(2){text-align:center}
-#homeFundMeta b{display:block;color:#183550;font-size:14px;letter-spacing:-.4px;overflow-wrap:anywhere}
-#mobileActionHome #homeFundPriceTime{grid-column:1/-1;margin:4px 0 0;font-size:11px;color:#65788a}
+#portfolioOverview.fund{display:block!important;background:var(--surface,#fff);border:1px solid #dce5ee;border-radius:18px;padding:clamp(12px,3vw,24px);margin:18px 0 24px;font-variant-numeric:tabular-nums;min-width:0}
+.fund .fund-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fund h2,.fund h3{font-size:16px;margin:0;letter-spacing:-.4px}
+.fund h3{font-size:14px}
+.fund .fund-total{margin:15px 0 12px;font-size:13px;color:var(--muted)}
+.fund #totalAsset{display:block;font-size:clamp(24px,5vw,30px);letter-spacing:-1px;color:var(--text);margin:4px 0;font-weight:750}
+.fund #portfolioDonut{height:9px;border-radius:8px;background:#edf2f7}
+.fund .fund-data{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 8px;margin:12px 0 18px;border-bottom:1px solid var(--border);padding-bottom:16px;font-size:12px;color:var(--muted)}
+.fund .fund-data b{display:block;font-size:clamp(14px,3.8vw,18px);color:var(--text);margin:4px 0;overflow-wrap:anywhere}
+.fund .fund-data i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.fund #portfolioLegend{display:contents}
+.fund .fund-links{display:flex;gap:8px;flex-wrap:wrap}
+.fund .btn{min-height:40px;font-size:13px;color:#155a99}
+#portfolioOverview .portfolio-table-wrap{margin:10px 0 0}
+#portfolioOverview .portfolio-holdings-table{min-width:0;width:100%}
+.fund .fund-qty{display:none}
+@media(min-width:769px){.fund .fund-data{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:768px){.fund .fund-qty{display:block;font-size:11px;color:var(--muted)}.fund .fund-data>div:nth-child(even){text-align:right}#portfolioOverview .portfolio-holdings-table td{white-space:normal;overflow-wrap:anywhere}.fund .btn{padding:6px 9px}}
 @media(max-width:900px){
 #mobileActionHome .home-priority-grid{grid-template-columns:1fr;gap:0}
-#mobileActionHome [data-home-action='fund-summary']{margin-bottom:14px;padding:14px 16px}
 #mobileActionHome .home-priority-card:not([data-home-action='fund-summary']){grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;padding:14px 16px;border-radius:0;border-top:none}
 #mobileActionHome [data-home-action='next-study']{border-radius:16px 16px 0 0!important;border-top:1px solid #dce5ee!important}
 #mobileActionHome [data-home-action='monthly-idea']{border-radius:0 0 16px 16px!important}
@@ -150,14 +157,6 @@
         <button id="homeMonthlyIdeaLink" type="button" class="home-priority-link" onclick="navigateToAppRoute('top-picks')">아이디어 보기 <span aria-hidden="true">→</span></button>
       </article>
 
-      <article class="home-priority-card" data-home-action="fund-summary">
-        <div class="home-priority-card-head"><span class="home-priority-icon violet" aria-hidden="true">04</span><span id="homeFundState" class="home-priority-state">확인 중</span></div>
-        <div class="home-priority-label">전체 펀드 자산</div>
-        <strong id="homeFundTitle">자산을 계산하는 중...</strong>
-        <p id="homeFundMeta">현금과 보유 종목의 평가 상태를 확인합니다.</p>
-        <small id="homeFundPriceTime" class="fund-price-note"></small>
-        <button type="button" class="home-priority-link" onclick="navigateToAppRoute('picks?view=holding')">보유 현황 <span aria-hidden="true">→</span></button>
-      </article>
     </div>
 
     <div class="home-quick-actions" aria-label="빠른 메뉴">
@@ -170,61 +169,9 @@
     <div id="mobileActiveInvestments" hidden></div>
   </section>
 
-  <section id="portfolioOverview" class="portfolio-overview-grid desktop-home-dashboard" aria-label="포트폴리오 현황">
-    <article class="card portfolio-chart-card" aria-labelledby="portfolioChartTitle">
-      <div class="card-head portfolio-card-head">
-        <div>
-          <div class="portfolio-card-eyebrow">PORTFOLIO</div>
-          <h2 class="card-title" id="portfolioChartTitle">자산 구성</h2>
-        </div>
-      </div>
-      <div class="portfolio-chart-content">
-        <div class="portfolio-donut-wrap">
-          <div id="portfolioDonut" class="portfolio-donut" role="img" aria-label="포트폴리오 비중을 불러오는 중입니다">
-            <div class="portfolio-donut-center">
-              <span>주식 비중</span>
-              <strong id="portfolioInvestmentRatio">—</strong>
-            </div>
-          </div>
-        </div>
-        <div class="portfolio-legend" id="portfolioLegend" aria-label="포트폴리오 구성 범례">
-          <div class="portfolio-empty">구성 비중 계산 중...</div>
-        </div>
-      </div>
-    </article>
-
-    <article class="card portfolio-holdings-card" aria-labelledby="portfolioHoldingsTitle">
-      <div class="card-head portfolio-card-head">
-        <div>
-          <div class="portfolio-card-eyebrow">HOLDINGS</div>
-          <h2 class="card-title" id="portfolioHoldingsTitle">현재 보유종목 및 수익률</h2>
-        </div>
-        <span class="portfolio-status-chip" id="portfolioHoldingCount">보유 현황 확인 중</span>
-      </div>
-      <div class="table-wrap portfolio-table-wrap">
-        <table class="portfolio-holdings-table">
-          <caption class="sr-only">현재 보유 중인 종목별 수량, 평가금액, 총자산 대비 비중과 수익률</caption>
-          <thead>
-            <tr>
-              <th scope="col">종목</th>
-              <th scope="col" class="portfolio-numeric">보유</th>
-              <th scope="col" class="portfolio-numeric">평가금액</th>
-              <th scope="col" class="portfolio-numeric">비중</th>
-              <th scope="col" class="portfolio-numeric">수익률</th>
-            </tr>
-          </thead>
-          <tbody id="portfolioHoldingsTbody">
-            <tr><td colspan="5" class="empty-cell">보유 현황을 불러오는 중...</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="portfolio-price-note" id="portfolioPriceCoverage">가격 기준 시각 확인 중</p>
-      <p class="portfolio-price-note">비중은 현금을 포함한 총 평가자산 기준입니다.</p>
-    </article>
-  </section>
 
   <details class="home-secondary-details desktop-home-dashboard">
-    <summary><span>내 발표·아이디어와 상세 지표</span><small>발표 순서, 개인 기록, 펀드 상세 지표</small></summary>
+    <summary><span>내 발표·아이디어</span><small>발표 순서, 개인 기록, 참여 현황</small></summary>
   <section class="presentation-order-summary dashboard-presentation-order desktop-home-dashboard" aria-labelledby="desktopPresentationOrderTitle">
     <div class="presentation-order-summary-head">
       <div>
@@ -279,12 +226,7 @@
     멤버 정보와 연동되지 않은 계정입니다. 관리자에게 이메일 등록을 요청하면 내 투자 아이디어와 발표종목이 표시됩니다.
   </div>
 
-  <!-- ── 전체 펀드 메트릭 ── -->
   <div class="metric-grid metric-grid-dashboard desktop-home-dashboard">
-    <div class="metric"><div class="metric-label">총 운용 자산</div><div class="metric-value" id="totalAsset">—</div><div class="metric-sub" id="totalProfit">—</div></div>
-    <div class="metric"><div class="metric-label">총 투자금액</div><div class="metric-value" id="totalInvested">—</div><div class="metric-sub" id="investedSub">보유 종목 매수금 합계</div></div>
-    <div class="metric"><div class="metric-label">펀드 잔액 (현금)</div><div class="metric-value" id="totalCash">—</div><div class="metric-sub" id="cashSub">미투자 잔액 합계</div></div>
-    <div class="metric"><div class="metric-label">평가손익 (보유 종목)</div><div class="metric-value" id="unrealizedPnl">—</div><div class="metric-sub" id="unrealizedRate">현재가 기준 미확정</div></div>
     <div class="metric"><div class="metric-label">이번 달 아이디어</div><div class="metric-value" id="pickStatus">—</div><div class="metric-sub" id="pickMissing">—</div></div>
     <div class="metric"><div class="metric-label">참여자 수</div><div class="metric-value" id="memberCount">—</div><div class="metric-sub">활성 참여자</div></div>
   </div>
@@ -295,7 +237,6 @@
     <div class="card-head">
       <div class="card-title">이번 달 아이디어 <span id="priceUpdated" style="font-size:11px;color:var(--muted);font-weight:400;"></span></div>
       <div style="display:flex;align-items:center;gap:8px;">
-        <button class="btn" style="font-size:12px;padding:4px 10px;" id="priceRefreshBtn" onclick="triggerAndRefresh()">현재가 갱신</button>
         <a href="picks.html?view=ideas" style="font-size:12px;color:#185fa5;text-decoration:none;">전체 →</a>
       </div>
     </div>
@@ -349,6 +290,42 @@
     </div>
   </div>
   </details>
+  <section data-home-action="fund-summary" id="portfolioOverview" class="fund" aria-labelledby="fundHeading">
+    <div class="fund-row">
+      <h2 id="fundHeading">전체 포트폴리오</h2>
+      <div class="fund-links">
+        <button class="btn" type="button" id="priceRefreshBtn" onclick="triggerAndRefresh()">현재가 갱신</button>
+        <button class="btn" type="button" onclick="navigateToAppRoute('picks?view=holding')">상세 보기 →</button>
+      </div>
+    </div>
+    <div class="fund-total" aria-live="polite">총 평가자산<strong id="totalAsset">—</strong><span id="totalProfit">계산 중...</span></div>
+    <div id="portfolioDonut" role="img" aria-label="주식과 현금 비중"></div>
+    <div class="fund-data">
+      <div id="portfolioLegend"><div>주식 평가액<b>—</b></div><div>현금<b>—</b></div></div>
+      <div>매수 원금<b id="totalInvested">—</b>보유 종목 기준</div>
+      <div>평가손익<b><span id="unrealizedPnl">—</span></b><span id="unrealizedRate"></span></div>
+    </div>
+    <div class="fund-row"><h3>보유 종목</h3><span class="portfolio-status-chip" id="portfolioHoldingCount">확인 중</span></div>
+      <div class="table-wrap portfolio-table-wrap">
+        <table class="portfolio-holdings-table">
+          <caption class="sr-only">현재 보유 중인 종목별 수량, 평가금액, 총자산 대비 비중과 수익률</caption>
+          <thead>
+            <tr>
+              <th scope="col">종목</th>
+              <th scope="col" class="portfolio-numeric">보유</th>
+              <th scope="col" class="portfolio-numeric">평가금액</th>
+              <th scope="col" class="portfolio-numeric">비중</th>
+              <th scope="col" class="portfolio-numeric">수익률</th>
+            </tr>
+          </thead>
+          <tbody id="portfolioHoldingsTbody">
+            <tr><td colspan="5" class="empty-cell">보유 현황을 불러오는 중...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="portfolio-price-note" id="portfolioPriceCoverage">가격 기준 시각 확인 중</p>
+      <p class="portfolio-price-note">비중은 현금을 포함한 총 평가자산 기준입니다.</p>
+  </section>
 </main></div>
 
 
@@ -973,26 +950,6 @@ function renderHomePriorities(dashboardData, myData) {
     }
   }
 
-  const snapshot = buildPortfolioSnapshot(members, holdings, allTradesData, globalPriceMap || {});
-  const fundTitle = snapshot.totalAsset === null ? '평가 대기' : won(snapshot.totalAsset);
-  const pnl = snapshot.unrealizedPnl;
-  const fundMeta = [
-    `현금 ${won(snapshot.cash)}`,
-    `보유 ${snapshot.allocations.filter(row => row.type === 'holding').length}종목 · ${snapshot.holdingCount}건`,
-    pnl === null ? `현재가 ${snapshot.priceMatchedCount}/${snapshot.holdingCount}` : `평가손익 ${pnl >= 0 ? '+' : ''}${won(pnl)}`,
-  ].join(' · ');
-  setHomePriorityCard('fund-summary', {
-    state: snapshot.holdingCount && !snapshot.hasCompletePricing
-      ? `현재가 ${snapshot.priceMatchedCount}/${snapshot.holdingCount}`
-      : '자산 현황',
-    title: fundTitle,
-    meta: fundMeta,
-    tone: snapshot.holdingCount && !snapshot.hasCompletePricing ? 'attention' : 'ready',
-  });
-  const fundCount=snapshot.allocations.filter(row=>row.type==='holding').length;
-  const fundStats=[['현금',won(snapshot.cash)],['보유 종목',fundCount+'개'],pnl===null?['시세 확인',snapshot.priceMatchedCount+'/'+snapshot.holdingCount]:['평가손익',(pnl>0?'+':'')+won(pnl)]];
-  document.getElementById('homeFundMeta').innerHTML=fundStats.map(([key,value])=>'<span>'+key+'<b>'+escapeHtml(value)+'</b></span>').join('');
-  document.getElementById('homeFundPriceTime').textContent = portfolioPriceAsOf(snapshot.positions, globalPriceMap || {});
 }
 
 async function loadDashboardPicks(month) {
@@ -1040,15 +997,9 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
   );
   const coverageEl = document.getElementById('portfolioPriceCoverage');
   const countEl = document.getElementById('portfolioHoldingCount');
-  const investmentRatioEl = document.getElementById('portfolioInvestmentRatio');
   const legendEl = document.getElementById('portfolioLegend');
-
-  const investmentRatio = snapshot.totalAsset > 0
-    ? snapshot.totalPositionValue / snapshot.totalAsset * 100
-    : null;
-  investmentRatioEl.textContent = investmentRatio === null ? '—' : `${investmentRatio.toFixed(1)}%`;
   countEl.textContent = snapshot.holdingCount
-    ? `보유 ${snapshot.holdingCount}건`
+    ? snapshot.allocations.filter(row=>row.type==='holding').length+'종목 · '+snapshot.holdingCount+'건'
     : '보유 종목 없음';
   coverageEl.textContent = portfolioPriceAsOf(snapshot.positions, prices) +
     (snapshot.hasCompletePricing ? '' : ` · 가격 미확인 ${snapshot.holdingCount - snapshot.priceMatchedCount}건`);
@@ -1065,38 +1016,22 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
       const totalProfit = snapshot.totalAsset - initialFund;
       fundAssetEl.textContent = won(snapshot.totalAsset);
       fundAssetEl.className = `metric-value ${rCls(totalProfit)}`;
-      fundProfitEl.textContent = `초기 대비 ${totalProfit >= 0 ? '+' : ''}${won(totalProfit)}`;
+      fundProfitEl.textContent = `원금 대비 ${totalProfit >= 0 ? '+' : ''}${won(totalProfit)}`;
+      if(initialFund>0) fundProfitEl.textContent += ' ('+pct(totalProfit/initialFund*100)+')';
+      fundProfitEl.className=rCls(totalProfit);
     }
   }
 
-  let cursor = 0;
-  const composition = snapshot.totalAsset > 0 && snapshot.cash >= 0 ? [
-    { label: '주식', value: snapshot.totalPositionValue, color: '#1d5fa7' },
-    { label: '현금', value: snapshot.cash, color: '#cbd5e1' },
-  ] : [];
-  const segments = composition.map(item => {
-    const share = item.value / snapshot.totalAsset * 100;
-    const start = cursor;
-    cursor += share;
-    return { ...item, share, start, end: cursor };
-  });
-  donut.style.background = segments.length
-    ? `conic-gradient(${segments.map(item => `${item.color} ${item.start.toFixed(3)}% ${item.end.toFixed(3)}%`).join(', ')})`
-    : 'var(--bg)';
-  donut.style.setProperty('--stock-share', `${segments[0]?.share || 0}%`);
-  donut.setAttribute(
-    'aria-label',
-    segments.length
-      ? `포트폴리오 구성: ${segments.map(item => `${item.label} ${item.share.toFixed(1)}퍼센트`).join(', ')}`
-      : '자산 구성 비중을 표시할 수 없습니다'
-  );
-  legendEl.innerHTML = segments.length
-    ? segments.map(item => `<div class="portfolio-legend-row">
-        <span class="portfolio-legend-swatch" style="background:${item.color}"></span>
-        <span class="portfolio-legend-name" title="${escapeHtml(item.label)}">${escapeHtml(item.label)}</span>
-        <span class="portfolio-legend-value"><strong>${item.share.toFixed(1)}%</strong><small>${won(item.value)}</small></span>
-      </div>`).join('')
-    : '<div class="portfolio-empty">가격을 모두 확인하면 자산 구성이 표시됩니다.</div>';
+  const priced = snapshot.totalAsset > 0 && snapshot.cash >= 0;
+  const weight = priced ? snapshot.totalPositionValue / snapshot.totalAsset * 100 : 0;
+  document.getElementById('totalInvested').textContent = won(snapshot.totalCost);
+  donut.hidden = !priced;
+  donut.style.background = 'linear-gradient(to right,#1d5fa7 '+weight+'%,#cbd5e1 '+weight+'%)';
+  donut.setAttribute('aria-label','주식 '+weight.toFixed(1)+'%, 현금 '+(100-weight).toFixed(1)+'%');
+  const part = (label,value,share,color) => '<div><i style="background:'+color+'"></i>'+label+
+    '<b>'+escapeHtml(value)+'</b>'+(priced ? share.toFixed(1)+'%' : '비중 미정')+'</div>';
+  legendEl.innerHTML = part('주식 평가액',snapshot.totalAsset===null?'평가 대기':won(snapshot.totalPositionValue),weight,'#1d5fa7')
+    + part('현금',won(snapshot.cash),100-weight,'#cbd5e1');
 
   if (!snapshot.positions.length) {
     tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">현재 보유 중인 종목이 없습니다.</td></tr>';
@@ -1119,6 +1054,7 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
     return `<tr>
       <td>
         <div class="portfolio-stock-name">${escapeHtml(stockName)}</div>
+        <span class="fund-qty">${quantity}주</span>
         <div class="portfolio-cell-meta">${escapeHtml(stockCode)} · ${escapeHtml(memberName)}</div>
       </td>
       <td class="portfolio-numeric">
@@ -1472,19 +1408,7 @@ async function loadTopPresentationReturns(scope = topPresentationReturnScope) {
 }
 
 function renderMetrics(members, picks, holdings = [], allTrades = []) {
-  const totalBase   = members.reduce((s,m) => s + m.base_amount, 0);
-  const totalProfit = members.reduce((s,m) => s + m.net_profit, 0);
-  const snapshot = buildPortfolioSnapshot(members, holdings, allTrades, {});
-
-  document.getElementById('totalAsset').textContent  = won(totalBase);
-  document.getElementById('totalProfit').textContent = `초기 대비 ${totalProfit>=0?'+':''}${won(totalProfit)}`;
   document.getElementById('memberCount').textContent = members.length + '명';
-
-  document.getElementById('totalInvested').textContent = won(snapshot.totalCost);
-  document.getElementById('investedSub').textContent   = `현재 보유 ${snapshot.holdingCount}건 · 평균매수가 기준`;
-  document.getElementById('totalCash').textContent     = won(snapshot.cash);
-  document.getElementById('totalCash').className       = 'metric-value ' + rCls(snapshot.cash);
-  document.getElementById('cashSub').textContent       = `결산 기준 ${won(totalBase)} - 보유원가`;
 
   document.getElementById('unrealizedPnl').textContent  = '계산 중...';
   document.getElementById('unrealizedRate').textContent = '현재가 로드 후 계산';

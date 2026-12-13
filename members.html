@@ -11,25 +11,15 @@
 <body>
 <div class="layout layout-page"><main class="main">
 
-  <div class="topbar member-page-topbar">
-    <div>
-      <div class="page-title">투자 현황</div>
-      <div class="updated">1인당 최초 원금 50만원 · 확정손익과 보유종목 평가손익을 합산합니다.</div>
-    </div>
-    <div class="member-price-actions topbar-actions">
-      <span id="memberPriceStatus" class="member-price-status" role="status" aria-live="polite">현재가를 불러오는 중입니다.</span>
-      <button id="memberPriceRefreshBtn" class="btn" type="button" onclick="refreshMemberPrices({ announce: true })">현재가 새로고침</button>
-    </div>
-  </div>
-
-<nav class="fund-nav sss-invest" aria-label="투자 현황">
-  <button type="button" data-fund="members" onclick="navigateToAppRoute('members')">참여자별</button>
-  <button type="button" data-fund="picks" onclick="navigateToAppRoute('picks')">종목별</button>
-  <button type="button" data-fund="ideas" onclick="navigateToAppRoute('top-picks')">탑픽</button>
-  <button type="button" data-fund="request" onclick="navigateToAppRoute('members?desk=1&side=buy')">매매 신청</button>
-  <button type="button" data-fund="trades" onclick="navigateToAppRoute('members?view=trades')">매매내역</button>
+<link rel="stylesheet" href="invest.css?v=18">
+<script src="invest.js?v=18"></script>
+<nav class="fund-nav sss-invest" aria-label="투자 메뉴">
+<button data-fund="members"  onclick="navigateToAppRoute('members')">투자 현황</button>
+<button data-fund="ideas"  onclick="navigateToAppRoute('top-picks')">탑픽</button>
+<button data-fund="manage" onclick="navigateToAppRoute('members?desk=1&view=manage')">매매 관리 <span id="manageBadge" hidden></span></button>
 </nav>
-<style>.sss-invest.fund-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:4px;border:none;background:#eaf0f7;border-radius:13px;margin:0 0 14px}.sss-invest.fund-nav button{min-width:0;padding:10px 0;border:0;background:none;color:#465f76;min-height:42px;cursor:pointer;font-size:clamp(11px,3.25vw,14px);letter-spacing:-.45px;white-space:nowrap;font-weight:600;border-radius:10px}.sss-invest.fund-nav button[aria-current=page]{background:white;color:#1056a1;box-shadow:0 1px 4px #1537581c;font-weight:750}</style>
+<div class="member-price-actions topbar-actions" hidden><span id="memberPriceStatus" role="status">현재가 조회 중</span><button id="memberPriceRefreshBtn" class="btn" onclick="refreshMemberPrices({ announce: true })">↻ 새로고침</button></div>
+<div id="ivManage" hidden><div class="iv-actions"><button onclick="navigateToAppRoute('members?desk=1&side=buy')">매수 신청</button><button onclick="navigateToAppRoute('members?desk=1&side=sell')">매도 신청</button></div></div>
 <style>
 #desk{margin:10px 0 16px;color:inherit}
 #desk summary{cursor:pointer;font-weight:750;padding:13px 15px;border:1px solid #8294ab50;border-radius:12px}
@@ -50,7 +40,7 @@
 #desk .order-msg{font-size:13px;font-weight:bold;padding:6px 0}
 #desk .note{background:#4285da10;padding:10px 12px;border-radius:9px;font-size:12px;line-height:1.65;margin:8px 0}
 .desk-short{display:flex;gap:5px;margin:5px 0}.desk-short button,#desk .ratios button{border-radius:8px;font-weight:650;padding:6px 10px;cursor:pointer;border:1px solid #8193ac55;background:#4180dd0b;color:inherit;min-height:34px}.desk-short button:first-child{color:#d64049}.desk-short button:last-child{color:#2473d5}#deskCount[data-alert=yes]{background:#b82939;color:#fff;border-radius:20px;padding:4px 9px}#desk .ratios{display:flex;gap:5px}#desk .ratios button{flex:1}#desk .ratios button[aria-pressed=true]{color:white;background:#195fc5}#deskQuote{margin:5px 0}#desk{scroll-margin-top:12px}</style>
-<details id="desk"><summary>매수·매도 신청 <span id="deskCount" role="status" aria-live="polite"></span></summary>
+<details id="desk" hidden><summary>매수·매도 신청 <span id="deskCount" role="status" aria-live="polite"></span></summary>
 <div id="deskBody">
 <div class="order-head"><b id="deskTitle">매매 신청</b><button type="button" id="deskReload">목록 새로고침</button></div>
 <div class="note">신청은 관리자에게 전달됩니다. 계좌 명의자가 ‘승인 및 실주문’을 확인하면 토스에 실제 지정가 주문이 전송됩니다. 접수와 체결은 다릅니다.</div>
@@ -104,7 +94,13 @@ function cashPanel(cash,valuations){
 let expandedId = null, historyOpen=null;
 const fundParams = new URLSearchParams(location.search);
 const tradeView = fundParams.get('view') === 'trades';
-const requestView = !tradeView && (fundParams.get('desk')==='1'||fundParams.has('side'));
+const requestView = tradeView || fundParams.get('desk')==='1'||fundParams.has('side');
+let maskSummary=false;
+function flipSummary(){
+ maskSummary=!maskSummary;
+ renderMemberCards();
+ document.getElementById('ivEye')?.focus({preventScroll:true});
+}
 let sortBy = 'totalReturnRate';
 let tradeFilter = '';
 let sideFilter = '';
@@ -147,7 +143,7 @@ function renderTradeView(){
 }
 function renderFund(valuations){
   const panel=document.getElementById('fundPanel');
-  if(tradeView){
+  if(requestView){
     if(!document.getElementById('fundTrades')){
       const choices=new Map(allTrades.map(t=>[t.member_id,t.members?.name||'이전 참여자']));
       members.forEach(m=>choices.set(m.id,m.name));
@@ -168,30 +164,43 @@ function renderFund(valuations){
   const rows=valuations.map((v,i)=>({v,m:members[i],i})).sort((a,b)=>
     sortBy==='name'?a.m.name.localeCompare(b.m.name,'ko'):
     (b.v[sortBy]??-Infinity)-(a.v[sortBy]??-Infinity)||a.i-b.i);
-  panel.innerHTML=`<section class="fund-summary" aria-label="전체 운용 요약">
-    <div>전체 원금<b>${won(initial)}</b><span>${members.length}명 × ${won(BASE_AMOUNT)}</span></div>
-    <div>현재 총자산<b>${ready?won(assets):'평가 대기'}</b><span>현금 ${won(sum('cash'))}</span></div>
-    <div>누적 손익<b class="${tone(profit)}">${ready?signedWon(profit):'평가 대기'}</b><span>확정 ${signedWon(sum('baseAmount')-initial)}</span></div>
-    <div>누적 수익률<b class="${tone(rate)}">${rateLabel(rate)}</b><span>최초 원금 기준</span></div>
-  </section>
+  const own=rows.find(r=>r.m.id===deskAccess?.me)?.v;
+  const hiddenValue=value=>maskSummary?'••••••':value;
+  const detailsOpen=document.getElementById('ivTotals')?.open||fundParams.get('reconcile')==='1';
+  panel.innerHTML=`${own?`<section class="iv-hero">
+    <div class="iv-line">내 총자산<button id="ivEye" onclick="flipSummary()" aria-label="내 요약 금액 ${maskSummary?'보기':'숨기기'}"><svg viewBox="0 0 24 24" width="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>${maskSummary?'<path d="M3 3L21 21"/>':''}</svg></button></div>
+    <strong>${hiddenValue(own.hasCompletePricing?won(own.totalAsset):'평가 대기')}</strong>
+    <div class="iv-profit" style="color:${own.totalProfit>0?'#ffacaa':own.totalProfit<0?'#99ceff':'inherit'}">누적 ${hiddenValue(own.hasCompletePricing?signedWon(own.totalProfit)+' ('+rateLabel(own.totalReturnRate)+')':'평가 대기')}</div>
+    <div class="iv-metrics"><div>최초 원금<b>${hiddenValue(won(own.initialAmount))}</b></div><div>보유 평가액<b>${hiddenValue(own.hasCompletePricing?won(own.totalAsset-own.cash):'—')}</b></div><div>장부 현금<b>${hiddenValue(won(own.cash))}</b></div></div>
+    <div class="iv-actions"><button onclick="navigateToAppRoute('members?desk=1&side=buy')">매수 신청</button><button onclick="navigateToAppRoute('members?desk=1&side=sell')">매도 신청</button></div></section>`:''}
+    <div class="iv-switch"><button aria-pressed="true" onclick="navigateToAppRoute('members')">참여자별</button><button aria-pressed="false" onclick="navigateToAppRoute('picks?view=holding')">종목별</button></div>
   <section class="fund-box"><div class="fund-head"><h2>참여자 ${members.length}명</h2>
   <select id="fundSort" aria-label="참여자 정렬" onchange="sortBy=this.value;renderMemberCards();document.getElementById('fundSort').focus()">
   <option value="totalReturnRate">수익률순</option><option value="cash">현금 많은 순</option><option value="name">이름순</option></select></div>
-  <div class="fund-scroll"><table class="fund-table"><thead><tr>
+  <div class="fund-scroll"><table class="fund-table iv-rank"><thead><tr>
   <th class="left">참여자</th><th class="left medium">보유종목</th><th class="wide">확정손익</th><th class="wide">평가손익</th>
   <th>현금</th><th>총자산</th><th>수익률</th></tr></thead><tbody>
   ${rows.map(({v,m,i})=>{
     const selected=expandedId===String(m.id);
     const stock=escapeHtml(v.positions.map(p=>p.stock_name).join(' · ')||'보유 없음');
     const fixed=v.baseAmount-v.initialAmount;
-    return `<tr data-person="${i}" class="${selected?'chosen':''}" onclick="showPerson(${i})">
-    <td class="left"><button id="person-${i}" class="fund-link" aria-expanded="${selected}" aria-controls="memberCards">${escapeHtml(m.name)} ${selected?'⌃':'›'}</button><small class="mobile-stock">${stock}</small></td>
+    const rank=v.totalReturnRate==null?'–':1+rows.filter(r=>r.v.totalReturnRate!=null&&r.v.totalReturnRate>v.totalReturnRate).length;
+    const mine=m.id===deskAccess?.me;
+    return `<tr data-person="${i}" class="${mine?'iv-me':''} ${selected?'chosen':''}" onclick="showPerson(${i})">
+    <td class="left"><button id="person-${i}" class="fund-link" aria-expanded="${selected}" aria-controls="memberCards"><span class="iv-no">${rank}</span> ${escapeHtml(m.name)}${mine?' · 나':''} ${selected?'⌃':'›'}</button><small class="mobile-stock">${stock}</small></td>
     <td class="left medium stock">${stock}</td><td class="wide ${tone(fixed)}">${delta(fixed)}</td>
     <td class="wide ${tone(v.unrealizedPnl)}">${delta(v.unrealizedPnl)}</td><td>${fmt(v.cash)}</td>
     <td><strong>${fmt(v.totalAsset)}</strong></td><td class="${tone(v.totalReturnRate)}"><strong>${rateLabel(v.totalReturnRate)}</strong><small>${delta(v.totalProfit)}</small></td></tr>`;
   }).join('')}</tbody></table></div>
   <p class="fund-note">단위 원 · 이름을 누르면 개인별 매매내역을 볼 수 있습니다.<br>종목별 거래가 모두 연결되면 실제 수수료와 세금으로 정산합니다.</p></section>
-  ${cashPanel(sum('cash'),valuations)}`;
+  <details id="ivTotals" ${detailsOpen?'open':''}><summary>전체 자산　${ready?won(assets):'평가 대기'}　${rateLabel(rate)}</summary>
+  <section class="fund-summary" aria-label="전체 운용 요약">
+    <div>전체 원금<b>${won(initial)}</b><span>${members.length}명 × ${won(BASE_AMOUNT)}</span></div>
+    <div>현재 총자산<b>${ready?won(assets):'평가 대기'}</b><span>현금 ${won(sum('cash'))}</span></div>
+    <div>누적 손익<b class="${tone(profit)}">${ready?signedWon(profit):'평가 대기'}</b><span>확정 ${signedWon(sum('baseAmount')-initial)}</span></div>
+    <div>누적 수익률<b class="${tone(rate)}">${rateLabel(rate)}</b><span>최초 원금 기준</span></div>
+  </section>
+  ${cashPanel(sum('cash'),valuations)}</details>`;
   document.getElementById('fundSort').value=sortBy;
 }
 function focusPerson(){
@@ -253,15 +262,17 @@ function setupTradeDesk(){
    const active=d.items.filter(live).length;
    el('Count').dataset.alert=d.admin&&pending?'yes':'no';
    el('Count').textContent=d.admin?'관리자 · 승인 대기 '+pending+'건':(active?'진행 중 '+active+'건':'신청 내역');
+   investBadge(d);
  };
  const render=()=>{
    revision++;
    deskAccess={admin:data.admin,me:data.me};
-   if(expandedId)renderMemberCards();
+   if(!requestView)renderMemberCards();
    openHolding=null;
    selected=null;seq++;
    const mine=members.filter(m=>m.is_active!==false&&(data.admin||m.id===data.me));
-   const items=data.items.slice().sort((a,b)=>Number(live(b))-Number(live(a)));
+   const priority=x=>x.state==='pending'?2:live(x)?1:0;
+   const items=data.items.slice().sort((a,b)=>priority(b)-priority(a));
    badge(data);
    el('Check').hidden=!data.admin;
    el('Title').textContent=data.admin?'관리자 · 신청 및 승인':'내 매매 신청';
@@ -275,17 +286,20 @@ function setupTradeDesk(){
     <div class="desk-total" id="deskTotal"></div><div id="deskLimit" class="meta"></div>
     <button class="primary" type="submit" id="deskSubmit" disabled>승인 요청</button></form>`:'';
    const button=(act,id,text)=>'<button type="button" data-action="'+act+'" data-id="'+id+'">'+text+'</button>';
-   el('List').innerHTML='<h3 style="font-size:15px;margin-top:18px">신청 내역 · 진행 중 및 최근 90일</h3>'+ (items.map(x=>{
+   const activeCount=items.filter(live).length;
+   const tickets=items.map(x=>{
      let controls='';
      if(x.state==='pending'){
        if(data.admin)controls=(ready?button('approve',x.id,'승인 및 실주문'):'')+button('reject',x.id,'반려');
        if(x.owner_id===data.me)controls+=button('cancel',x.id,'신청 취소');
      }
      if(x.state==='approved'&&data.admin)controls='<div class="note">토스 주문 내역을 먼저 확인하세요. 재주문하지 마세요. 주문 취소는 토스에서 직접 하세요.</div><a href="https://www.tossinvest.com/" target="_blank" rel="noopener noreferrer">토스증권 열기 ↗</a>'+button('close',x.id,'미주문·취소 확인 후 종료');
-     return `<div class="ticket" data-notice="${escapeHtml(x.id)}"><div class="order-head"><strong>${escapeHtml(x.stock)} · ${side(x)}</strong><b>${x.state==='filled'?label.filled:(delivery[x.delivery]||label[x.state])}</b></div>
+     return `<div class="ticket" data-state="${escapeHtml(x.state)}" data-notice="${escapeHtml(x.id)}"><div class="order-head"><strong>${escapeHtml(x.stock)} · ${side(x)}</strong><b>${x.state==='filled'?label.filled:!live(x)?label[x.state]:(delivery[x.delivery]||label[x.state])}</b></div>
        <div>${escapeHtml(name(x.owner_id))} · ${x.symbol} · ${fmt(x.qty)}주 × ${won(x.price)} = ${won(x.qty*x.price)}</div>
        <div class="meta">신청 ${fmtTime(x.created_at)}${x.decided_at?' · 처리 '+fmtTime(x.decided_at):''}${x.fill_price?' · 체결가 '+won(x.fill_price):''}</div>${controls}</div>`;
-   }).join('')||'<div class="meta">아직 신청 내역이 없습니다.</div>')+
+   });
+   el('List').innerHTML='<h3>진행 중 '+activeCount+'건</h3>'+tickets.slice(0,activeCount).join('')+
+   '<details id="ivPast"><summary>처리 내역 · 최근 90일 ('+(items.length-activeCount)+')</summary>'+tickets.slice(activeCount).join('')+'</details>'+
    '<div class="note">토스 동기화 후 승인 시점부터 7일 이내의 동일 참여자·종목·방향·수량 및 지정가 조건에 맞는 체결 한 건을 대조합니다. 부분 체결이나 연결되지 않은 거래는 관리자가 확인하세요. 신청 종료는 토스 주문을 취소하지 않습니다.</div>';
    if(!mine.length)return;
    if(mine.some(m=>m.id===data.me))el('Owner').value=data.me;
@@ -393,14 +407,16 @@ function setupTradeDesk(){
      if(!root.open){skipToggle=true;root.open=true}
      const id=fundParams.get('notice');
      const card=Array.from(el('List').querySelectorAll('.ticket')).find(t=>t.dataset.notice===id);
-     if(card){card.style.outline='2px solid #2374c4';card.tabIndex=-1;card.focus({preventScroll:true})}
+     if(card){const past=card.closest('details');if(past)past.open=true;card.style.outline='2px solid #2374c4';card.tabIndex=-1;card.focus({preventScroll:true})}
      else if(id)msg('이 신청을 확인할 수 없습니다. 계정과 최근 신청 내역을 확인하세요.');
-     (card||el('List')).scrollIntoView({block:'start'});
+     card?.scrollIntoView({block:'start'});
    }
    if(initialRoute && requestView && openHolding && !fundParams.get('code') && ['buy','sell'].includes(fundParams.get('side'))){
      initialRoute=false;
      el('Side').value=fundParams.get('side');
      el('Side').onchange();
+     const idea=fundParams.get('ideaCode');
+     if(el('Side').value==='buy'&&/^[0-9A-Z]{6}$/.test(idea||'')){el('Query').value=idea;el('Query').oninput()}
    }
    if(initialRoute&&openHolding){initialRoute=false;openHolding(fundParams.get('member'),fundParams.get('code'),fundParams.get('side'))}
  }
@@ -429,7 +445,7 @@ function setupTradeDesk(){
  root.ontoggle=()=>{if(skipToggle){skipToggle=false;return}if(root.open)load()};
  document.getElementById('memberCards').addEventListener('click',e=>{
    const b=e.target.closest('[data-order-side]');if(!b||busy)return;
-   openHolding?.(b.dataset.owner,b.dataset.code,b.dataset.orderSide);
+   navigateToAppRoute('members?'+new URLSearchParams({desk:1,member:b.dataset.owner,code:b.dataset.code,side:b.dataset.orderSide}));
  });
  let refreshing=false;
  async function refreshBadge(){
@@ -450,24 +466,23 @@ async function init() {
   await requireAuth();
   const snapshot=await sb.rpc('sss_toss_money');
   money=snapshot.data||{};
-  document.querySelector('[data-fund="'+(tradeView?'trades':requestView?'request':'members')+'"]').setAttribute('aria-current','page');
-  if(tradeView) document.querySelector('.member-price-actions').style.display='none';
+  document.querySelector('[data-fund="'+(requestView?'manage':'members')+'"]').setAttribute('aria-current','page');
   [members, allPicks, settlements, allTrades] = await Promise.all([
     fetchMembers({strict:true}),
     fetchTradePositions(),
     readLedgerRows("settlements","*, picks:trade_accounts(stock_name)","settled_at"),
     readLedgerRows("trades","*, members(name)","traded_at"),
   ]);
-  if(requestView){
-    document.getElementById('fundPanel').style.display='none';
-    document.getElementById('memberCards').style.display='none';
-    document.querySelector('.member-price-actions').style.display='none';
-    document.querySelector('.topbar .updated').textContent='신청 후 관리자 승인이 필요합니다. 주문과 체결 상태는 신청 내역에서 확인하세요.';
-  }
+  document.querySelector('.member-price-actions').hidden=requestView;
+  document.getElementById('desk').hidden=!requestView;
+  document.getElementById('ivManage').hidden=!requestView;
+  document.getElementById('deskForm').hidden=!['buy','sell'].includes(fundParams.get('side'));
+  document.getElementById('memberCards').hidden=requestView;
   setupTradeDesk();
   expandedId=fundParams.get('member');
   renderMemberCards();
-  if(!tradeView)await refreshMemberPrices();
+  if(tradeView)document.getElementById('fundPanel').scrollIntoView();
+  else await refreshMemberPrices();
   if(fundParams.get('reconcile')==='1') Array.from(document.querySelectorAll('.fund-box h2')).find(h=>h.textContent.includes('토스 대조'))?.scrollIntoView({block:'start'});
   if(expandedId&&!document.getElementById('desk').open)focusPerson();
 }
@@ -569,7 +584,7 @@ function renderMemberCards() {
 
   const valuations = members.map(member => memberValuation(member));
   renderFund(valuations);
-  if(tradeView || !expandedId){container.innerHTML='';return valuations;}
+  if(requestView || !expandedId){container.innerHTML='';return valuations;}
   container.innerHTML = members.map((member, index) => {
     const memberId = String(member.id);
     if(memberId!==expandedId)return '';
@@ -707,13 +722,8 @@ async function refreshMemberPrices(options = {}) {
   status.textContent = codes.length ? '현재가 조회 중…' : '현재가 조회 대상이 없습니다.';
 
   try {
-    memberPriceMap = codes.length ? await fetchPriceMapByCodes(codes) : {};
-    for(const code of codes){
-      const quote=money.prices?.[code];
-      const local=memberPriceMap[code];
-      if(quote?.price>0 && !(Date.parse(local?.updatedAt||local?.updated_at)>Date.parse(money.checked)))
-        memberPriceMap[code]={price:quote.price,updatedAt:money.checked};
-    }
+    if(announce){const fresh=await sb.rpc('sss_toss_money');if(fresh.data)money=fresh.data;}
+    memberPriceMap=codes.length?await investmentQuotes(codes,fetchPriceMapByCodes(codes),money):{};
     const valuations = renderMemberCards();
     const holdingCount = valuations.reduce((sum, valuation) => sum + valuation.holdingCount, 0);
     const matchedCount = valuations.reduce((sum, valuation) => sum + valuation.priceMatchedCount, 0);

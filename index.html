@@ -472,6 +472,7 @@ body #myStocks .own-name small span{display:inline-block;white-space:nowrap}
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
+<script src="invest.js?v=18"></script>
 <script src="asset-history.js?v=20261213.13"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
 <script src="js/db.js?v=20261127.1"></script>
@@ -607,7 +608,7 @@ async function initMobileHome(now = new Date()) {
     ...presentations.map(item => item.stock_code),
     ...picks.map(item => item.stock_code),
   ].filter(Boolean))];
-  globalPriceMap = await fetchPriceMapByCodes(codes);
+  globalPriceMap = await investmentQuotes(codes,fetchPriceMapByCodes(codes));
   renderDashboardPresentationOrder(activeMembers, turnData);
   renderMobileRecentPresentations(presentations.slice(0, 4));
   renderMobileActiveInvestments(picks.filter(item => item.status !== 'sold').slice(0, 4));
@@ -1376,7 +1377,7 @@ async function refreshPrices(holdings) {
     }
 
     document.getElementById('priceUpdated').textContent = '현재가 조회 중...';
-    globalPriceMap = await fetchPriceMapByCodes(codes);
+    globalPriceMap = await investmentQuotes(codes,fetchPriceMapByCodes(codes));
 
     renderPicksTable(currentPicks, globalPriceMap);
     const portfolioSnapshot = renderPortfolioOverview(currentPortfolioContext, globalPriceMap);

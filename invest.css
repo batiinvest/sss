@@ -1,0 +1,45 @@
+body .sss-invest.fund-nav,.iv-switch,.iv-actions{display:flex;gap:4px;align-items:center;padding:4px;background:#8399b521;border-radius:14px;margin:0 0 12px}
+body .sss-invest.fund-nav button,.iv-switch button,.iv-actions button,.iv-hero button{border:0;cursor:pointer;background:none;color:inherit;font:inherit;font-size:14px;letter-spacing:-.4px;font-weight:650;border-radius:11px;min-height:43px;flex:1;padding:0 3px;white-space:nowrap}
+body .sss-invest.fund-nav button[aria-current=page]{background:#164e97;color:#fff;box-shadow:0 2px 4px #163f7120}
+#manageBadge:not([hidden]){display:inline-block;background:#d83346;color:white;font-size:11px;border-radius:12px;min-width:17px;line-height:17px}
+.iv-switch{width:fit-content;background:none;padding:0;gap:7px;margin-top:14px}
+.iv-switch button{border:1px solid #8399b54a;border-radius:24px;padding:0 15px;min-height:38px;font-size:13px}
+.iv-switch button[aria-pressed=true]{background:#dcecff;color:#114c95;border-color:transparent}
+.iv-line,.member-price-actions.topbar-actions:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px}
+.member-price-actions.topbar-actions:not([hidden]){margin:-5px 0 6px;font-size:12px;width:100%}
+#memberPriceRefreshBtn{padding:4px 10px;min-height:34px;font-size:12px}
+.member-price-actions[hidden],#ivManage[hidden],#desk[hidden],#desk>summary{display:none!important}
+.iv-hero{background:linear-gradient(112deg,#112844,#1c4271);color:#fff;border-radius:20px;padding:12px 18px 16px;box-shadow:0 5px 14px #142d5217;font-variant-numeric:tabular-nums}
+.iv-hero>.iv-line,.iv-hero .iv-metrics{color:#c9dcf5}
+.iv-hero>strong{font-size:clamp(26px,7vw,33px);line-height:1.25;letter-spacing:-1px}
+#ivEye{flex:none;width:42px;margin-right:-9px}
+.iv-profit{font-size:14px;font-weight:650;margin-top:4px}
+.iv-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:16px 0;padding-top:14px;border-top:1px solid #97abcb48;font-size:12px}
+.iv-metrics b{display:block;font-size:clamp(12px,3.4vw,15px);margin-top:5px;letter-spacing:-.45px}
+.iv-metrics>div:last-child{text-align:right}.iv-metrics>div:nth-child(2){text-align:center}
+.iv-hero .iv-metrics b{color:white}
+.iv-actions{background:none;padding:0;gap:9px;margin:0}
+.iv-actions button:first-child,.iv-idea button.iv-buy{background:#c93346;color:white}
+.iv-actions button:last-child{background:#2269cd;color:white}
+.iv-rank .iv-me td{background:#e4ab2224!important}
+.iv-rank .iv-me td:first-child{box-shadow:inset 3px 0 #dba427}
+.iv-no{font-weight:600;font-size:12px;opacity:.78;margin-right:4px}
+#ivTotals{margin:12px 0 18px;border:1px solid #8399b545;border-radius:14px;padding:0 12px}
+#ivTotals>summary,.iv-idea summary{font-size:14px;font-weight:700;padding:15px 0;cursor:pointer}
+#desk #deskBody{border:1px solid #8399b545;border-radius:17px;padding:12px}
+#desk .ticket[data-state=pending] b{color:#995a00;background:#fff0ce;border-radius:9px;padding:2px 7px}
+#deskList h3{font-size:15px;margin:14px 0}
+#desk .ticket{overflow-wrap:anywhere}#desk #ivPast{margin:12px 0;font-size:13px}
+#ideaFilters .form-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:0!important}
+#ideaFilters .form-group{min-width:0;margin:0}
+#ideaFilters input,#ideaFilters select{box-sizing:border-box;width:100%;min-width:0}
+#ideaFilters .form-group:last-child{grid-column:1/-1}
+#ideaNotice{font-size:13px;margin:13px 0}
+#ideaList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr));align-items:start;gap:14px}
+#ideaList .iv-idea,#ideaList .iv-missing{padding:16px;border:1px solid #8399b545;border-radius:18px;min-width:0}
+.iv-idea .iv-line strong{font-size:18px}.iv-idea .iv-line{margin:5px 0}.iv-idea small{opacity:.8}
+.iv-idea details{margin:12px 0;border-block:1px solid #8399b53a;font-size:13px;overflow-wrap:anywhere}
+.iv-idea p{white-space:pre-wrap}.iv-idea details[open]{padding-bottom:12px}
+.iv-idea button.iv-buy{margin-left:auto}.iv-up{color:#c7263d}.iv-down{color:#1766bf}
+.sss-dark .iv-up{color:#ff989e}.sss-dark .iv-down{color:#86beff}
+@media(max-width:620px){#fundPanel .iv-rank :is(td,th):nth-child(5){display:none}#fundPanel .iv-rank{min-width:0;width:100%}#fundPanel .iv-rank :is(td,th){padding-inline:5px}#fundPanel .iv-rank .mobile-stock{white-space:normal;overflow-wrap:anywhere}.iv-hero{padding-inline:14px}.iv-metrics b{font-size:12px}#ivTotals>summary{font-size:13px}}

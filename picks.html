@@ -14,22 +14,13 @@
 <div class="layout layout-page"><main class="main">
     <div id="db-banner" class="db-banner pending">DB 연결 확인 중...</div>
 
-    <div class="topbar investment-topbar">
-      <div>
-        <h1 class="page-title">투자 현황</h1>
-        <div class="updated">실제 매매 기록으로 계산한 보유 수량과 손익입니다. 탑픽은 별도 화면에서 관리합니다.</div>
-      </div>
-      <button class="btn btn-primary" onclick="navigateToAppRoute('members?desk=1&side=buy')">매수 신청</button>
-    </div>
-
-    <nav class="fund-nav sss-invest" aria-label="투자 현황">
-  <button type="button" data-fund="members" onclick="navigateToAppRoute('members')">참여자별</button>
-  <button type="button" data-fund="picks" aria-current="page" onclick="navigateToAppRoute('picks')">종목별</button>
-  <button type="button" data-fund="ideas" onclick="navigateToAppRoute('top-picks')">탑픽</button>
-  <button type="button" data-fund="request" onclick="navigateToAppRoute('members?desk=1&side=buy')">매매 신청</button>
-  <button type="button" data-fund="trades" onclick="navigateToAppRoute('members?view=trades')">매매내역</button>
-</nav>
-<style>.sss-invest.fund-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:4px;border:none;background:#eaf0f7;border-radius:13px;margin:0 0 14px}.sss-invest.fund-nav button{min-width:0;padding:10px 0;border:0;background:none;color:#465f76;min-height:42px;cursor:pointer;font-size:clamp(11px,3.25vw,14px);letter-spacing:-.45px;white-space:nowrap;font-weight:600;border-radius:10px}.sss-invest.fund-nav button[aria-current=page]{background:white;color:#1056a1;box-shadow:0 1px 4px #1537581c;font-weight:750}</style>
+<link rel="stylesheet" href="invest.css?v=18">
+<script src="invest.js?v=18"></script>
+<nav class="fund-nav sss-invest" aria-label="투자 메뉴">
+<button data-fund="members" aria-current="page" onclick="navigateToAppRoute('members')">투자 현황</button>
+<button data-fund="ideas"  onclick="navigateToAppRoute('top-picks')">탑픽</button>
+<button data-fund="manage" onclick="navigateToAppRoute('members?desk=1&view=manage')">매매 관리 <span id="manageBadge" hidden></span></button>
+</nav><div class="iv-switch"><button aria-pressed="false" onclick="navigateToAppRoute('members')">참여자별</button><button aria-pressed="true" onclick="navigateToAppRoute('picks?view=holding')">종목별</button></div>
 <section class="investment-workspace" aria-labelledby="investmentWorkspaceTitle">
       <div class="investment-workspace-head">
         <div>
@@ -178,7 +169,7 @@ function recentMonthsFrom(month, count = 8) {
 async function reloadPicksData() {
   [allPicks, investmentTrades, members] = await Promise.all([fetchTradePositions(), fetchAllTrades(), fetchMembers()]);
   const codes = [...new Set(allPicks.map(p => p.stock_code).filter(Boolean))];
-  investmentPriceMap = await fetchCurrentPrices(codes);
+  investmentPriceMap = await investmentQuotes(codes,fetchCurrentPrices(codes));
 }
 
 let holdingDeskAccess=null;
@@ -203,6 +194,7 @@ async function init() {
   try{
     const {data}=await sb.rpc('sss_trade_desk',{p:{}});
     if(data)holdingDeskAccess={admin:data.admin,me:data.me};
+    investBadge(data);
   }catch{}
 
   // 조회 화면은 DB를 변경하지 않는다. 이월 항목은 화면에서만 합성한다.
@@ -211,7 +203,8 @@ async function init() {
     fetchTradePositions(),
     fetchAllTrades(),
   ]);
-  investmentPriceMap = await fetchCurrentPrices([...new Set(allPicks.map(p => p.stock_code).filter(Boolean))]);
+  const quoteCodes=[...new Set(allPicks.map(p=>p.stock_code).filter(Boolean))];
+  investmentPriceMap = await investmentQuotes(quoteCodes,fetchCurrentPrices(quoteCodes));
 
   const flt = document.getElementById('filterMember');
   members.forEach(m => {

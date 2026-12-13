@@ -309,7 +309,7 @@ window.addEventListener('appinstalled',()=>{
     <div class="nav-section-label">투자</div>
     <a href="#" onclick="loadPage('members');return false;"   class="nav-item" data-page="members"><div class="nav-dot"></div>투자 현황</a>
     <a href="#" onclick="loadPage('top-picks');return false;" class="nav-item" data-page="top-picks"><div class="nav-dot"></div>투자 아이디어 (탑픽)</a>
-    <a href="#" onclick="loadPage('members?desk=1&side=buy');return false;" class="nav-item"><div class="nav-dot"></div>매매 신청</a>
+    <a href="#" onclick="loadPage('members?desk=1&view=manage');return false;" class="nav-item"><div class="nav-dot"></div>매매 관리</a>
     <a href="#" onclick="loadPage('settle');return false;"  class="nav-item" data-page="settle"><div class="nav-dot a"></div>결산 내역</a>
 
     <div class="nav-section-label">설정</div>
@@ -445,13 +445,13 @@ const APP_PAGES = new Set([
 const PAGE_LABELS = {
   index: '홈',
   presentations: '스터디',
-  picks: '투자 현황',
-  'top-picks': '투자 아이디어 (탑픽)',
+  picks: '투자',
+  'top-picks': '투자',
   trade: '거래 수동 보정',
   'schedule-calendar': '스터디',
   fees: '스터디 회비',
   settle: '결산 내역',
-  members: '투자 현황',
+  members: '투자',
   mypage: '내 정보',
   admin: '사용자 관리',
   'corporate-actions': '무상증자 관리',
@@ -505,8 +505,9 @@ function routeFrameSrc(route, freshToken) {
   params.set('v', '20261127.1');
   if (['schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261213.15');
   if (freshToken) params.set('v', freshToken);
-  if (parsed.page === 'index') params.set('homeVersion','20261213.14a');
+  if (parsed.page === 'index') params.set('homeVersion','20261213.18');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
+  if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261213.18');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
     ? 'schedule-order'
     : parsed.page;
@@ -822,7 +823,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.13.17';
+const screenBuild='2026.12.13.18';
 const refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 const refreshButton=document.getElementById('refreshScreen');

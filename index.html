@@ -7,6 +7,10 @@
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261213.12">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
+<link rel="stylesheet" id="appearance" href="appearance.css?v=20261213.14">
+<script>
+  try { document.documentElement.classList.toggle('mask-home',localStorage.getItem('sss.hideHome')==='1'); } catch {}
+</script>
   <script>
     (function () {
       if (window === window.parent) {
@@ -190,6 +194,7 @@ body #myStocks .own-name small span{display:inline-block;white-space:nowrap}
     </div>
   </div>
 
+  <div id="homeWait" role="status" aria-label="자산 불러오는 중"></div>
   <section id="myStocks" aria-labelledby="ownTitle" hidden></section>
   <section id="mobileActionHome" class="home-command-center" aria-labelledby="mobileHomeTitle">
     <div class="home-command-head">
@@ -509,12 +514,14 @@ async function init() {
   const session = await requireAuth();
   if (!session) return;
   checkDBConnection();
+  globalThis.SssHistory?.refresh();
 
   const now = new Date();
   document.getElementById('updatedAt').textContent =
     `${now.toLocaleDateString('ko-KR')} ${now.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} · 화면 조회 시각`;
 
-  await reloadHomeDashboard({ showSkeleton: true });
+  try { await reloadHomeDashboard({ showSkeleton: true }); }
+  finally { document.getElementById('homeWait')?.remove(); }
 }
 
 async function reloadHomeDashboard({ showSkeleton = false } = {}) {
@@ -848,10 +855,10 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
   const positions=account.positions.filter(p=>p.quantity>0 && String(p.member_id)===String(me.id));
   const priced=owner.base_amount!=null && account.totalAsset!=null && account.totalReturnRate!=null;
   const sign=account.totalProfit>0?'+':'';
-  const result=priced?'누적 손익 '+sign+won(account.totalProfit)+'  ('+pct(account.totalReturnRate)+')':'시세와 잔액을 확인하고 있습니다';
+  const result=priced?'누적 손익 <span class="profit-won">'+sign+won(account.totalProfit)+'</span>  (<span class="profit-rate">'+pct(account.totalReturnRate)+'</span>)':'시세와 잔액을 확인하고 있습니다';
   const tone=priced && account.totalProfit ? (account.totalProfit>0?' gain':' loss') : '';
   box.innerHTML='<header><h2 id="ownTitle">'+escapeHtml(me.name||'회원')+'님의 투자 자산</h2><button type="button">내 거래 내역 ›</button>' +
-    '<div class="own-total">'+(priced?won(account.totalAsset):'평가 대기')+'</div><div class="own-result'+tone+'">'+result+'</div>'+
+    '<div class="own-total"><span>'+(priced?won(account.totalAsset):'평가 대기')+'</span><button type="button" data-mask class="eye-toggle" aria-label="홈 금액 숨기기"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3L21 21"/></svg></button></div><div class="own-result'+tone+'">'+result+'</div>'+
     '<dl class="asset-facts"><div><dt>원금</dt><dd>'+won(account.initialAmount)+'</dd></div>' +
     '<div><dt>장부 현금</dt><dd>'+(owner.base_amount==null?'—':won(account.cash))+'</dd></div>' +
     '<div><dt>매수 원금</dt><dd>'+won(account.totalCost)+'</dd></div></dl><div id="myTrend" class="asset-trend"></div></header>' +
@@ -880,6 +887,8 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
   }
   if(!positions.length)ownList.insertAdjacentHTML('beforeend','<p>현재 보유 중인 종목이 없습니다.</p>');
   box.hidden=false;
+  document.getElementById('homeWait')?.remove();
+  globalThis.parent?.SssDisplay?.home?.(box);
   globalThis.SssHistory?.refresh();
 }
 function nextHomeEvent(rows, today) {
@@ -1161,6 +1170,7 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
     </tr>`;
   }).join('');
   globalThis.SssHistory?.sparks();
+  globalThis.parent?.SssDisplay?.rates?.(tbody);
   return snapshot;
 }
 

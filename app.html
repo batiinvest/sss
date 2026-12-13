@@ -5,6 +5,10 @@
   <link rel="icon" type="image/png" href="assets/sss-navy-180.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#081a3d">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" as="script">
+  <link rel="stylesheet" id="appearance" href="appearance.css?v=20261213.14">
+  <script src="appearance.js?v=20261213.14"></script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="수직주식스터디">
@@ -293,12 +297,14 @@ window.addEventListener('appinstalled',()=>{
     <a href="?install=1" class="nav-item" onclick="openInstallGuide();return false;"><div class="nav-dot"></div>앱 설치·공유</a>
     <div class="sidebar-spacer"></div>
     <div class="sidebar-footer">
+      <button class="btn display-mode" type="button" data-mode>화면 설정</button>
       <button class="btn" style="width:100%;font-size:12px;" onclick="doLogout()">로그아웃</button>
     </div>
   </nav>
 
   <!-- iframe: 각 페이지 컨텐츠 -->
-  <iframe id="page-frame" src="about:blank" title="SSS 페이지 콘텐츠" scrolling="yes" allow="clipboard-write" style="flex:1;border:none;width:100%;height:100vh;background:var(--bg);"></iframe>
+  <iframe id="page-frame" class="switching" src="about:blank" title="SSS 페이지 콘텐츠" scrolling="yes" allow="clipboard-write" style="flex:1;border:none;width:100%;height:100vh;background:var(--bg);"></iframe>
+  <div id="pageWait" role="status" aria-label="화면 불러오는 중"><div></div><div></div><div></div></div>
 
   <nav class="mobile-bottom-nav" aria-label="주요 메뉴">
     <button type="button" data-page="index" onclick="loadPage('index')"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg></span><span>홈</span></button>
@@ -351,6 +357,10 @@ window.addEventListener('appinstalled',()=>{
   <section class="app-sheet-panel app-sheet-panel-small">
     <div class="app-sheet-handle" aria-hidden="true"></div>
     <div class="app-sheet-head"><div><h2 id="moreMenuTitle">내 메뉴</h2><p id="refreshInfo">화면 맨 위에서 아래로 당겨 새로고침</p></div><button type="button" class="app-sheet-close" onclick="closeMoreMenu()" aria-label="내 메뉴 닫기">×</button></div>
+    <div class="display-controls">
+      <button type="button" data-mode>화면 설정</button>
+      <button type="button" data-mask>홈 금액 숨기기</button>
+    </div>
     <div class="more-menu-grid">
       <button type="button" onclick="runMoreRoute('mypage')">내 정보</button>
       <button type="button" onclick="closeMoreMenu();openNotices()">알림 설정</button>
@@ -468,7 +478,7 @@ function routeFrameSrc(route, freshToken) {
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
   if (freshToken) params.set('v', freshToken);
-  if (parsed.page === 'index') params.set('homeVersion','20261213.13');
+  if (parsed.page === 'index') params.set('homeVersion','20261213.14');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
     ? 'schedule-order'
@@ -535,11 +545,13 @@ function replaceRouteState(route) {
 
 function syncRouteFromFrame() {
   const frame = document.getElementById('page-frame');
+  if (frame.contentDocument?.URL === 'about:blank' && frame.src !== 'about:blank') return;
   frame.classList.remove('switching');
   document.querySelector('.sidebar')?.classList.remove('nav-open');
   try {
     ensureSSSTheme(frame.contentDocument);
     attachSSSVisual(frame.contentDocument);
+    window.SssDisplay?.attach(frame.contentDocument);
     const url = new URL(frame.contentWindow.location.href);
     const file = url.pathname.split('/').pop() || '';
     const page = file.replace(/\.html$/i, '');
@@ -782,7 +794,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.13.13';
+const screenBuild='2026.12.13.14';
 const refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 const refreshButton=document.getElementById('refreshScreen');

@@ -1,0 +1,90 @@
+/* Display controls */
+.display-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.display-controls button,.sidebar-footer .display-mode{
+  min-height:44px;width:100%;font:inherit;font-size:13px;font-weight:650;
+  background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:12px;cursor:pointer
+}
+.sidebar-footer .display-mode{margin-bottom:6px}
+body #myStocks header .own-total{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+body #myStocks header .own-total .eye-toggle{
+  display:inline-grid;place-items:center;background:transparent;color:#c9d9f2;
+  margin:0;padding:0;min-width:44px;min-height:44px
+}
+html:not(.mask-home) .eye-slash{display:none}
+html.mask-home :is(#myTrend,#fundTrend,.fund-qty,.rank-price,.mobile-stock-card-metrics>span:nth-child(-n+2),#myPickCards .card>p:first-of-type){display:none!important}
+html.mask-home #myPresTbody td:is(:nth-child(3),:nth-child(4)){visibility:hidden;user-select:none}
+html.mask-home :is(#myStocks .own-total>span,#myStocks .profit-won,#myStocks .asset-facts dd,
+ #myStocks .own-name small,#myStocks .own-price small,#portfolioOverview #totalAsset,
+ #portfolioOverview #totalProfit,#portfolioOverview .fund-data b,
+ #portfolioHoldingsTbody td:nth-child(2)>div,#portfolioHoldingsTbody td:nth-child(3)>div,
+ #portfolioHoldingsTbody td:last-child .portfolio-cell-meta,#tradesTbody td:nth-child(n+5),
+ #picksTbody td:is(:nth-child(3),:nth-child(4),:nth-child(7))){
+  position:relative;visibility:hidden!important;user-select:none;pointer-events:none
+}
+html.mask-home :is(#myStocks .own-total>span,#myStocks .profit-won,#myStocks .asset-facts dd,
+ #portfolioOverview #totalAsset,#portfolioOverview .fund-data b,#portfolioHoldingsTbody td:nth-child(3) .portfolio-cell-value,
+ #tradesTbody td:nth-child(n+5),#picksTbody td:is(:nth-child(3),:nth-child(4),:nth-child(7)))::after{
+  content:"••••";visibility:visible;position:absolute;inset:0;letter-spacing:1px;color:inherit
+}
+
+/* Placeholder cards during authentication, frame navigation and data loading. */
+#pageWait{display:none;pointer-events:none;position:fixed;inset:24px 24px 0 calc(var(--sidebar-w) + 24px);overflow:hidden}
+#page-frame.switching{visibility:hidden}
+#page-frame.switching + #pageWait{display:block}
+#pageWait div,#homeWait{
+  background:var(--surface);border:1px solid var(--border);padding:22px;border-radius:20px;
+  margin:0 auto 16px;max-width:1120px
+}
+#homeWait{min-height:265px;background:#10264d;--bar:#30496b}
+:is(#homeWait,#pageWait div)::before,:is(#homeWait,#pageWait div)::after{
+  content:"";display:block;border-radius:6px;background:var(--bar,var(--border));height:14px;width:42%;
+  box-shadow:0 32px var(--bar,var(--border));margin:6px 0 56px
+}
+:is(#homeWait,#pageWait div)::after{width:74%;height:10px;margin-bottom:36px}
+@media(max-width:768px){#pageWait{inset:calc(72px + env(safe-area-inset-top)) 14px calc(72px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes sssPulse{to{opacity:.45}}
+  :is(#homeWait,#pageWait div)::before,:is(#homeWait,#pageWait div)::after{animation:sssPulse .8s ease-in-out infinite alternate}
+  :is(button:not(:disabled),a.nav-item):active{scale:.97;filter:brightness(.92)}
+  [data-rolling]{position:relative;visibility:hidden}
+  [data-rolling]::after{position:absolute;inset:0;content:attr(data-rolling);visibility:visible;white-space:nowrap}
+}
+@media(prefers-reduced-motion:reduce){#page-frame,.app-sheet-panel{transition:none!important}}
+
+/* Night palette */
+html:root.sss-dark{
+  color-scheme:dark;--bg:#091323;--surface:#132239;--border:#2a3c55;--border2:#425774;
+  --text:#f2f6ff;--muted:#b7c6dd;--hint:#9dadc6;--accent:#a1c9ff;--navy:#0b1c39;
+  --up:#ff8e97;--dn:#84b8ff;--green:#65dabb;--amber:#ffda83;
+  --upbg:#462735;--dnbg:#173759;--greenbg:#133e39;--amberbg:#49381f;
+  --panel-shadow:none
+}
+.sss-dark body,.sss-dark .main{background:var(--bg);color:var(--text)}
+.sss-dark body :is(.mobile-bottom-nav,.app-sheet-panel,.home-block,.fund,.my-presentation-card,
+ .mobile-stock-card,.sheet-action-list button,.more-menu-grid button,.presentation-setup-card,.card,
+ .modal,.fund-metric,.fund-hero,.fund-trend-item,.fund-exceptions-card,.global-search-field),
+.sss-dark #mobileActionHome .home-block,.sss-dark #portfolioOverview #portfolioDonut:after{
+  background:var(--surface)!important;color:var(--text);border-color:var(--border)!important
+}
+.sss-dark body .mobile-bottom-nav button.active{color:var(--gold)}
+.sss-dark body .mobile-bottom-nav button.active>span:first-child{background:#4c3c21;color:#ffda83}
+.sss-dark body :is(.home-entry strong,.asset-trend strong,.fund h2,.fund h3,.portfolio-stock-name,
+ .portfolio-cell-value,.more-menu-grid button,.sheet-action-list strong,.app-sheet-head h2){color:var(--text)}
+.sss-dark body :is(.home-entry .home-action,.home-entry h3 svg,.fund .btn,.desk-lookup){color:var(--accent)}
+.sss-dark body #myStocks .own-row small,.sss-dark #fundTrend,.sss-dark .portfolio-cell-meta{color:var(--muted)}
+.sss-dark body #myStocks .own-row button,.sss-dark #portfolioOverview #holdingSort,.sss-dark .asset-trend select,
+.sss-dark body .btn.btn-primary,.sss-dark body #myStocks .own-title button,
+.sss-dark body .schedule-view-tabs button.active,.sss-dark body .history-quick button[aria-pressed=true]{
+  background:#254572;border-color:#41618c;color:#eef6ff
+}
+.sss-dark .return-track{background:#40516c}
+.sss-dark .return-spark svg{color:#a6caff}
+.sss-dark body .btn-primary,.sss-dark body .tab.active{background:#284d80;color:#fff}
+.sss-dark body :is(input:not([type=range]),select,textarea){background-color:var(--bg);color:var(--text)}
+.sss-dark body :is(.up,.r-up){color:var(--up)}
+.sss-dark body :is(.dn,.r-dn){color:var(--dn)}
+.sss-dark body .more-menu-grid .more-menu-logout{color:var(--up)}
+.sss-dark body :is(.ev-dinner,.ev-deadline){color:#352404}
+.sss-dark body .presentation-order-person.is-next .presentation-order-number,
+.sss-dark body .schedule-calendar-card .cal-day.today .cal-day-count{background:#325887;color:white}
+

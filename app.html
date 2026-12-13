@@ -121,6 +121,9 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 .noticeBell{position:relative;display:inline-grid;place-items:center;min-width:39px;height:44px;border:0;border-radius:12px;background:transparent;color:#183954;cursor:pointer}
 .noticeBell b{position:absolute;top:0;right:0;min-width:17px;line-height:17px;padding:0 4px;border-radius:12px;background:#c63442;color:white;font-size:11px}
 #deskBell{display:flex;width:100%;gap:9px;padding:0 14px;font-weight:650}
+.sidebar #deskBell { color:inherit; }
+.sidebar #deskBell:hover { background:#213657; color:var(--gold,#ffcf64); }
+.sidebar .nav-section-label { color:#acbbd3; }
 #deskBell b{position:static;margin-left:auto}
 #noticePanel{width:min(430px,94vw);max-height:82vh;max-height:82dvh;margin:auto;border:0;border-radius:20px;padding:18px;color:#193552;box-shadow:0 18px 48px #00182933;overscroll-behavior:contain}
 #noticePanel::backdrop{background:#061d3866}

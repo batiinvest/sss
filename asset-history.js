@@ -1,0 +1,127 @@
+(() => {
+  'use strict';
+  let records, failed = false, busy = false;
+  const periods = {mine:30, fund:30};
+  const date = d => d.slice(5).replace('-', '.');
+  const money = v => v.toLocaleString('ko-KR') + '원';
+  const stamp = t => new Date(Date.parse(t)+32400000).toISOString().slice(5,16).replace('T',' ').replace('-','.');
+  function recent(days) {
+    const end = Date.now()+32400000;
+    const first = (Math.floor(end/86400000)-days+1)*86400000;
+    return records.filter(d => Date.parse(d.day)>=first);
+  }
+
+  // Preserve calendar spacing and break the line across missing valuations.
+  function plot(points, height) {
+    const values = points.map(p=>p.v);
+    const low = Math.min(...values), span = Math.max(...values)-low;
+    const start = Date.parse(points[0].day);
+    const duration = Date.parse(points.at(-1).day)-start;
+    const coords = points.map(p=>({
+      x:2+296*(Date.parse(p.day)-start)/duration,
+      y:span ? 3+(height-6)*(1-(p.v-low)/span) : height/2
+    }));
+    const path = coords.map(({x,y},i)=>
+      (i && Date.parse(points[i].day)-Date.parse(points[i-1].day)===86400000?'L':'M')+x+','+y
+    ).join(' ');
+    const dots = coords.map(({x,y},i)=> !i || i===coords.length-1 || coords.length<10 ||
+      Date.parse(points[i+1].day)-Date.parse(points[i-1].day)>172800000 ?
+      '<circle cx="'+x+'" cy="'+y+'" r="1.6" fill="currentColor"/>' : '').join('');
+    return {coords,svg:'<svg viewBox="0 0 300 '+height+'" preserveAspectRatio="none" aria-hidden="true">'+
+      '<path d="'+path+'" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>'+dots+'</svg>'};
+  }
+
+  function paint(id, key) {
+    const box = document.getElementById(id);
+    if (!box) return;
+    const title = key==='mine'?'내 자산 추이':'전체 자산 추이';
+    if (failed) {
+      box.innerHTML = '자산 기록을 불러오지 못했습니다. <button type="button">다시 시도</button>';
+      box.querySelector('button').onclick = refresh;
+      return;
+    }
+    if (!records) return;
+    const days = periods[key];
+    const points = recent(days).filter(d=>Number.isFinite(d[key])).map(d=>({...d,v:d[key]}));
+    const options = records.some(d=>Number.isFinite(d[key]) && !points.some(p=>p.day===d.day)) || points.length>1;
+    box.innerHTML = '<div class="trend-line"><strong>'+title+'</strong>'+
+      (options ? '<select aria-label="'+title+' 기간">'+[7,30,90,365].map(n=>
+        '<option value="'+n+'" '+(days===n?'selected':'')+'>'+(n===365?'1년':n+'일')+'</option>').join('')+'</select>' :
+        '<span>매일 21:30 기록</span>')+'</div>';
+    if (!points.length) box.insertAdjacentHTML('beforeend','<span>해당 기간에 기록된 자산이 없습니다.</span>');
+    if (points.length===1) {
+      box.insertAdjacentHTML('beforeend','<span>'+stamp(points[0].recorded_at)+' · '+money(points[0].v)+' · 기록 1건</span>');
+    }
+    if (points.length>1) {
+      const {coords,svg} = plot(points,76);
+      box.insertAdjacentHTML('beforeend','<div class="trend-line" aria-live="polite"><span></span><b></b></div>'+
+        '<div class="trend-plot">'+svg+'<i></i><input type="range" aria-label="'+title+' 날짜 선택" min="0" max="'+(points.length-1)+'"></div>'+
+        '<div class="trend-line"><span>'+date(points[0].day)+'</span><span>'+date(points.at(-1).day)+'</span></div>');
+      const input = box.querySelector('input');
+      function select(i) {
+        const p = points[i], diff = p.v-points[0].v;
+        const label = stamp(p.recorded_at)+' · '+money(p.v);
+        input.value = i;
+        input.setAttribute('aria-valuetext',label);
+        box.querySelector('[aria-live] span').textContent = label;
+        box.querySelector('b').textContent = '시작 대비 '+(diff>0?'+':'')+money(diff);
+        box.querySelector('i').style.left = coords[i].x/3+'%';
+      }
+      input.oninput = () => select(+input.value);
+      select(points.length-1);
+    }
+    if (options) box.querySelector('select').onchange = e=>{
+      periods[key] = Number(e.target.value);
+      paint(id,key);
+      box.querySelector('select').focus({preventScroll:true});
+    };
+  }
+
+  function bar(p,max) {
+    if (!Number.isFinite(p.returnRate)) return '';
+    const r=p.returnRate, width=50*Math.abs(r)/max;
+    const id=String(p.pick_id ?? p.id ?? ''), code=String(p.stock_code || '');
+    const attrs=/^[a-f0-9-]+$/i.test(id) && /^[a-z0-9]+$/i.test(code) ? ' data-lot="'+id+'" data-symbol="'+code+'"' : '';
+    return '<span class="return-track" aria-hidden="true"><i style="left:'+(r<0?50-width:50)+'%;width:'+width+'%;background:'+
+      (r<0?'#2862cf':'#dc394b')+'"></i></span><span class="return-spark"'+attrs+'></span>';
+  }
+
+  function sparks() {
+    if (!records) return;
+    const history=recent(30);
+    document.querySelectorAll('.return-spark[data-lot]').forEach(el=>{
+      const points=[];
+      for (const d of history) {
+        const p=d.positions?.[el.dataset.lot];
+        if (p?.code===el.dataset.symbol && Number.isFinite(p.r)) points.push({day:d.day,v:p.r});
+        else points.length=0;
+      }
+      if (points.length<2) return;
+      const label='최근 30일 수익률 추이 '+date(points[0].day)+' '+points[0].v.toFixed(2)+'% → '+date(points.at(-1).day)+' '+points.at(-1).v.toFixed(2)+'%';
+      el.title=label;
+      el.setAttribute('role','img');
+      el.setAttribute('aria-label',label);
+      el.innerHTML=plot(points,22).svg;
+    });
+  }
+
+  function render() {
+    paint('myTrend','mine');
+    paint('fundTrend','fund');
+    sparks();
+  }
+  async function refresh() {
+    if (busy) return;
+    if (records) return render();
+    busy=true;
+    try {
+      const {data,error}=await sb.rpc('sss_daily_assets');
+      if (error || !Array.isArray(data)) throw Error();
+      records=data;
+      failed=false;
+    } catch { failed=true; }
+    finally { busy=false; }
+    render();
+  }
+  globalThis.SssHistory={refresh,bar,sparks};
+})();

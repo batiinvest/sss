@@ -6,6 +6,7 @@
   <title>SSS · 홈</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261213.12">
+<link rel="stylesheet" href="asset-history.css?v=20261213.13">
   <script>
     (function () {
       if (window === window.parent) {
@@ -371,12 +372,17 @@ body #myStocks .own-name small span{display:inline-block;white-space:nowrap}
     <div class="fund-total" aria-live="polite">총 평가자산<strong id="totalAsset">—</strong><span id="totalProfit">계산 중...</span></div>
     <div id="portfolioDonut" role="img" aria-label="주식과 현금 비중"></div>
     </div>
+    <div id="fundTrend" class="asset-trend"></div>
     <div class="fund-data">
       <div id="portfolioLegend"><div>주식 평가액<b>—</b></div><div>현금<b>—</b></div></div>
       <div>매수 원금<b id="totalInvested">—</b>보유 종목 기준</div>
       <div>평가손익<b><span id="unrealizedPnl">—</span></b><span id="unrealizedRate"></span></div>
     </div>
-    <div class="fund-row"><h3>보유 종목</h3><span class="portfolio-status-chip" id="portfolioHoldingCount">확인 중</span></div>
+    <div class="fund-row"><h3>보유 종목</h3><span class="portfolio-status-chip" id="portfolioHoldingCount">확인 중</span>
+      <select id="holdingSort" aria-label="보유 종목 정렬" onchange="renderPortfolioOverview()">
+        <option value="value">평가금액순</option><option value="desc">수익률 높은순</option><option value="asc">수익률 낮은순</option>
+      </select>
+    </div>
       <div class="table-wrap portfolio-table-wrap">
         <table class="portfolio-holdings-table">
           <caption class="sr-only">현재 보유 중인 종목별 수량, 평가금액, 총자산 대비 비중과 수익률</caption>
@@ -461,6 +467,7 @@ body #myStocks .own-name small span{display:inline-block;white-space:nowrap}
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
+<script src="asset-history.js?v=20261213.13"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
 <script src="js/db.js?v=20261127.1"></script>
 <script src="js/schedule-shared.js?v=20261127.1"></script>
@@ -847,7 +854,7 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
     '<div class="own-total">'+(priced?won(account.totalAsset):'평가 대기')+'</div><div class="own-result'+tone+'">'+result+'</div>'+
     '<dl class="asset-facts"><div><dt>원금</dt><dd>'+won(account.initialAmount)+'</dd></div>' +
     '<div><dt>장부 현금</dt><dd>'+(owner.base_amount==null?'—':won(account.cash))+'</dd></div>' +
-    '<div><dt>매수 원금</dt><dd>'+won(account.totalCost)+'</dd></div></dl></header>' +
+    '<div><dt>매수 원금</dt><dd>'+won(account.totalCost)+'</dd></div></dl><div id="myTrend" class="asset-trend"></div></header>' +
     '<div class="own-list"><div class="own-title"><span>내 보유 종목 '+positions.length+'</span><small>'+(positions.length?escapeHtml(portfolioPriceAsOf(positions,globalPriceMap||{})):'')+'</small></div></div>';
   const ownList=box.querySelector('.own-list');
   box.querySelector('button').onclick=()=>navigateToAppRoute('members?member='+encodeURIComponent(me.id));
@@ -873,8 +880,8 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
   }
   if(!positions.length)ownList.insertAdjacentHTML('beforeend','<p>현재 보유 중인 종목이 없습니다.</p>');
   box.hidden=false;
+  globalThis.SssHistory?.refresh();
 }
-
 function nextHomeEvent(rows, today) {
   const key = s => s.event_date + 'T' + (s.event_time || '99:99');
   return rows.filter(s => s.event_date >= today).sort((a,b) => key(a).localeCompare(key(b)))[0];
@@ -1060,6 +1067,7 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
   const donut = document.getElementById('portfolioDonut');
   const tbody = document.getElementById('portfolioHoldingsTbody');
   if (!donut || !tbody) return null;
+  globalThis.SssHistory?.refresh();
 
   const snapshot = buildPortfolioSnapshot(
     context?.members || [],
@@ -1114,7 +1122,10 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
     return snapshot;
   }
 
-  tbody.innerHTML = snapshot.positions.map(position => {
+  const order = document.getElementById('holdingSort')?.value;
+  const rows = order ? sortPortfolioHoldings(snapshot.positions, order === 'value' ? 'currentValue' : 'returnRate', order) : snapshot.positions;
+  const maxReturn = Math.max(1, ...rows.map(p => Math.abs(p.returnRate || 0)));
+  tbody.innerHTML = rows.map(position => {
     const memberName = position.member_name || memberNames.get(String(position.member_id)) || '담당자 미정';
     const stockName = position.stock_name || '종목명 미정';
     const stockCode = position.stock_code || '종목코드 없음';
@@ -1144,10 +1155,12 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
       <td class="portfolio-numeric portfolio-weight">${snapshot.totalAsset > 0 && position.hasLivePrice ? (position.currentValue / snapshot.totalAsset * 100).toFixed(1) + '%' : '—'}</td>
       <td class="portfolio-numeric">
         <div class="portfolio-return ${rCls(position.returnRate)}">${returnText}</div>
+        ${globalThis.SssHistory?.bar(position, maxReturn) || ""}
         <div class="portfolio-cell-meta ${rCls(position.pnl)}">${pnlText}</div>
       </td>
     </tr>`;
   }).join('');
+  globalThis.SssHistory?.sparks();
   return snapshot;
 }
 

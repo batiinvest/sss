@@ -1,0 +1,29 @@
+.asset-trend {
+  grid-column:1/-1;
+  font-size:12px;
+  line-height:1.6;
+  font-variant-numeric:tabular-nums;
+  color:#52647c;
+  --plot:#225fb4;
+}
+.asset-trend:not(:empty){border-top:1px solid #dce4ef;margin-top:14px;padding-top:10px}
+#myStocks #myTrend{color:#cedbf0;--plot:#ffda81;border-color:#ffffff30}
+.trend-line{display:flex;align-items:center;justify-content:space-between;gap:3px 8px;flex-wrap:wrap}
+.asset-trend .trend-line strong{font-size:14px;color:#152b4c}
+#myStocks #myTrend strong,#myStocks #myTrend b{color:white}
+#portfolioOverview #holdingSort,.asset-trend select {
+  width:auto;max-width:100%;margin:0;padding:5px 9px;border:1px solid #c5d1e3;
+  border-radius:10px;background:white;font:inherit;font-size:13px;color:#22385b;min-height:36px;cursor:pointer;
+}
+#portfolioOverview #holdingSort{margin-left:auto;min-height:40px}
+#myStocks #myTrend select{color:white;background:#1a365d;border-color:#ffffff50}
+.trend-plot{position:relative;color:var(--plot);margin:9px 0 3px;background:linear-gradient(transparent 49%,#8394ad38 50%,transparent 51%)}
+.trend-plot svg{display:block;width:100%;height:76px}
+.trend-plot i{position:absolute;inset:0 auto 0 0;border-left:1px dashed currentColor;opacity:.65}
+.asset-trend .trend-plot input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.trend-plot:focus-within{outline:2px solid currentColor;outline-offset:2px}
+.return-track,.return-spark:not(:empty){display:block;margin:4px 0 4px auto;width:min(100%,88px)}
+.return-track{position:relative;background:#e7edf6;height:5px;border-radius:5px}
+.return-track:after{content:"";position:absolute;left:50%;top:-2px;height:9px;border-left:1px solid #8795aa}
+.return-track i{position:absolute;top:0;height:100%;border-radius:4px}
+.return-spark svg{display:block;width:100%;height:22px;color:#526d95}

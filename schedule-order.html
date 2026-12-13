@@ -8,11 +8,20 @@
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <!-- 스타일: css/style.css 참조 -->
   <style>
-    #roundReadiness { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:12px; margin-top:16px; }
-    #roundReadiness > section { border:1px solid var(--border); border-radius:var(--r-md); padding:16px; margin:0; overflow-wrap:anywhere; }
-    #roundReadiness h3 { margin:0 0 8px; font-size:15px; }
-    #roundReadiness p { line-height:1.6; }
-    #roundReadiness .btn { min-height:44px; }
+    #roundReadiness {margin-top:12px;overflow-wrap:anywhere}
+    #roundReadiness h3,#roundReadiness summary {font-size:15px;margin:6px 0;font-weight:650}
+    #roundReadiness details {border-top:1px solid var(--border);margin-top:10px;padding:7px 0}
+    #roundReadiness summary {cursor:pointer;line-height:2}
+    #roundReadiness p {font-size:13px;line-height:1.6;margin:6px 0}
+    #roundReadiness .person {padding:9px 12px;background:var(--surface);border-radius:10px;border-left:3px solid var(--border)}
+    #roundReadiness .ready {border-color:var(--accent)}
+    #roundReadiness .btn,#editOrder {min-height:44px}
+    #memberPresPanel:not(.editing) .order-btns,#memberPresPanel:not(.editing) .presentation-date-field,#editOrder[hidden]{display:none!important}
+    #memberPresPanel .my-turn {box-shadow:inset 3px 0 var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent);padding-left:10px}
+    .my-presentation-card p {line-height:1.7;margin:3px 0;overflow-wrap:anywhere}
+    .my-presentation-card b {color:var(--accent)}
+    .presentation-turn-copy {min-width:0;flex:1}
+    .presentation-members-head {flex-wrap:wrap}
   </style>
 <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 
@@ -27,24 +36,20 @@
       <div class="updated">다가오는 발표를 준비하고 지난 발표 성과를 확인합니다.</div>
     </div>
     <nav class="schedule-view-tabs" aria-label="발표 관리 화면 전환">
-      <button type="button" class="active" aria-current="page">준비 중</button>
+      <button type="button" class="active" aria-current="page">발표 준비</button>
       <button type="button" onclick="goToSchedulePage('presentations?view=history')">발표 기록</button>
     </nav>
   </div>
 
   <div id="tabPresOrderContent" class="presentation-setup-shell">
     <section id="myPresentationCard" class="my-presentation-card" aria-label="내 발표 준비" hidden></section>
-    <section class="card mb-card" aria-labelledby="roundReadinessTitle">
-      <h2 id="roundReadinessTitle">회차별 준비 현황</h2>
-      <p class="muted">종목·기타 발표의 준비 현황입니다. 기타 발표는 핵심 내용까지 입력하면 준비 완료로 표시됩니다.</p>
-      <div id="roundReadiness" aria-live="polite">준비 현황을 불러오는 중...</div>
-    </section>
     <section class="card presentation-setup-card">
       <div class="presentation-turn-panel">
         <div class="presentation-turn-copy">
           <div class="presentation-order-eyebrow">자동 편성</div>
           <h2 id="turnTitle">다음 발표자</h2>
           <div id="turnGuide" class="presentation-turn-guide" aria-live="polite"></div>
+      <div id="roundReadiness" aria-live="polite">준비 현황을 불러오는 중...</div>
         </div>
         <div class="presentation-category-control">
           <label for="thisTurnCategory">발표 종류</label>
@@ -72,9 +77,10 @@
 
       <div class="presentation-members-head">
         <div>
-          <h2>발표 순서와 주제</h2>
-          <div id="panelGuide">위아래 버튼으로 순서를 조정하고 발표종목을 입력하세요.</div>
+          <h2>전체 발표 순서</h2>
+          <div id="panelGuide">내 순서와 주제를 확인하세요.</div>
         </div>
+        <button class="btn" type="button" id="editOrder" aria-pressed="false" hidden onclick="toggleOrderEdit()">순서 편집</button>
       </div>
       <div id="memberPresPanel" class="presentation-member-list"></div>
     </section>
@@ -149,6 +155,7 @@
 let presOrder   = [];   // 발표자 순서 (DB app_config 'pres_order'에 저장)
 let presentationCurrentMember = null;
 let adminUser   = false; // 관리자 여부
+let orderEditing = false;
 const requestedScheduleId = new URLSearchParams(location.search).get('schedule');
 let currentIndustryConfigKey = null;
 let currentIndustryName = '';
@@ -555,6 +562,7 @@ async function loadIndustryNameForContext(plan, category) {
   const wasDirty = input.dataset.dirty === 'true';
   currentIndustryConfigKey = key;
   currentIndustryName = savedName || inferredName;
+  globalThis.updateMyCommonTopic?.(key, name);
   if (!wasDirty) input.value = name;
   input.dataset.savedValue = savedName;
   input.dataset.persisted = String(Boolean(savedName));
@@ -677,6 +685,7 @@ async function persistTurnIndustryName(request) {
       input?.dataset.contextKey === key &&
       input.value.trim() === name
     ) {
+      globalThis.updateMyCommonTopic?.(key, name);
       input.dataset.savedValue = name;
       input.dataset.persisted = 'true';
       input.dataset.dirty = String(failedCount > 0);
@@ -746,6 +755,7 @@ function renderLegacyDraftNotice() {
 // 멤버 패널
 // ════════════════════════════════════════
 async function movePresentationOrder(memberId, offset) {
+  if (!adminUser || !orderEditing) return;
   if (presentationOrderSaving || !presentationSetupReady) return;
   const currentIndex = presOrder.findIndex(id => String(id) === String(memberId));
   const targetIndex = currentIndex + Number(offset || 0);
@@ -800,6 +810,7 @@ async function movePresentationOrder(memberId, offset) {
 }
 
 async function changeMemberPresentationSchedule(memberId, sourceId, targetId) {
+  if (!adminUser || !orderEditing) return;
   if (presentationOrderSaving || !presentationSetupReady || sourceId === targetId) return;
   presentationOrderSaving = true;
   try {
@@ -871,6 +882,8 @@ function renderMemberPresPanel() {
     const row  = document.createElement('div');
     row.className = 'pres-member-row';
     row.dataset.memberId = m.id;
+    const mine = typeof presentationCurrentMember !== 'undefined' && String(presentationCurrentMember?.id) === String(m.id);
+    if (mine) row.className += ' my-turn';
 
     // ── 순서 변경 버튼 (↑↓)
     const orderBtns = document.createElement('div');
@@ -894,12 +907,13 @@ function renderMemberPresPanel() {
     const av = document.createElement('div');
     av.className = 'avatar ' + avColors[mi % 6];
     av.style.cssText = 'width:28px;height:28px;font-size:11px;flex-shrink:0;';
-    av.textContent = m.name.slice(0, 2);
+    av.textContent = String(idx + 1);
 
     // ── 이름
     const nameDiv = document.createElement('div');
     nameDiv.style.cssText = 'font-size:13px;font-weight:500;width:48px;flex-shrink:0;';
     nameDiv.textContent = m.name;
+    if (mine) { nameDiv.textContent += ' · 나'; nameDiv.style.width = '68px'; }
 
     // ── 현재 자동 회차와 정확히 일치하는 draft만 편집한다.
     const autoItem = getMemberPresentationPlanItem(
@@ -964,7 +978,7 @@ function renderMemberPresPanel() {
           )
         : () => openPresEditModal(m, draft);
       chip.innerHTML =
-        '<span class="chip-name">' + (isCompleted ? '✓ ' : (isAssigned ? '📅 ' : '✅ ')) + escapeHtml(topicName) + '</span>' +
+        '<span class="chip-name">' + (isCompleted ? '완료 · ' : (isAssigned ? '📅 ' : '✅ ')) + escapeHtml(topicName) + '</span>' +
         (displayDate ? '<span class="chip-date">' + escapeHtml(displayDate) + '</span>' : '') +
         (upside && !isAssigned && !isCompleted ? '<span class="chip-cap">+' + upside + '%</span>' : '') +
         (displayRow.reason ? '<span class="chip-cap" title="' + escapeHtml(displayRow.reason) + '">📝</span>' : '');
@@ -1167,6 +1181,7 @@ function getPresentationReadiness(draft) {
 }
 
 function renderRoundReadiness(plan) {
+  const focused = globalThis.getFocusedPresentationPlanItem?.(plan);
   const container = document.getElementById('roundReadiness');
   if (!container) return;
   container.innerHTML = '';
@@ -1174,9 +1189,10 @@ function renderRoundReadiness(plan) {
     container.textContent = '예정된 발표 일정이 없습니다. 스터디 일정에서 날짜를 등록해 주세요.';
     return;
   }
-  for (const item of plan.items) {
-    const section = document.createElement('section');
-    section.className = 'mb-card';
+  const selected = focused || plan.items[0];
+  for (const item of [selected, ...plan.items.filter(i => i.schedule.id !== selected.schedule.id)]) {
+    const current = item === selected;
+    const section = document.createElement(current ? 'section' : 'details');
     const entries = (item.memberIds || []).map(id => {
       const member = members.find(m => String(m.id) === String(id));
       let draft = findCurrentPresentationDraft(presentations, id, {
@@ -1188,22 +1204,25 @@ function renderRoundReadiness(plan) {
       }
       return { member, draft, state: getPresentationReadiness(draft) };
     });
-    const missing = entries.filter(entry => entry.state === '주제 미입력').length;
     const complete = entries.filter(entry => entry.state === '내용 입력 완료').length;
-    section.innerHTML = '<h3>' + escapeHtml(item.schedule.event_date + ' · ' + (CAT_LABEL[item.schedule.category] || '발표')) + '</h3>' +
+    const tag = current ? 'h3' : 'summary';
+    section.innerHTML = '<' + tag + '>' + escapeHtml(item.schedule.event_date + ' · ' + (CAT_LABEL[item.schedule.category] || '발표')) + '</' + tag + '>' +
       '<p class="muted">' + escapeHtml([item.schedule.event_time?.slice(0, 5), item.schedule.location].filter(Boolean).join(' · ') || '시간·장소 미정') +
-      ' · 총 ' + entries.length + '명 · 내용 입력 완료 ' + complete + '명 · 작성 중 ' + (entries.length - complete - missing) + '명 · 주제 미입력 ' + missing + '명</p>';
+      ' · 준비 완료 ' + complete + '/' + entries.length + '명</p>';
     for (const entry of entries) {
       const row = document.createElement('p');
       row.textContent = (entry.member?.name || '발표자') + ' · ' + (entry.draft?.topic || '주제 미정').replace('[자유 주제]', '[기타]') + ' · ' + entry.state;
+      row.className = entry.state === '내용 입력 완료' ? 'person ready' : 'person';
       section.appendChild(row);
     }
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn';
-    button.textContent = '이 회차 발표 준비';
-    button.onclick = () => goToSchedulePage('presentations?view=prepare&schedule=' + encodeURIComponent(item.schedule.id));
-    section.appendChild(button);
+    if (!current) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn';
+      button.textContent = '이 회차 선택';
+      button.onclick = () => goToSchedulePage('presentations?view=prepare&schedule=' + encodeURIComponent(item.schedule.id));
+      section.appendChild(button);
+    }
     container.appendChild(section);
   }
 }
@@ -1217,14 +1236,23 @@ function renderMyPresentationCard(plan) {
     scheduleId: item.schedule.id, draftEpoch: presentationDraftEpoch,
   }) : null;
   card.hidden = false;
-  card.innerHTML = '<div><span class="presentation-order-eyebrow">내 발표 준비</span>' +
-    '<h2>' + escapeHtml(getPresentationDisplayInfo(draft, schedules).topic || '발표할 종목이나 주제를 입력해 주세요') + '</h2>' +
-    '<p>' + escapeHtml(item ? item.schedule.event_date + ' · ' + CAT_LABEL[item.schedule.category] : '등록된 발표 일정이 없습니다.') + '</p></div>';
-  if (!item) return;
+  if (!item) {
+    card.innerHTML = '<div><span class="presentation-order-eyebrow">내 다음 발표</span><h2>다음 발표 일정 미정</h2><p>발표일이 배정되면 여기에서 주제를 등록할 수 있어요.</p></div>';
+    return;
+  }
+  const date = item.schedule.event_date;
+  const days = Math.round((Date.parse(date) - Date.parse(toDateStr(new Date()))) / 86400000);
+  const countdown = days === 0 ? 'D-Day' : days > 0 ? 'D-' + days : '';
+  const title = getFocusedPresentationPlanItem(plan) === item ? '선택한 회차의 내 발표' : '내 다음 발표';
+  card.innerHTML = '<div><span class="presentation-order-eyebrow">' + title + '　' + countdown + '</span>' +
+    '<h2>' + escapeHtml(date + ' · ' + (CAT_LABEL[item.schedule.category] || '발표')) + '</h2>' +
+    '<p id="myCommonTopic" hidden></p><p>내 주제　' + escapeHtml(getPresentationDisplayInfo(draft, schedules).topic || '미등록') +
+    '</p><p><b>' + escapeHtml(getPresentationReadiness(draft)) + '</b></p></div>';
+  if (item.schedule.category === 'industry') showMyCommonTopic(item.schedule);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn btn-primary';
-  button.textContent = draft?.topic ? '내 발표 수정' : '내 발표 입력';
+  button.textContent = draft?.topic ? '내 발표 수정' : '발표 등록';
   button.onclick = () => {
     if (draft?.topic) { openPresEditModal(member, draft); return; }
     const row = [...document.querySelectorAll('.pres-member-row')].find(el => String(el.dataset.memberId) === String(member.id));
@@ -1232,6 +1260,40 @@ function renderMyPresentationCard(plan) {
     row?.querySelector('input')?.focus({ preventScroll: true });
   };
   card.appendChild(button);
+}
+
+function updateMyCommonTopic(key, name) {
+  const el = document.getElementById('myCommonTopic');
+  if (el?.dataset?.key === key) el.textContent = '공통 주제　' + (name || '미정');
+}
+
+async function showMyCommonTopic(schedule) {
+  const el = document.getElementById('myCommonTopic');
+  const ordered = getOrderedCycleMembers();
+  const cycle = getPresentationIndustryCycle(schedule.id, schedules, ordered);
+  if (!cycle?.key) return;
+  el.hidden = false;
+  el.dataset.key = cycle.key;
+  if (currentIndustryConfigKey === cycle.key) return updateMyCommonTopic(cycle.key, currentIndustryName);
+  el.textContent = '공통 주제 확인 중…';
+  try {
+    const keys = [cycle.key, ...(cycle.topicScheduleIds || cycle.scheduleIds).map(id => getPresentationIndustryConfigKey(id))];
+    const values = await Promise.all(keys.map(async key => [key, await getConfigStrict(key)]));
+    if (el.isConnected && currentIndustryConfigKey !== cycle.key)
+      updateMyCommonTopic(cycle.key, resolvePresentationIndustryTitle(schedule, schedules, presentations, ordered, new Map(values)));
+  } catch {
+    if (el.isConnected && currentIndustryConfigKey !== cycle.key) el.textContent = '공통 주제 조회 실패';
+  }
+}
+
+function toggleOrderEdit() {
+  if (!adminUser || !presentationSetupReady || presentationOrderSaving) return;
+  orderEditing = !orderEditing;
+  document.getElementById('memberPresPanel').classList.toggle('editing', orderEditing);
+  const button = document.getElementById('editOrder');
+  button.textContent = orderEditing ? '편집 종료' : '순서 편집';
+  button.setAttribute('aria-pressed', String(orderEditing));
+  updatePanelGuide();
 }
 
 // 외부 클릭 시 드롭다운 닫기
@@ -1246,7 +1308,7 @@ document.addEventListener('click', e => {
 // 발표 일정은 순서와 등록된 스터디 날짜를 기준으로 자동 연결된다.
 function updatePanelGuide() {
   const guide = document.getElementById('panelGuide');
-  if (guide) guide.textContent = '개별 일정 변경은 멤버 옆 날짜를 선택하세요. 다른 멤버의 날짜와 빈자리는 유지됩니다. 위아래 버튼은 기본 발표 순서를 조정합니다.';
+  if (guide) guide.textContent = orderEditing ? '화살표로 순서를, 날짜 선택으로 개인 일정을 변경합니다. 변경 즉시 저장됩니다.' : '번호는 기본 발표 순서입니다. 내 이름 옆에서 주제를 확인하세요.';
 }
 window.addEventListener('resize', updatePanelGuide);
 document.addEventListener('DOMContentLoaded', updatePanelGuide);
@@ -1388,7 +1450,7 @@ function guessNextTurn() {
       '<span>발표자 <strong>' + nextNames.map(escapeHtml).join(' → ') + '</strong></span>' +
       (nextNames.length < PRESENTATION_GROUP_SIZE ? ' · 이번 사이클 마지막' : '')
     : '활성 발표자가 없습니다.';
-  guide.innerHTML = guideHtml;
+  guide.innerHTML = visibleSchedule ? (nextNames.length && nextNames.length < PRESENTATION_GROUP_SIZE ? '이번 사이클 마지막' : '') : guideHtml;
   loadIndustryNameForContext(plan, category);
 }
 
@@ -1434,6 +1496,7 @@ async function init() {
 
   guessNextTurn();
   renderMemberPresPanel();
+  document.getElementById('editOrder').hidden = !adminUser;
   updatePanelGuide();
 }
 

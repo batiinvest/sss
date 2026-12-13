@@ -6,10 +6,10 @@ function ideaRate(value,base){
   return '<b class="'+(n>0?'iv-up':n<0?'iv-down':'')+'">'+(n>0?'+':'')+n.toFixed(1)+'%</b>';
 }
 document.getElementById('ideaMode').onclick=e=>{
-  const mode=e.target.dataset.mode;
+  const mode=e.target.dataset.ideaMode;
   if(!mode)return;
   ideaMode=mode;
-  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+  document.querySelectorAll('[data-idea-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ideaMode===mode)));
   document.getElementById('ideaMember').value='';
   document.getElementById('ideaSearch').value='';
   renderIdeas();

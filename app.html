@@ -156,11 +156,30 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
     #noticePanel p,#noticePanel small{color:var(--muted)}
     #noticePanel footer{flex-wrap:wrap}
     #noticePanel footer button{font-size:13px;padding:8px;flex:auto}
+    body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-width:21px;line-height:17px;font-weight:750}
+    #noticePanel::backdrop{background:rgba(1,8,23,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+    body #noticePanel{padding:0 16px 16px;background:#fff;border:1px solid #d2dfef;box-shadow:0 24px 70px #0009;color:#0e2346}
+    #noticePanel header{margin:0 -16px 14px;padding:15px 18px;background:#10294f;color:white;border-bottom:3px solid #edbf56}
+    #noticePanel header button{background:#ffffff1a;color:white;border:1px solid #ffffff40;min-height:40px}
+    #noticePanel header span{margin-left:8px;color:#ffda81;font-size:13px;white-space:nowrap}
+    #noticePanel #noticeItems button:not(.read){background:#eaf2ff;border-left:4px solid #2160b5;color:#122c54;padding:14px 12px}
+    #noticePanel #noticeItems small{font-weight:450;margin:6px 0 0}
+    #noticePanel #noticeItems .read{font-weight:500}
+    #noticePanel #noticeStatus:empty{display:none}
+    #noticePanel footer button{min-height:44px}
+    .sss-dark body #noticePanel{background:#1c304c;border:1px solid #6482ac;color:#f2f7ff}
+    .sss-dark #noticePanel header{background:#10233e}
+    .sss-dark #noticePanel #noticeItems button:not(.read){background:#28486f;color:white;border-left-color:#ffda81}
+    .sss-dark #noticePanel #noticeItems small{color:#d2e2f7}
+    .sss-dark #noticePanel #noticeItems button.read{background:#13243b;border-color:#425e82}
+    .sss-dark #noticePanel footer button:not(#noticeToggle){background:#304666;color:white}
+    .sss-dark #noticePanel #noticeToggle{background:#ffda81;color:#13233b}
+    #noticePanel #noticeHelp{font-size:13px;line-height:1.55}
 @media(max-width:415px){.mobile-appbar .mobile-appbar-actions{gap:2px}.mobile-appbar .mobile-icon-btn,.mobile-appbar .noticeBell{min-width:36px;width:36px;padding:0}.mobile-appbar .mobile-add-btn{padding:0 7px}}
 @media(max-width:359px){.mobile-appbar .mobile-brand-home{width:32px}.mobile-appbar .mobile-appbar-actions{gap:0}.mobile-appbar .mobile-page-title{font-size:12px}}
 </style>
 <dialog id="noticePanel" aria-labelledby="noticeHeading">
-<header><h2 id="noticeHeading">일정·매매 알림</h2><button type="button" onclick="noticePanel.close()" aria-label="알림 닫기">닫기</button></header>
+<header><h2 id="noticeHeading">일정·매매 알림<span id="noticeCount"></span></h2><button type="button" onclick="noticePanel.close()" aria-label="알림 닫기">닫기</button></header>
 <p id="noticeHelp"></p>
 <footer><button type="button" id="noticeToggle" disabled>이 기기 알림 켜기</button><button type="button" id="noticeTest">내게 테스트</button><button type="button" id="noticeRead">모두 읽음</button></footer>
 <p role="status" id="noticeStatus"></p><div id="noticeItems"></div>
@@ -250,7 +269,7 @@ window.addEventListener('appinstalled',()=>{
       SSS
     </a>
 
-    <button type="button" class="noticeBell" id="deskBell" aria-label="일정·매매 알림" onclick="openNotices()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a3 3 0 0 0 4 0"/></svg>매매 알림<b hidden></b></button>
+    <button type="button" class="noticeBell" id="deskBell" aria-label="일정·매매 알림" onclick="openNotices()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a3 3 0 0 0 4 0"/></svg>일정·매매 알림<b hidden></b></button>
     <!-- 미니 프로필 카드 -->
     <div id="sideProfile" style="display:none;margin:8px 10px 4px;padding:10px 12px;background:var(--bg);border-radius:var(--r-md);border:0.5px solid var(--border);">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
@@ -591,6 +610,7 @@ window.addEventListener('popstate', event => {
 async function doLogout() {
   noticeReady=false;
   try{await removeNoticeDevice()}catch{}
+  syncNoticeBadge(0);
   sessionStorage.removeItem('sideProfileData');
   sessionStorage.removeItem('app_authenticated');
   await sb.auth.signOut();
@@ -802,7 +822,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.13.16';
+const screenBuild='2026.12.13.17';
 const refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 const refreshButton=document.getElementById('refreshScreen');
@@ -889,6 +909,18 @@ if(refreshPending){
 const noticePanel=document.getElementById('noticePanel');
 const noticeEl=id=>document.getElementById('notice'+id);
 let noticeKey='',noticeReg,noticeSub,noticeUid,noticeSeq=0,noticeReady=false;
+function syncNoticeBadge(count){
+  noticeEl('Count').textContent=count?'안 읽음 '+count:'';
+  try{
+    const worker=navigator.serviceWorker?.controller;
+    if(worker) worker.postMessage({type:'sss-unread',count});
+    if(!worker || count===0){
+      const task=count?navigator.setAppBadge?.(count):navigator.clearAppBadge?.();
+      task?.catch(()=>{});
+    }
+  }catch{}
+}
+let openedNotice=new URL(location.href).searchParams.get('openedNotice');
 const noticeKinds={pending:'승인 요청',approved:'승인 · 체결 확인 전',rejected:'반려',filled:'체결 확인',closed:'신청 종료'};
 async function noticeFetch(p={}){
  const seq=++noticeSeq;
@@ -897,6 +929,14 @@ async function noticeFetch(p={}){
  if(error||!data)throw Error('알림 조회 실패');
  if(seq!==noticeSeq)return;
  noticeKey=data.key;
+ if(openedNotice && noticeReady){
+   const match=data.items.find(x=>x.kind+'.'+x.request_id===openedNotice&&!x.seen);
+   openedNotice=null;
+   const clean=new URL(location.href);clean.searchParams.delete('openedNotice');
+   history.replaceState(history.state,'',clean);
+   if(match)return noticeFetch({action:'read',id:match.id});
+ }
+ if(noticeReady)syncNoticeBadge(Number(data.unread)||0);
  document.querySelectorAll('.noticeBell').forEach(b=>{
    b.setAttribute('aria-label','일정·매매 알림'+(data.unread?' · 읽지 않은 알림 '+data.unread+'건':''));
    const badge=b.querySelector('b');badge.hidden=!data.unread;badge.textContent=data.unread>99?'99+':data.unread;
@@ -983,6 +1023,8 @@ function startNotices(uid){
  noticeUid=uid;noticeReady=true;
  if(localStorage.getItem('sss-notice-owner')&&localStorage.getItem('sss-notice-owner')!==uid)removeNoticeDevice().catch(()=>{});
  noticePoll();setInterval(noticePoll,60000);
+ window.addEventListener('pageshow',noticePoll);
+ navigator.serviceWorker?.addEventListener('controllerchange',noticePoll);
  document.addEventListener('visibilitychange',noticePoll);
  navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='sss-notices')noticePoll()});
  window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===refreshFrame.contentWindow&&e.data==='sss-notices')noticePoll()});

@@ -1,5 +1,5 @@
 const APP_VERSION = '20261127.1';
-const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice2-ui16";
+const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice3-ui17";
 const STYLE_URL = `./css/style.css?v=${APP_VERSION}`;
 
 const APP_SHELL = [
@@ -99,6 +99,34 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+// Store only the count. A foreground refresh replaces the estimate with the server value.
+let badgeQueue=Promise.resolve();
+function syncBadge(value) {
+  const work=async()=>{
+    const nav=self.navigator;
+    if (!nav?.setAppBadge) return;
+    const key=new URL('unread-count',self.registration.scope).href;
+    let count=value, store;
+    try {
+      store=await caches.open('sss-notice-count');
+      if (count===undefined) {
+        const last=await store.match(key);
+        count=(last?Number(await last.text())||0:0)+1;
+      }
+      await store.put(key,new Response(String(count)));
+    } catch {}
+    if (count===0) await nav.clearAppBadge();
+    else await nav.setAppBadge(count||1);
+  };
+  badgeQueue=badgeQueue.then(work).catch(()=>{});
+  return badgeQueue;
+}
+self.addEventListener('message',event=>{
+  const msg=event.data;
+  if (msg?.type==='sss-unread' && Number.isSafeInteger(msg.count) && msg.count>=0)
+    event.waitUntil(syncBadge(msg.count));
+});
+
 // Only opaque identifiers and state are included in the encrypted push.
 self.addEventListener('push',event=>{
   let data={};
@@ -108,7 +136,8 @@ self.addEventListener('push',event=>{
   const body=study?messages[data.kind]:({pending:'새 매매 신청이 있습니다.',approved:'신청이 승인되었습니다. 체결 여부는 별도로 확인하세요.',rejected:'신청이 반려되었습니다.',filled:'체결 내역이 확인되었습니다.',closed:'신청이 종료되었습니다.'})[data.kind]||'매매 신청 내역을 확인하세요.';
   const id=/^[a-f0-9-]{36}$/.test(data.request)?data.request:'';
   event.waitUntil(Promise.all([
-    self.registration.showNotification(study?'SSS · 일정 알림':'SSS · 매매 알림',{body,icon:'./assets/sss-navy-180.png',tag:'sss-'+(study?data.kind+'-':'')+id,data:{id,study}}),
+    syncBadge(),
+    self.registration.showNotification(study?'SSS · 일정 알림':'SSS · 매매 알림',{body,icon:'./assets/sss-navy-180.png',tag:'sss-'+(study?data.kind+'-':'')+id,data:{id,study,kind:data.kind}}),
     self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>list.forEach(c=>c.postMessage('sss-notices')))
   ]));
 });
@@ -116,6 +145,8 @@ self.addEventListener('notificationclick',event=>{
   event.notification.close();
   const id=event.notification.data?.id;
   const url=new URL('app.html',self.registration.scope);
+  const kind=event.notification.data?.kind;
+  if (/^[a-f0-9-]{36}$/.test(id) && /^[a-z_]{1,24}$/.test(kind)) url.searchParams.set('openedNotice',kind+'.'+id);
   url.hash=event.notification.data?.study?'schedule-calendar'+(/^[a-f0-9-]{36}$/.test(id)?'?schedule='+id:''):'members?desk=1'+(/^[a-f0-9-]{36}$/.test(id)?'&notice='+id:'');
   event.waitUntil(self.clients.openWindow(url.href));
 });

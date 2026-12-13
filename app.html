@@ -13,6 +13,19 @@
   <link rel="apple-touch-icon" href="assets/sss-icon-180.png">
   <title>SSS · 스터디 펀드</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
+  <script>
+    // Older installations can keep the previous shared stylesheet in cache.
+    function ensureSSSTheme(doc) {
+      if (!doc?.head || doc.getElementById('sssThemeRefresh')) return;
+      if (doc.defaultView.getComputedStyle(doc.documentElement).getPropertyValue('--navy').trim()) return;
+      const sheet = doc.createElement('link');
+      sheet.id = 'sssThemeRefresh';
+      sheet.rel = 'stylesheet';
+      sheet.href = new URL('css/style.css?v=20261213.8', location.href).href;
+      doc.head.appendChild(sheet);
+    }
+    ensureSSSTheme(document);
+  </script>
   <style>
     html, body { height: 100%; margin: 0; }
     .layout { height: 100vh; height: 100dvh; display: flex; overflow: hidden; }
@@ -514,6 +527,7 @@ function syncRouteFromFrame() {
   frame.classList.remove('switching');
   document.querySelector('.sidebar')?.classList.remove('nav-open');
   try {
+    ensureSSSTheme(frame.contentDocument);
     const url = new URL(frame.contentWindow.location.href);
     const file = url.pathname.split('/').pop() || '';
     const page = file.replace(/\.html$/i, '');
@@ -756,7 +770,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.13.7';
+const screenBuild='2026.12.13.8';
 const refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 const refreshButton=document.getElementById('refreshScreen');

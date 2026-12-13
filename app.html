@@ -2,15 +2,15 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23185fa5'/><text y='75' font-size='70' font-family='sans-serif' font-weight='bold' fill='white' x='50' text-anchor='middle'>S</text></svg>">
+  <link rel="icon" type="image/png" href="assets/sss-icon-180.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#185fa5">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="SSS">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="manifest" href="manifest.webmanifest?v=20261212">
-  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest?v=20261213.6">
+  <link rel="apple-touch-icon" href="assets/sss-icon-180.png">
   <title>SSS · 스터디 펀드</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <style>
@@ -133,7 +133,7 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 <div id="refreshStatus" role="status" aria-live="polite" hidden></div>
 <dialog id="pwaGuide" aria-labelledby="pwaHeading">
 <section>
-<header><img width="49" height="49" src="assets/icon-180.png" alt="" style="border-radius:12px"><div><h2 id="pwaHeading">SSS 홈 화면에 추가</h2><p>스터디 펀드 · 멤버용 웹앱</p></div></header>
+<header><img width="49" height="49" src="assets/sss-icon-180.png" alt="" style="border-radius:12px"><div><h2 id="pwaHeading">SSS 홈 화면에 추가</h2><p>스터디 펀드 · 멤버용 웹앱</p></div></header>
 <div id="pwaSetup" style="margin-top:20px">
 <p id="pwaHint" hidden>카카오톡 등에서 열었다면 메뉴에서 외부 브라우저로 열기를 선택하세요. 아이폰은 Safari, 안드로이드는 Chrome을 이용하세요.</p>
 <div class="pwa-row"><button type="button" id="pwaIos">아이폰</button><button type="button" id="pwaAndroid">안드로이드</button></div>
@@ -194,7 +194,7 @@ window.addEventListener('appinstalled',()=>{
   <header class="mobile-appbar" aria-label="모바일 앱 헤더">
     <div class="mobile-brand-wrap">
       <button class="mobile-brand mobile-brand-home" type="button" onclick="loadPage('index')" aria-label="SSS 홈으로 이동">
-        <span class="mobile-brand-mark" aria-hidden="true">S</span>
+        <img class="mobile-brand-mark" src="assets/sss-icon-180.png" alt="" width="32" height="32" style="border-radius:8px;padding:0">
       </button>
       <span class="mobile-page-title" id="mobilePageTitle" aria-live="polite">홈</span>
     </div>
@@ -211,11 +211,7 @@ window.addEventListener('appinstalled',()=>{
   <!-- 사이드바: 한 번만 로드, 페이지 이동 시 유지 -->
   <nav class="sidebar">
     <a href="#" onclick="loadPage('index');return false;" class="logo" style="text-decoration:none;color:inherit;cursor:pointer;">
-      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-        <rect width="22" height="22" rx="6" fill="#185fa5"/>
-        <text x="11" y="15.5" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="12" font-weight="700" fill="white" text-anchor="middle">S</text>
-        <polyline points="3,16 7,11 11,13 17,7" stroke="white" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
-      </svg>
+      <img width="28" height="28" src="assets/sss-icon-180.png" alt="" style="border-radius:7px">
       SSS
     </a>
 
@@ -760,7 +756,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.13.5';
+const screenBuild='2026.12.13.6';
 const refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 const refreshButton=document.getElementById('refreshScreen');

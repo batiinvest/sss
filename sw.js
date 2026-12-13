@@ -1,5 +1,5 @@
 const APP_VERSION = '20261127.1';
-const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice1";
+const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice1-icons6";
 const STYLE_URL = `./css/style.css?v=${APP_VERSION}`;
 
 const APP_SHELL = [
@@ -21,9 +21,11 @@ const APP_SHELL = [
   './schedule-order.html',
   './offline.html',
   './manifest.webmanifest',
-  './assets/icon-180.png',
-  './assets/icon-512.png',
-  './assets/icon.svg',
+  './assets/sss-icon-180.png',
+  './assets/sss-icon-512.png',
+  './assets/sss-icon-192.png',
+  './assets/sss-icon-192-maskable.png',
+  './assets/sss-icon-512-maskable.png',
   STYLE_URL,
   './js/config.js',
   './js/db.js',
@@ -44,7 +46,7 @@ const APP_SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(["./offline.html","./assets/icon-180.png","./assets/icon-512.png"]))
+      .then((cache) => cache.addAll(["./offline.html","./assets/sss-icon-180.png","./assets/sss-icon-512.png"]))
       .then(() => self.skipWaiting())
   );
 });
@@ -106,7 +108,7 @@ self.addEventListener('push',event=>{
   const body=({pending:'새 매매 신청이 있습니다.',approved:'신청이 승인되었습니다. 체결 여부는 별도로 확인하세요.',rejected:'신청이 반려되었습니다.',filled:'체결 내역이 확인되었습니다.',closed:'신청이 종료되었습니다.'})[data.kind]||'매매 신청 내역을 확인하세요.';
   const id=/^[a-f0-9-]{36}$/.test(data.request)?data.request:'';
   event.waitUntil(Promise.all([
-    self.registration.showNotification('SSS · 매매 알림',{body,icon:'./assets/icon-180.png',tag:'sss-'+id,data:{id}}),
+    self.registration.showNotification('SSS · 매매 알림',{body,icon:'./assets/sss-icon-180.png',tag:'sss-'+id,data:{id}}),
     self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>list.forEach(c=>c.postMessage('sss-notices')))
   ]));
 });

@@ -1,0 +1,42 @@
+/* Shared visual rules for SSS and its embedded pages */
+@font-face{
+  font-family:"Pretendard Variable";
+  font-weight:100 900;
+  font-display:swap;
+  src:local("Pretendard Variable"),url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/woff2/PretendardVariable.woff2") format("woff2")
+}
+html:root{
+  --navy:#081a3d; --gold:#f5c451; --bg:#f4f6fa; --accent:#102852;
+  --text:#101e38; --muted:#586780; --border:#e1e6ef;
+  --r-lg:20px; --r-md:12px; --space:16px;
+  --panel-shadow:0 3px 12px rgba(8,26,61,.045);
+  --sss-font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+}
+html body,body :is(button,select,textarea,input){font-family:var(--sss-font);font-variant-numeric:tabular-nums}
+body :is(.card,.mobile-stock-card,.my-presentation-card,.home-block,.presentation-setup-card){
+  border-radius:var(--r-lg);border-color:var(--border);box-shadow:var(--panel-shadow)
+}
+body :is(.page-title,.card-title,.card-head h2,.presentation-members-head h2){font-weight:720;letter-spacing:-.025em;line-height:1.4}
+body .page-title{font-size:20px}
+body :is(.card-title,.card-head h2,.presentation-members-head h2){font-size:18px}
+body :is(.btn,.mobile-add-btn,.mobile-icon-btn,.home-action,.schedule-view-tabs button){border-radius:var(--r-md);font-weight:650}
+body .btn.btn-primary{background:var(--navy);border-color:var(--navy);color:white}
+body .btn.btn-primary:hover{background:#1e3966}
+body :is(button,a,input,select,textarea):focus-visible{outline:3px solid #bd8c1c;outline-offset:2px}
+body .mobile-appbar,body .sidebar{background:var(--navy)}
+body .mobile-appbar .mobile-add-btn{color:var(--navy);background:var(--gold)}
+body .mobile-bottom-nav button.active>span:first-child{color:#775000;background:#fff0c3}
+body .mobile-bottom-nav button.active{color:#704c00}
+body .mobile-bottom-nav button{font-size:12px;font-weight:560}
+body .mobile-bottom-nav svg,body .mobile-appbar svg,.home-block svg{stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+body .mobile-bottom-nav button.active svg{stroke-width:2.15}
+body .sidebar .nav-item.active{background:#243756;color:#ffda80;box-shadow:inset 3px 0 var(--gold)}
+body .sidebar .nav-item.active .nav-dot{background:var(--gold)}
+body .schedule-view-tabs button.active,body .history-quick button[aria-pressed=true]{color:white;background:var(--navy)}
+@media(max-width:768px){
+  body .btn:not(.btn-sm):not(.btn-xs){min-height:44px}
+  body .card{padding:var(--space)}
+  body .mobile-page-title{font-size:17px}
+  body .mobile-stock-card{padding:var(--space)}
+}
+@media(max-width:359px){body .mobile-bottom-nav button{font-size:11px}}

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 홈</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261213.12">
   <script>
     (function () {
       if (window === window.parent) {
@@ -54,13 +55,6 @@
 #myStocks p{margin:10px 0 14px}
 #mobileActionHome{background:none;border:0;padding:0;margin:0 0 18px}
 #mobileActionHome .home-command-head,#mobileActionHome .home-priority-icon,#mobileActionHome .home-quick-actions{display:none}
-#mobileActionHome .home-priority-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-#mobileActionHome .home-priority-card{margin:0;padding:16px 18px;display:grid;grid-template-columns:1fr auto;gap:5px 8px;align-items:center;align-content:start;background:white;border:1px solid #dce5ee;border-radius:16px;box-shadow:none;min-height:0;min-width:0}
-#mobileActionHome .home-priority-card-head{grid-area:1/2;margin:0;justify-content:end}
-#mobileActionHome .home-priority-label{grid-area:1/1;margin:0;color:#4d6378;font-size:13px;font-weight:600}
-#mobileActionHome .home-priority-card>strong{grid-column:1/-1;font-size:17px;line-height:1.4;margin:0;display:block;overflow-wrap:anywhere;white-space:normal;color:#122e4b}
-#mobileActionHome .home-priority-card>p{display:block;grid-column:1/-1;color:#536a80;margin:0;line-height:1.55;font-size:13px;word-break:keep-all;overflow-wrap:anywhere}
-#mobileActionHome .home-priority-link{grid-column:1/-1;min-height:40px;margin:0;justify-self:start;width:auto;padding:0;color:#12599d;font-size:13px;font-weight:650}
 #portfolioOverview.fund{display:block!important;background:var(--surface,#fff);border:1px solid #dce5ee;border-radius:18px;padding:clamp(12px,3vw,24px);margin:18px 0 24px;font-variant-numeric:tabular-nums;min-width:0}
 .fund .fund-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .fund h2,.fund h3{font-size:16px;margin:0;letter-spacing:-.4px}
@@ -80,13 +74,6 @@
 @media(min-width:769px){.fund .fund-data{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:768px){.fund .fund-qty{display:block;font-size:11px;color:var(--muted)}.fund .fund-data>div:nth-child(even){text-align:right}#portfolioOverview .portfolio-holdings-table td{white-space:normal;overflow-wrap:anywhere}.fund .btn{padding:6px 9px}}
 @media(max-width:900px){
-#mobileActionHome .home-priority-grid{grid-template-columns:1fr;gap:0}
-#mobileActionHome .home-priority-card:not([data-home-action='fund-summary']){grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;padding:14px 16px;border-radius:0;border-top:none}
-#mobileActionHome [data-home-action='next-study']{border-radius:16px 16px 0 0!important;border-top:1px solid #dce5ee!important}
-#mobileActionHome [data-home-action='monthly-idea']{border-radius:0 0 16px 16px!important}
-#mobileActionHome .home-priority-card-head{justify-content:start}
-#mobileActionHome .home-priority-card:not([data-home-action='fund-summary']) .home-priority-link{grid-area:1/3/3/4;justify-self:end}
-#mobileActionHome .home-priority-card:not([data-home-action='fund-summary'])>strong{grid-column:1/3;font-size:16px}
 #myStocks{padding:0 16px 4px}#myStocks header{margin:0 -16px 8px;padding:10px 16px 15px}
 }
 #myStocks .own-title span{white-space:nowrap}
@@ -100,31 +87,6 @@
 }
 @media(min-width:769px){.desktop-home-dashboard.topbar .desk-lookup{display:block;border:1px solid #d6e1ed;border-radius:12px;padding:10px 16px;cursor:pointer;color:#155a99;background:white;font-weight:600}}
 @media(max-width:768px){.desk-lookup{display:none}}
-/* Personal valuation, study agenda and fund allocation */
-body #myStocks{border:0;box-shadow:0 5px 18px #1022490d;overflow:hidden}
-body #myStocks header{background:linear-gradient(122deg,#07132f,#09255b);padding-block:19px;row-gap:5px}
-body #myStocks header h2{color:#e8efff;font-size:15px}
-body #myStocks header .own-total{font-size:clamp(28px,7.8vw,32px);line-height:1.24;letter-spacing:-.035em}
-body #myStocks header .own-result{font-size:14px;color:#fff}
-body #myStocks header .own-result.gain{color:#ffa7a7}
-body #myStocks header .own-result.loss{color:#99ceff}
-#myStocks .asset-scale{grid-column:1/-1;display:grid;gap:5px;margin:9px 0 2px}
-#myStocks .asset-scale div{display:flex;align-items:center;gap:10px;color:#e3eaff;font-size:12px}
-#myStocks .asset-scale i{flex:1;background:#ffffff1c;border-radius:8px;overflow:hidden}
-#myStocks .asset-scale b{display:block;border-radius:8px;height:6px;background:#acbddc}
-#myStocks .asset-scale div:last-child b{background:#ffcf64}
-body #myStocks .own-base{font-size:13px;overflow-wrap:anywhere}
-body #myStocks .own-title span{font-size:16px}
-body #myStocks .own-title button{background:#102650;color:white;border-radius:12px}
-body #myStocks .own-row button{color:#132d56;background:#edf1f9;border-radius:12px}
-body #mobileActionHome .home-priority-grid{gap:12px}
-body #mobileActionHome .home-priority-grid article.home-priority-card[data-home-action]{border-radius:16px!important;border:1px solid #e0e6f0;padding:14px 16px;min-height:0;align-content:start}
-body #mobileActionHome .home-priority-card .home-priority-label{color:#182743;font-weight:700;font-size:14px}
-body #mobileActionHome .home-priority-card .home-priority-state{display:inline-flex;align-items:center;white-space:nowrap;padding:3px 8px;border-radius:20px;background:#edf2f9;color:#28436a;font-size:12px}
-body #mobileActionHome [data-home-action="next-study"] .home-priority-state{background:#fff1c9;color:#784900}
-body #mobileActionHome .home-priority-card[data-home-action] > strong{font-size:18px;line-height:1.42;word-break:keep-all}
-body #mobileActionHome .home-priority-card > p{font-size:14px;line-height:1.55;color:#526079}
-body #mobileActionHome .home-priority-card .home-priority-link{font-size:13px;min-height:44px;color:#173e73}
 body #portfolioOverview h2{font-size:18px}
 body #portfolioOverview .fund-summary-grid{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:15px 0}
 body #portfolioOverview .fund-total{margin:0;font-size:14px}
@@ -132,15 +94,71 @@ body #portfolioOverview #totalAsset{font-size:clamp(23px,6.7vw,31px);overflow-wr
 body #portfolioOverview #portfolioDonut{width:clamp(74px,21vw,108px);height:auto;aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
 body #portfolioOverview #portfolioDonut[hidden]{display:none}
 body #portfolioOverview #portfolioDonut:after{content:attr(data-center);width:71%;height:71%;background:white;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#182743;font-weight:700;white-space:pre-line;text-align:center;line-height:1.25}
-@media(max-width:900px){
- body #mobileActionHome .home-priority-card[data-home-action]{grid-template-columns:auto minmax(0,1fr) auto;gap:5px 7px}
- body #mobileActionHome .home-priority-card[data-home-action] .home-priority-link{grid-area:1/3/2/4;min-height:44px;margin:-8px 0}
- body #mobileActionHome .home-priority-card[data-home-action] > strong{grid-column:1/-1}
+/* Home */
+body #myStocks,body #portfolioOverview.fund{border-radius:20px;box-shadow:var(--panel-shadow);margin-bottom:16px}
+body #myStocks header{
+  padding:16px 20px 20px;gap:3px 8px;grid-template-columns:minmax(0,1fr) auto;
+  background:radial-gradient(ellipse at 110% 0%,#1b4274 0,transparent 60%),linear-gradient(120deg,#081a3d,#102957)
 }
-@media(max-width:360px){
- body #mobileActionHome .home-priority-grid article.home-priority-card[data-home-action]{padding:12px}
- body #mobileActionHome .home-priority-card .home-priority-label,body #mobileActionHome .home-priority-card .home-priority-link{font-size:12px}
- body #mobileActionHome .home-priority-card .home-priority-state{font-size:11px;padding:3px 5px}
+body #myStocks header h2{font-weight:600;font-size:15px;color:#f2f6ff;line-height:1.45}
+body #myStocks header button{font-size:13px;color:#ffdc88;min-height:44px;margin:-5px 0}
+body #myStocks header .own-total{font-size:32px;line-height:1.3;font-weight:750;letter-spacing:-.035em;overflow-wrap:anywhere}
+body #myStocks header .own-result{font-size:14px;font-weight:600}
+body #myStocks header .gain{color:#ffabb0}
+body #myStocks header .loss{color:#a7d2ff}
+#myStocks .asset-facts{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 0;padding:14px 0 0;border-top:1px solid #ffffff30}
+#myStocks .asset-facts dt{color:#c4d2e7;font-size:13px}
+#myStocks .asset-facts dd{margin:3px 0 0;font-size:clamp(13px,3.6vw,15px);font-weight:650;letter-spacing:-.02em;overflow-wrap:anywhere}
+#myStocks .asset-facts div:nth-child(2){text-align:center}
+#myStocks .asset-facts div:last-child{text-align:right}
+body #myStocks .own-title{display:flex;gap:4px;flex-wrap:wrap;padding:9px 0 12px}
+body #myStocks .own-title span{font-size:17px;color:var(--text)}
+body #myStocks .own-title small:last-child{font-size:12px;text-align:left}
+body #myStocks .own-row{gap:10px;padding:14px 0}
+body #myStocks .own-list button{min-width:82px;padding:0 12px;min-height:44px;font-size:14px;border-radius:12px}
+body #myStocks .own-title button{background:var(--navy);color:white}
+body #myStocks .own-row button{color:var(--navy);background:#edf2fa}
+body #myStocks .own-row button:hover{background:#203c66;color:white}
+#mobileActionHome .home-priority-grid{display:grid;grid-template-columns:1fr;gap:16px}
+#mobileActionHome .home-block{background:white;border:1px solid var(--border);border-radius:20px;min-width:0;padding:0 18px}
+.home-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 6px;padding:13px 0 17px}
+.home-entry+.home-entry{border-top:1px solid var(--border)}
+.home-entry h3{font-size:16px;line-height:1.45;letter-spacing:-.025em;display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--text);margin:0}
+.home-entry h3 svg{color:#244878;flex:none}
+.home-entry .home-status{font-size:12px;line-height:1.55;letter-spacing:0;font-weight:650;padding:3px 8px;border-radius:12px;background:#eef2f8;color:#465873}
+.home-entry[data-home-action='next-study'] .home-status,.home-entry.needs-action .home-status{background:#fff1c7;color:#805100}
+.home-entry[data-home-action='monthly-idea'].is-ready .home-status{color:#0a684d;background:#e5f6f0}
+.home-entry strong,.home-entry p{grid-column:1/-1;overflow-wrap:anywhere;word-break:keep-all;margin:0}
+.home-entry strong{color:var(--navy);font-size:19px;line-height:1.45;letter-spacing:-.025em}
+.home-entry p{font-size:14px;line-height:1.5;color:var(--muted)}
+.home-entry p:empty{display:none}
+.home-entry .home-action{cursor:pointer;grid-area:1/2;padding:0 1px;min-height:44px;background:none;border:0;font-size:13px;color:#234675;white-space:nowrap}
+.home-entry .home-action:hover{text-decoration:underline}
+.home-entry[data-home-action='next-presentation'].is-neutral strong{font-size:15px;color:var(--muted);font-weight:500}
+body #portfolioOverview.fund{margin-top:16px;padding:18px}
+body #portfolioOverview #fundHeading{font-size:18px}
+body #portfolioOverview #totalAsset{font-size:clamp(21px,6vw,28px)!important;font-weight:750;letter-spacing:-.03em}
+body #portfolioOverview .fund-total{background:transparent;padding:0}
+body #portfolioOverview .fund-data{gap:16px 10px;font-size:13px}
+body #portfolioOverview .fund-data>div{min-width:0}
+body #portfolioOverview .fund-data b{font-size:16px}
+@media(min-width:901px){
+ #mobileActionHome .home-priority-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+ #mobileActionHome .home-block{padding:4px 22px}
+ #mobileActionHome .idea-block .home-entry{gap:12px 8px}
+ #mobileActionHome .idea-block strong{font-size:24px}
+}
+@media(max-width:380px){
+ body #myStocks header{padding-inline:16px}
+ #mobileActionHome .home-block,body #portfolioOverview.fund{padding-inline:14px}
+ .home-entry h3{font-size:15px;gap:5px}
+ .home-entry .home-status{font-size:11px;padding:2px 6px}
+ .home-entry .home-action{font-size:12px}
+}
+@media(max-width:350px){
+ .home-entry h3 svg{display:none}
+ #myStocks .asset-facts dd{font-size:12px}
+ body #myStocks header .own-total{font-size:28px}
 }
 </style>
 </head>
@@ -175,29 +193,28 @@ body #portfolioOverview #portfolioDonut:after{content:attr(data-center);width:71
     </div>
 
     <div class="home-priority-grid" aria-live="polite">
-      <article class="home-priority-card" data-home-action="next-study">
-        <div class="home-priority-card-head"><span class="home-priority-icon blue" aria-hidden="true">01</span><span id="homeNextStudyState" class="home-priority-state">확인 중</span></div>
-        <div class="home-priority-label">다음 일정</div>
+      <section class="home-block agenda-block" aria-label="다가오는 일정과 내 발표">
+      <article class="home-entry" data-home-action="next-study">
+        <h3><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm2-2v4m10-4v4M3 10h18M8 15h2"/></svg>다음 일정<span class="home-status" id="homeNextStudyState">확인 중</span></h3>
         <strong id="homeNextStudyTitle">일정을 불러오는 중...</strong>
         <p id="homeNextStudyMeta">날짜와 장소를 확인합니다.</p>
-        <button id="homeNextStudyLink" type="button" class="home-priority-link" onclick="navigateToAppRoute('schedule-calendar')">일정 보기 <span aria-hidden="true">→</span></button>
+        <button id="homeNextStudyLink" type="button" class="home-action" onclick="navigateToAppRoute('schedule-calendar')">일정 보기 <span aria-hidden="true">→</span></button>
       </article>
-
-      <article class="home-priority-card" data-home-action="next-presentation">
-        <div class="home-priority-card-head"><span class="home-priority-icon amber" aria-hidden="true">02</span><span id="homeNextPresentationState" class="home-priority-state">확인 중</span></div>
-        <div class="home-priority-label">내 다음 발표</div>
+      <article class="home-entry" data-home-action="next-presentation">
+        <h3><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zM12 17v4m-4 0h8M7 12l3-3 3 2 4-4"/></svg>내 다음 발표<span class="home-status" id="homeNextPresentationState">확인 중</span></h3>
         <strong id="homeNextPresentationTitle">발표 상태를 불러오는 중...</strong>
         <p id="homeNextPresentationMeta">내 발표 종목과 일정을 확인합니다.</p>
-        <button type="button" class="home-priority-link" onclick="navigateToAppRoute('presentations?view=prepare')">발표 준비 <span aria-hidden="true">→</span></button>
+        <button type="button" class="home-action" onclick="navigateToAppRoute('presentations?view=prepare')">발표 준비 <span aria-hidden="true">→</span></button>
       </article>
-
-      <article class="home-priority-card" data-home-action="monthly-idea">
-        <div class="home-priority-card-head"><span class="home-priority-icon green" aria-hidden="true">03</span><span id="homeMonthlyIdeaState" class="home-priority-state">확인 중</span></div>
-        <div class="home-priority-label">이달의 내 아이디어</div>
+      </section>
+      <section class="home-block idea-block" aria-label="이달의 투자 아이디어">
+      <article class="home-entry" data-home-action="monthly-idea">
+        <h3><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9H9Zm0 3h6m-4 2h2"/></svg>이달의 아이디어<span class="home-status" id="homeMonthlyIdeaState">확인 중</span></h3>
         <strong id="homeMonthlyIdeaTitle">아이디어 상태를 불러오는 중...</strong>
         <p id="homeMonthlyIdeaMeta">직접 등록 또는 자동 연장 상태를 확인합니다.</p>
-        <button id="homeMonthlyIdeaLink" type="button" class="home-priority-link" onclick="navigateToAppRoute('top-picks')">아이디어 보기 <span aria-hidden="true">→</span></button>
+        <button id="homeMonthlyIdeaLink" type="button" class="home-action" onclick="navigateToAppRoute('top-picks')">아이디어 보기 <span aria-hidden="true">→</span></button>
       </article>
+      </section>
 
     </div>
 
@@ -815,14 +832,12 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
   const priced=owner.base_amount!=null && account.totalAsset!=null && account.totalReturnRate!=null;
   const sign=account.totalProfit>0?'+':'';
   const result=priced?'누적 손익 '+sign+won(account.totalProfit)+'  ('+pct(account.totalReturnRate)+')':'시세와 잔액을 확인하고 있습니다';
-  const maximum=Math.max(account.initialAmount,account.totalAsset);
-  const compare=priced && maximum>0 && account.totalAsset>=0 && account.initialAmount>=0
-    ? '<div class="asset-scale" aria-hidden="true">'+[['원금',account.initialAmount],['현재',account.totalAsset]].map(([label,value])=>
-      '<div>'+label+'<i><b style="width:'+(value/maximum*100).toFixed(2)+'%"></b></i></div>').join('')+'</div>' : '';
   const tone=priced && account.totalProfit ? (account.totalProfit>0?' gain':' loss') : '';
   box.innerHTML='<header><h2 id="ownTitle">'+escapeHtml(me.name||'회원')+'님의 투자 자산</h2><button type="button">내 거래 내역 ›</button>' +
-    '<div class="own-total">'+(priced?won(account.totalAsset):'평가 대기')+'</div><div class="own-result'+tone+'">'+result+'</div>'+compare+
-    '<div class="own-base">원금 '+won(account.initialAmount)+'　·　장부 현금 '+(owner.base_amount==null?'—':won(account.cash))+'</div></header>' +
+    '<div class="own-total">'+(priced?won(account.totalAsset):'평가 대기')+'</div><div class="own-result'+tone+'">'+result+'</div>'+
+    '<dl class="asset-facts"><div><dt>원금</dt><dd>'+won(account.initialAmount)+'</dd></div>' +
+    '<div><dt>장부 현금</dt><dd>'+(owner.base_amount==null?'—':won(account.cash))+'</dd></div>' +
+    '<div><dt>매수 원금</dt><dd>'+won(account.totalCost)+'</dd></div></dl></header>' +
     '<div class="own-list"><div class="own-title"><span>내 보유 종목 '+positions.length+'</span><small>'+(positions.length?escapeHtml(portfolioPriceAsOf(positions,globalPriceMap||{})):'')+'</small></div></div>';
   const ownList=box.querySelector('.own-list');
   box.querySelector('button').onclick=()=>navigateToAppRoute('members?member='+encodeURIComponent(me.id));

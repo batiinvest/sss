@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <link rel="icon" type="image/png" href="assets/sss-navy-180.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0c1933">
+  <meta name="theme-color" content="#081a3d">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="수직주식스터디">
   <meta name="application-name" content="수직주식스터디">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="manifest" href="manifest.webmanifest?v=20261213.11">
+  <link rel="manifest" href="manifest.webmanifest?v=20261213.12">
   <link rel="apple-touch-icon" href="assets/sss-navy-180.png">
   <title>수직주식스터디</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
@@ -26,6 +26,13 @@
       doc.head.appendChild(sheet);
     }
     ensureSSSTheme(document);
+  </script>
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261213.12">
+  <script>
+    function attachSSSVisual(doc) {
+      if (!doc?.head || doc.getElementById('sssVisual')) return;
+      doc.head.appendChild(document.getElementById('sssVisual').cloneNode());
+    }
   </script>
   <style>
     html, body { height: 100%; margin: 0; }
@@ -217,7 +224,7 @@ window.addEventListener('appinstalled',()=>{
     </div>
     <div class="mobile-appbar-actions">
       <button type="button" class="noticeBell" aria-label="매매 알림" onclick="openNotices()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a3 3 0 0 0 4 0"/></svg><b hidden></b></button>
-      <button type="button" class="mobile-icon-btn" id="refreshScreen" title="화면 새로고침" aria-label="화면 새로고침">↻</button>
+      <button type="button" class="mobile-icon-btn" id="refreshScreen" title="화면 새로고침" aria-label="화면 새로고침"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-6v6h6"/></svg></button>
       <button type="button" class="mobile-icon-btn" onclick="openGlobalSearch()" aria-label="전체 종목 검색">
         <span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 17l4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg></span>
       </button>
@@ -461,7 +468,7 @@ function routeFrameSrc(route, freshToken) {
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
   if (freshToken) params.set('v', freshToken);
-  if (parsed.page === 'index') params.set('homeVersion','20261213.9');
+  if (parsed.page === 'index') params.set('homeVersion','20261213.12');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
     ? 'schedule-order'
@@ -532,6 +539,7 @@ function syncRouteFromFrame() {
   document.querySelector('.sidebar')?.classList.remove('nav-open');
   try {
     ensureSSSTheme(frame.contentDocument);
+    attachSSSVisual(frame.contentDocument);
     const url = new URL(frame.contentWindow.location.href);
     const file = url.pathname.split('/').pop() || '';
     const page = file.replace(/\.html$/i, '');
@@ -774,7 +782,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.13.11';
+const screenBuild='2026.12.13.12';
 const refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 const refreshButton=document.getElementById('refreshScreen');

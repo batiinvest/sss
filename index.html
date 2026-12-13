@@ -100,6 +100,48 @@
 }
 @media(min-width:769px){.desktop-home-dashboard.topbar .desk-lookup{display:block;border:1px solid #d6e1ed;border-radius:12px;padding:10px 16px;cursor:pointer;color:#155a99;background:white;font-weight:600}}
 @media(max-width:768px){.desk-lookup{display:none}}
+/* Personal valuation, study agenda and fund allocation */
+body #myStocks{border:0;box-shadow:0 5px 18px #1022490d;overflow:hidden}
+body #myStocks header{background:linear-gradient(122deg,#07132f,#09255b);padding-block:19px;row-gap:5px}
+body #myStocks header h2{color:#e8efff;font-size:15px}
+body #myStocks header .own-total{font-size:clamp(28px,7.8vw,32px);line-height:1.24;letter-spacing:-.035em}
+body #myStocks header .own-result{font-size:14px;color:#fff}
+body #myStocks header .own-result.gain{color:#ffa7a7}
+body #myStocks header .own-result.loss{color:#99ceff}
+#myStocks .asset-scale{grid-column:1/-1;display:grid;gap:5px;margin:9px 0 2px}
+#myStocks .asset-scale div{display:flex;align-items:center;gap:10px;color:#e3eaff;font-size:12px}
+#myStocks .asset-scale i{flex:1;background:#ffffff1c;border-radius:8px;overflow:hidden}
+#myStocks .asset-scale b{display:block;border-radius:8px;height:6px;background:#acbddc}
+#myStocks .asset-scale div:last-child b{background:#ffcf64}
+body #myStocks .own-base{font-size:13px;overflow-wrap:anywhere}
+body #myStocks .own-title span{font-size:16px}
+body #myStocks .own-title button{background:#102650;color:white;border-radius:12px}
+body #myStocks .own-row button{color:#132d56;background:#edf1f9;border-radius:12px}
+body #mobileActionHome .home-priority-grid{gap:12px}
+body #mobileActionHome .home-priority-grid article.home-priority-card[data-home-action]{border-radius:16px!important;border:1px solid #e0e6f0;padding:14px 16px;min-height:0;align-content:start}
+body #mobileActionHome .home-priority-card .home-priority-label{color:#182743;font-weight:700;font-size:14px}
+body #mobileActionHome .home-priority-card .home-priority-state{display:inline-flex;align-items:center;white-space:nowrap;padding:3px 8px;border-radius:20px;background:#edf2f9;color:#28436a;font-size:12px}
+body #mobileActionHome [data-home-action="next-study"] .home-priority-state{background:#fff1c9;color:#784900}
+body #mobileActionHome .home-priority-card[data-home-action] > strong{font-size:18px;line-height:1.42;word-break:keep-all}
+body #mobileActionHome .home-priority-card > p{font-size:14px;line-height:1.55;color:#526079}
+body #mobileActionHome .home-priority-card .home-priority-link{font-size:13px;min-height:44px;color:#173e73}
+body #portfolioOverview h2{font-size:18px}
+body #portfolioOverview .fund-summary-grid{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:15px 0}
+body #portfolioOverview .fund-total{margin:0;font-size:14px}
+body #portfolioOverview #totalAsset{font-size:clamp(23px,6.7vw,31px);overflow-wrap:anywhere}
+body #portfolioOverview #portfolioDonut{width:clamp(74px,21vw,108px);height:auto;aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+body #portfolioOverview #portfolioDonut[hidden]{display:none}
+body #portfolioOverview #portfolioDonut:after{content:attr(data-center);width:71%;height:71%;background:white;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#182743;font-weight:700;white-space:pre-line;text-align:center;line-height:1.25}
+@media(max-width:900px){
+ body #mobileActionHome .home-priority-card[data-home-action]{grid-template-columns:auto minmax(0,1fr) auto;gap:5px 7px}
+ body #mobileActionHome .home-priority-card[data-home-action] .home-priority-link{grid-area:1/3/2/4;min-height:44px;margin:-8px 0}
+ body #mobileActionHome .home-priority-card[data-home-action] > strong{grid-column:1/-1}
+}
+@media(max-width:360px){
+ body #mobileActionHome .home-priority-grid article.home-priority-card[data-home-action]{padding:12px}
+ body #mobileActionHome .home-priority-card .home-priority-label,body #mobileActionHome .home-priority-card .home-priority-link{font-size:12px}
+ body #mobileActionHome .home-priority-card .home-priority-state{font-size:11px;padding:3px 5px}
+}
 </style>
 </head>
 <body>
@@ -298,8 +340,10 @@
         <button class="btn" type="button" onclick="navigateToAppRoute('picks?view=holding')">상세 보기 →</button>
       </div>
     </div>
+    <div class="fund-summary-grid">
     <div class="fund-total" aria-live="polite">총 평가자산<strong id="totalAsset">—</strong><span id="totalProfit">계산 중...</span></div>
     <div id="portfolioDonut" role="img" aria-label="주식과 현금 비중"></div>
+    </div>
     <div class="fund-data">
       <div id="portfolioLegend"><div>주식 평가액<b>—</b></div><div>현금<b>—</b></div></div>
       <div>매수 원금<b id="totalInvested">—</b>보유 종목 기준</div>
@@ -771,8 +815,13 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
   const priced=owner.base_amount!=null && account.totalAsset!=null && account.totalReturnRate!=null;
   const sign=account.totalProfit>0?'+':'';
   const result=priced?'누적 손익 '+sign+won(account.totalProfit)+'  ('+pct(account.totalReturnRate)+')':'시세와 잔액을 확인하고 있습니다';
+  const maximum=Math.max(account.initialAmount,account.totalAsset);
+  const compare=priced && maximum>0 && account.totalAsset>=0 && account.initialAmount>=0
+    ? '<div class="asset-scale" aria-hidden="true">'+[['원금',account.initialAmount],['현재',account.totalAsset]].map(([label,value])=>
+      '<div>'+label+'<i><b style="width:'+(value/maximum*100).toFixed(2)+'%"></b></i></div>').join('')+'</div>' : '';
+  const tone=priced && account.totalProfit ? (account.totalProfit>0?' gain':' loss') : '';
   box.innerHTML='<header><h2 id="ownTitle">'+escapeHtml(me.name||'회원')+'님의 투자 자산</h2><button type="button">내 거래 내역 ›</button>' +
-    '<div class="own-total">'+(priced?won(account.totalAsset):'평가 대기')+'</div><div class="own-result">'+result+'</div>' +
+    '<div class="own-total">'+(priced?won(account.totalAsset):'평가 대기')+'</div><div class="own-result'+tone+'">'+result+'</div>'+compare+
     '<div class="own-base">원금 '+won(account.initialAmount)+'　·　장부 현금 '+(owner.base_amount==null?'—':won(account.cash))+'</div></header>' +
     '<div class="own-list"><div class="own-title"><span>내 보유 종목 '+positions.length+'</span><small>'+(positions.length?escapeHtml(portfolioPriceAsOf(positions,globalPriceMap||{})):'')+'</small></div></div>';
   const ownList=box.querySelector('.own-list');
@@ -823,8 +872,9 @@ function renderNextHomeEvent(rows, plan) {
         names ? '발표 ' + names : '',
       ].filter(Boolean).join(' · ')
     : '일정이 등록되면 여기에 표시됩니다.';
+  const days = nextSchedule ? Math.round((Date.parse(nextSchedule.event_date)-Date.parse(toDateStr(new Date())))/86400000) : null;
   setHomePriorityCard('next-study', {
-    state: nextSchedule ? label : '일정 없음',
+    state: nextSchedule ? (days===0 ? '오늘' : days>0 ? 'D-'+days : label) : '일정 없음',
     title: nextStudyTitle,
     meta: nextStudyMeta,
     tone: nextSchedule ? 'ready' : 'attention',
@@ -1026,12 +1076,13 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
   const weight = priced ? snapshot.totalPositionValue / snapshot.totalAsset * 100 : 0;
   document.getElementById('totalInvested').textContent = won(snapshot.totalCost);
   donut.hidden = !priced;
-  donut.style.background = 'linear-gradient(to right,#1d5fa7 '+weight+'%,#cbd5e1 '+weight+'%)';
+  donut.style.background = 'conic-gradient(#152e59 '+weight+'%,#ffcf64 '+weight+'%)';
+  donut.dataset.center = priced ? '주식\n'+weight.toFixed(0)+'%' : '';
   donut.setAttribute('aria-label','주식 '+weight.toFixed(1)+'%, 현금 '+(100-weight).toFixed(1)+'%');
   const part = (label,value,share,color) => '<div><i style="background:'+color+'"></i>'+label+
     '<b>'+escapeHtml(value)+'</b>'+(priced ? share.toFixed(1)+'%' : '비중 미정')+'</div>';
-  legendEl.innerHTML = part('주식 평가액',snapshot.totalAsset===null?'평가 대기':won(snapshot.totalPositionValue),weight,'#1d5fa7')
-    + part('현금',won(snapshot.cash),100-weight,'#cbd5e1');
+  legendEl.innerHTML = part('주식 평가액',snapshot.totalAsset===null?'평가 대기':won(snapshot.totalPositionValue),weight,'#152e59')
+    + part('현금',won(snapshot.cash),100-weight,'#ffcf64');
 
   if (!snapshot.positions.length) {
     tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">현재 보유 중인 종목이 없습니다.</td></tr>';

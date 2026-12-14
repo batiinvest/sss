@@ -126,8 +126,8 @@
     <div id="investmentDetailBody"></div>
     <div class="detail-actions">
       <button type="button" class="btn" id="investmentShareBtn">공유 링크 복사</button>
-      <button type="button" class="btn" id="investmentBuyBtn">매수 신청</button>
-      <button type="button" class="btn btn-primary" id="investmentSellBtn">매도 신청</button>
+      <button type="button" class="btn" id="investmentBuyBtn">매수 주문</button>
+      <button type="button" class="btn btn-primary" id="investmentSellBtn">매도 주문</button>
     </div>
   </section>
 </div>
@@ -402,8 +402,8 @@ function renderInvestmentStage(items, containerId, mode) {
     const empty = mode === 'ideas'
       ? ['이번 달 아이디어가 없습니다.', '새 아이디어를 등록하거나 보유 중 탭을 확인하세요.', '아이디어 등록', 'openPickForm()']
       : mode === 'holding'
-        ? ['현재 보유 중인 종목이 없습니다.', '매수 거래를 등록하면 이곳에서 수량과 평가 현황을 확인할 수 있습니다.', '매수 신청', "navigateToAppRoute('members?desk=1&side=buy')"]
-        : ['완료된 투자 기록이 없습니다.', '매도가 완료되면 확정 성과가 이곳에 쌓입니다.', '매수 신청', "navigateToAppRoute('members?desk=1&side=buy')"];
+        ? ['현재 보유 중인 종목이 없습니다.', '매수 거래를 등록하면 이곳에서 수량과 평가 현황을 확인할 수 있습니다.', '매수 주문', "navigateToAppRoute('members?desk=1&side=buy')"]
+        : ['완료된 투자 기록이 없습니다.', '매도가 완료되면 확정 성과가 이곳에 쌓입니다.', '매수 주문', "navigateToAppRoute('members?desk=1&side=buy')"];
     container.innerHTML = `<div class="investment-stage-empty"><strong>${empty[0]}</strong><p>${empty[1]}</p><button type="button" class="btn" onclick="${empty[3]}">${empty[2]}</button></div>`;
     return;
   }
@@ -521,7 +521,7 @@ function renderInvestmentCards(picks, containerId, emptyMessage) {
   const container = document.getElementById(containerId);
   if (!container) return;
   if (!picks.length) {
-    container.innerHTML = `<div class="mobile-empty-state"><strong>${escapeHtml(emptyMessage)}</strong><span>필터를 초기화하거나 아이디어를 등록해 보세요.</span><button type="button" class="btn btn-primary" onclick="navigateToAppRoute('members?desk=1&side=buy')">매수·매도 신청</button></div>`;
+    container.innerHTML = `<div class="mobile-empty-state"><strong>${escapeHtml(emptyMessage)}</strong><span>필터를 초기화하거나 아이디어를 등록해 보세요.</span><button type="button" class="btn btn-primary" onclick="navigateToAppRoute('members?desk=1&side=buy')">매수·매도 주문</button></div>`;
     return;
   }
   container.innerHTML = picks.map(pick => {
@@ -756,7 +756,7 @@ async function openInvestmentDetail(id, displayMonth = '') {
   const profit = buy && current && quantity ? (current - buy) * quantity : null;
   const state = investmentState(pick);
   const stateHelp = state.key === 'waiting'
-    ? '투자 아이디어와 목표가를 확인한 뒤 매수 신청을 진행하세요.'
+    ? '투자 아이디어와 목표가를 확인한 뒤 매수 주문을 진행하세요.'
     : state.key === 'investing'
       ? '현재 보유 중입니다. 추가 매수나 일부 매도를 기록할 수 있습니다.'
       : '매도가 완료된 기록입니다. 성과와 매매내역을 확인하세요.';
@@ -805,7 +805,7 @@ async function openInvestmentDetail(id, displayMonth = '') {
   detailBuyButton.onclick = () => navigateToAppRoute(requestRoute('buy'));
   detailSellButton.hidden = !allowed || state.key !== 'investing';
   detailSellButton.disabled = (pick._corporatePosition ? Number(pick._corporatePosition.tradableQuantity) : quantity) <= 0;
-  detailSellButton.textContent = detailSellButton.disabled ? '보유수량 없음' : '매도 신청';
+  detailSellButton.textContent = detailSellButton.disabled ? '보유수량 없음' : '매도 주문';
   detailSellButton.onclick = () => navigateToAppRoute(requestRoute('sell'));
 }
 

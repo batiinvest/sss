@@ -244,7 +244,6 @@ body #myStocks .own-name small span{display:inline-block;white-space:nowrap}
     <div id="mobileActiveInvestments" hidden></div>
   </section>
 
-
   <details class="home-secondary-details desktop-home-dashboard">
     <summary><span>내 발표·아이디어</span><small>발표 순서, 개인 기록, 참여 현황</small></summary>
   <section class="presentation-order-summary dashboard-presentation-order desktop-home-dashboard" aria-labelledby="desktopPresentationOrderTitle">
@@ -686,7 +685,7 @@ function automaticPickLabel(pick) {
 function renderMobileActiveInvestments(items) {
   const container = document.getElementById('mobileActiveInvestments');
   if (!items.length) {
-    container.innerHTML = '<div class="mobile-empty-state"><strong>현재 보유 종목이 없습니다.</strong><span>매수가 체결되면 보유 수량과 매수 금액이 표시됩니다.</span><button type="button" class="btn btn-primary" onclick="navigateToAppRoute(\'members?desk=1&side=buy\')">매수 신청</button></div>';
+    container.innerHTML = '<div class="mobile-empty-state"><strong>현재 보유 종목이 없습니다.</strong><span>매수가 체결되면 보유 수량과 매수 금액이 표시됩니다.</span><button type="button" class="btn btn-primary" onclick="navigateToAppRoute(\'members?desk=1&side=buy\')">매수 주문</button></div>';
     return;
   }
   container.innerHTML = items.map(item => {
@@ -867,7 +866,7 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
   const ownList=box.querySelector('.own-list');
   box.querySelector('button').onclick=()=>navigateToAppRoute('members?member='+encodeURIComponent(me.id));
   const addBuy=document.createElement('button');
-  addBuy.type='button';addBuy.className='btn btn-primary';addBuy.textContent='매수 신청';
+  addBuy.type='button';addBuy.className='btn btn-primary';addBuy.textContent='매수 주문';
   addBuy.onclick=()=>navigateToAppRoute('members?desk=1&side=buy');
   ownList.querySelector('.own-title span').after(addBuy);
   for(const p of positions){
@@ -879,8 +878,8 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
     row.innerHTML='<div class="own-name"><strong>'+escapeHtml(name)+'</strong><small>'+qty+'주 · <span>평균 '+won(p.buyPrice)+'</span></small></div>' +
       '<div class="own-price"><strong class="'+trend+'">'+(p.returnRate==null?'—':pct(p.returnRate))+'</strong><small>'+(p.hasLivePrice?'현재 '+won(p.currentPrice):'시세 대기')+'</small></div>';
     if(/^[A-Z0-9]{6}$/.test(code) && positions.filter(x=>x.stock_code===p.stock_code).length===1){
-      const sell=document.createElement('button');sell.type='button';sell.textContent='매도 신청';
-      sell.setAttribute('aria-label',name+' 매도 신청');
+      const sell=document.createElement('button');sell.type='button';sell.textContent='매도 주문';
+      sell.setAttribute('aria-label',name+' 매도 주문');
       sell.onclick=()=>navigateToAppRoute('members?'+new URLSearchParams({desk:'1',member:me.id,code,side:'sell'}));
       row.append(sell);
     }else row.insertAdjacentHTML('beforeend','<small>종목 확인 필요</small>');

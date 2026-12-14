@@ -52,7 +52,7 @@ function renderIdeas() {
     <div class="iv-line">목표가까지 ${ideaRate(row.target_price,price)}</div>
     <details><summary>추천 이유</summary><p>${escapeHtml(row.reason||'투자 의견 없음')}</p>목표 시가총액 ${row.target_cap?Number(row.target_cap).toLocaleString('ko-KR')+'억원':'—'}</details>
     <div class="iv-line">${(ideaAdmin || ideaMe?.id === row.member_id) ? `<button class="btn" data-edit-idea="${escapeHtml(row.pick_id || row.id)}">탑픽 수정</button>` : ''}
-    ${/^[0-9A-Z]{6}$/.test(row.stock_code||'')?`<button class="btn iv-buy" onclick="navigateToAppRoute('members?desk=1&side=buy&ideaCode=${row.stock_code}')">매수 신청</button>`:''}</div>
+    ${/^[0-9A-Z]{6}$/.test(row.stock_code||'')?`<button class="btn iv-buy" onclick="navigateToAppRoute('members?desk=1&side=buy&ideaCode=${row.stock_code}')">매수 주문</button>`:''}</div>
     </article>`;
   }).join('');
   document.querySelectorAll('[data-edit-idea]').forEach(button => button.addEventListener('click', () => {

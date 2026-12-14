@@ -83,7 +83,7 @@ test('roster persistence failure prevents providing schedules for insertion', as
 
 test('industry cycle form exposes start-date entry and preview and compiles', () => {
   const html = fs.readFileSync(path.join(root,'schedule-calendar.html'),'utf8');
-  assert.match(html,/다음 스터디 시작<\/button>/);
+  assert.match(html,/정기 스터디 · 전원 자동 편성<\/option>/);
   assert.match(html,/session\.members\.map\(member => escapeHtml\(member\.name\)\)/);
   assert.ok(html.indexOf('await prepareStudyCycleRosters(seriesPlan') < html.indexOf('await submitSchedules(seriesPlan.rowsToCreate)'));
   for (const [,script] of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)) new vm.Script(script);

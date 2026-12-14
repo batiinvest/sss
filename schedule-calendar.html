@@ -9,7 +9,7 @@
   <!-- 스타일: css/style.css 참조 -->
 <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 <style>html:not(.can-schedule) :is(button[onclick*="openForm("],button[onclick*="editSchedule("],button[onclick*="confirmDelete("],#detailEditBtn,#detailDeleteBtn){display:none!important}</style>
-  <link rel="stylesheet" href="study.css?v=20261213.15">
+  <link rel="stylesheet" href="study.css?v=20261215.1">
 </head>
 <body>
 <div class="layout" style="display:block;"><main class="main">
@@ -23,11 +23,10 @@
     <div class="schedule-topbar-actions topbar-actions">
       <nav class="schedule-view-tabs" aria-label="스터디 화면 전환">
         <button type="button" class="active" aria-current="page">일정</button>
-        <button type="button" onclick="goToSchedulePage('presentations?view=prepare')">발표 순서</button>
+        <button type="button" onclick="goToSchedulePage('presentations?view=prepare')">발표 준비</button>
         <button type="button" onclick="goToSchedulePage('presentations?view=history')">발표 기록</button>
       </nav>
-      <button type="button" class="btn" onclick="openForm({studyCycle:true})">다음 스터디 시작</button>
-      <button type="button" class="btn btn-primary schedule-add-button" onclick="openForm()">+ 일정 추가</button>
+      <button type="button" class="btn btn-primary schedule-add-button" onclick="openForm()">+ 일정 등록</button>
     </div>
   </div>
 
@@ -39,7 +38,7 @@
         <div>
           <div class="presentation-order-eyebrow">스터디 운영</div>
           <h2 class="detail-title" id="formTitle">일정 추가</h2>
-          <p class="detail-subtitle" id="scheduleFormGuide">발표 테마와 시작일을 한 번만 입력하면 2주 간격의 3회 일정과 발표자가 자동 편성됩니다.</p>
+          <p class="detail-subtitle" id="scheduleFormGuide">일정 종류와 날짜를 선택하세요.</p>
         </div>
         <button type="button" class="detail-close" onclick="closeForm()" aria-label="일정 입력 닫기">×</button>
       </div>
@@ -49,11 +48,13 @@
         <div class="form-group">
           <label for="s-event-type">일정 종류 *</label>
           <select id="s-event-type" required onchange="handleScheduleTypeChange()">
-            <option value="study">스터디</option>
+            <option value="study">개별 스터디 · 1회</option>
+            <option value="cycle">정기 스터디 · 전원 자동 편성</option>
+            <option value="repeat">반복 스터디 · 2주 간격 3회</option>
             <option value="dinner">회식</option>
             <option value="other">기타</option>
           </select>
-          <small class="schedule-field-help">기본 제목은 일정 종류와 발표 테마로 자동 정해집니다.</small>
+          <small class="schedule-field-help">정기 스터디는 전원이 한 번씩 발표하도록 자동 편성합니다.</small>
         </div>
         <div class="form-group" id="s-theme-group">
           <label for="s-category">발표 테마 *</label>
@@ -61,7 +62,7 @@
             <option value="industry">산업 분석</option>
             <option value="stock">기업 분석</option>
           </select>
-          <small class="schedule-field-help">발표 순서에 입력한 종목·산업명이 일정 제목에 자동 표시됩니다.</small>
+          <small class="schedule-field-help">발표 준비에서 입력한 종목·산업명이 일정 제목에 자동 표시됩니다.</small>
         </div>
         <div class="form-group" id="s-other-title-group" hidden>
           <label for="s-title">기타 일정 이름 (선택)</label>
@@ -85,19 +86,13 @@
         </div>
       </div>
       <div id="scheduleSeriesSection" class="schedule-series-card" hidden>
-        <label class="schedule-series-toggle" for="s-series">
-          <input
-            type="checkbox"
-            id="s-series"
-            checked
-            aria-describedby="scheduleSeriesHelp scheduleSeriesPreview"
-            onchange="updateScheduleSeriesPreview()"
-          />
+        <div class="schedule-series-toggle">
+
           <span>
             <strong id="scheduleSeriesLabel">2주 간격으로 3회 자동 등록</strong>
             <small id="scheduleSeriesHelp">자동 제목·테마·시간·장소를 세 일정에 동일하게 적용합니다.</small>
           </span>
-        </label>
+        </div>
         <div id="scheduleSeriesPreview" class="schedule-series-preview" aria-live="polite"></div>
       </div>
       <div class="form-row">
@@ -123,7 +118,6 @@
     </section>
   </div>
 
-  <section id="studyTurn" aria-label="내 다음 발표" hidden></section>
   <div class="grid-2 schedule-overview-grid">
     <!-- 달력 -->
     <div id="studyCalendar" hidden class="card schedule-calendar-card">
@@ -145,13 +139,14 @@
 
     <!-- 다가오는 일정 -->
     <div class="card schedule-upcoming-card">
-      <div class="card-head"><div class="card-title">다가오는 일정</div><span class="schedule-card-hint">가까운 순</span></div>
+      <div class="card-head"><div class="card-title" id="nextStudyTitle">다음 스터디</div><span class="schedule-card-hint">한국 시간</span></div>
       <div id="upcomingList">
         <div class="muted" style="text-align:center;padding:1.5rem;">불러오는 중...</div>
       </div>
     </div>
   </div>
 
+  <section id="studyTurn" aria-label="내 다음 발표" hidden></section>
   <!-- 전체 일정 목록 -->
   <div class="card schedule-list-card" style="margin-top:1.25rem;">
     <div class="card-head schedule-list-head">
@@ -213,7 +208,7 @@
     </div>
 
     <div class="detail-actions">
-      <button type="button" class="btn" id="detailScheduleCopyBtn">일정 복사</button>
+      <button type="button" class="btn" id="detailScheduleCopyBtn">안내문 복사</button>
       <button type="button" class="btn" id="detailEditBtn">수정</button>
       <button type="button" class="btn btn-danger" id="detailDeleteBtn">삭제</button>
     </div>
@@ -332,8 +327,10 @@ if (typeof window.addEventListener === 'function') {
   });
 }
 if (typeof document.addEventListener === 'function') {
+  if (typeof window.setInterval === 'function') window.setInterval(refreshStudyTime, 15000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
+      refreshStudyTime();
       void syncSchedulePresentationOrder();
     }
   });
@@ -497,9 +494,9 @@ let scheduleAdmin=false;
 let studyMember = null;
 
 function getPresentationReadiness(draft) {
-  if (!parsePresentationStockName(draft).trim()) return '주제 미입력';
-  if (isFreePresentation(draft)) return draft.reason?.trim() ? '내용 입력 완료' : '내용 작성 중';
-  return draft.reason?.trim() && draft.risk?.trim() ? '내용 입력 완료' : '내용 작성 중';
+  if (!parsePresentationStockName(draft).trim()) return '미등록';
+  if (isFreePresentation(draft)) return draft.reason?.trim() ? '준비 완료' : '주제 등록';
+  return draft.reason?.trim() && draft.risk?.trim() ? '준비 완료' : '주제 등록';
 }
 
 function renderStudyTurn(plan, today) {
@@ -509,8 +506,8 @@ function renderStudyTurn(plan, today) {
   if (card.hidden) return;
   const turn = getNextPresentationInputPlanItem(plan,studyMember.id,schedules,presentations);
   if (!turn) {
-    card.innerHTML = '<div><strong>내 다음 발표</strong><p>아직 배정된 일정이 없습니다.</p></div><button type="button">순서 보기</button>';
-    card.querySelector('button').onclick = () => goToSchedulePage('presentations?view=prepare');
+    card.innerHTML = '<div><strong>내 다음 발표</strong><p>아직 배정된 일정이 없습니다. 배정 후 주제를 등록할 수 있습니다.</p></div><button type="button">전체 발표 순서 보기</button>';
+    card.querySelector('button').onclick = () => goToSchedulePage('presentations?view=prepare&focus=order');
     return;
   }
   const s = turn.schedule;
@@ -520,7 +517,7 @@ function renderStudyTurn(plan, today) {
   card.innerHTML = '<div><strong>내 다음 발표</strong> <span>'+(days ? 'D-'+days : '오늘')+'</span>'+
     '<h2>'+escapeHtml(formatScheduleDate(s.event_date))+' · '+escapeHtml(CAT_LABEL[s.category])+'</h2>'+
     '<p>'+escapeHtml([topic,getPresentationReadiness(draft)].filter(Boolean).join(' · '))+'</p></div>'+
-    '<button type="button">'+(draft?.topic?'내 발표 수정':'발표 주제 등록')+'</button>';
+    '<button type="button">'+(draft?.topic?(getPresentationReadiness(draft)==='준비 완료'?'내 발표 수정':'발표 내용 작성'):'발표 주제 등록')+'</button>';
   card.querySelector('button').onclick = () => goToSchedulePage('presentations?view=prepare&schedule='+encodeURIComponent(s.id)+'&focus=mine');
 }
 
@@ -757,23 +754,52 @@ function nextMonth() { calMonth++; if(calMonth>11){calMonth=0;calYear++;} clearS
 function goToday()   { const t=new Date(); calYear=t.getFullYear(); calMonth=t.getMonth(); renderCalendar(); showDayPanel(toDateStr(t), { reveal: true }); _saveCalState(); }
 
 // ── 다가오는 일정
+function studyClock(now = Date.now()) {
+  const iso = new Date(now + 9 * 3600000).toISOString();
+  return {day:iso.slice(0,10),time:iso.slice(11,19)};
+}
+function isUpcomingEvent(s, clock) {
+  return s.event_date > clock.day || (s.event_date === clock.day &&
+    (!s.event_time || s.event_time.slice(0,5) > clock.time.slice(0,5)));
+}
+let lastStudyClock = '';
+function refreshStudyTime() {
+  if (!scheduleDataReady || document.hidden) return;
+  const clock = studyClock();
+  const current = clock.day + clock.time.slice(0,5);
+  if (lastStudyClock === current) return;
+  const crossedStart = schedules.some(s => {
+    if (!s.event_time || s.event_date !== clock.day) return false;
+    const start = s.event_date + s.event_time.slice(0,5);
+    return lastStudyClock < start && start <= current;
+  });
+  if (lastStudyClock.startsWith(clock.day) && !crossedStart && current > lastStudyClock) {
+    lastStudyClock = current;
+    return;
+  }
+  renderUpcoming();
+  renderScheduleList();
+}
 function renderUpcoming() {
-  const today = toDateStr(new Date());
+  const clock = studyClock();
+  lastStudyClock = clock.day + clock.time.slice(0,5);
+  const today = clock.day;
   const ordered = normalizePresentationOrder(members,presOrder);
   const plan = buildPresentationSchedulePlan(schedules,presentations,ordered,{fromDate:today});
   renderStudyTurn(plan,today);
   const todayDate = new Date(today + 'T00:00:00');
-  const upcoming = schedules
-    .filter(s => s.event_date >= today)
-    .sort((a,b) => a.event_date.localeCompare(b.event_date) || (a.event_time||"24").localeCompare(b.event_time||"24"))
-    .slice(0, 5);
-
+  const future = schedules
+    .filter(s => isUpcomingEvent(s,clock))
+    .sort((a,b) => a.event_date.localeCompare(b.event_date) || (a.event_time||"24").localeCompare(b.event_time||"24"));
+  const nextStudy = future.find(s=>isPresentationSchedule(s));
+  const upcoming = [...new Set([nextStudy, future[0]].filter(Boolean))];
+  document.getElementById('nextStudyTitle').textContent = nextStudy ? '다음 스터디' : '다가오는 일정';
   const el = document.getElementById('upcomingList');
   if (!upcoming.length) {
     el.innerHTML = `<div class="mobile-empty-state">
       <strong>예정된 일정이 없습니다.</strong>
       <span>달력에서 지난 일정을 확인할 수 있습니다.</span>
-      <button type="button" class="btn btn-primary" onclick="openForm()">+ 다음 일정 등록</button>
+
     </div>`;
     return;
   }
@@ -804,12 +830,12 @@ function renderUpcoming() {
           <div class="study-progress">준비 완료 ${ready}/${pres.length}명</div>
           ${pres.map((p, i) => {
             const name  = p.members?.name || '—';
-            const topic = p.topic ? getPresentationTopicLabel(p) : '미등록';
+            const topic = p.topic ? getPresentationTopicLabel(p) : '주제 미정';
             return `<div class="upcoming-presenter${studyMember && String(studyMember.id)===String(p.member_id)?" is-me":""}">
 
               <strong>${escapeHtml(name)}</strong>
               <span>${escapeHtml(topic)}</span>
-              <small class="${p.progress.endsWith('완료')?'ready':''}">${p.progress==='내용 입력 완료'?'완료':p.progress==='주제 미입력'?'대기':p.progress==='내용 작성 중'?'작성 중':'발표 완료'}</small>
+              <small data-progress="${p.progress}">${p.progress}</small>
             </div>`;
           }).join('')}
         </div>`
@@ -825,16 +851,16 @@ function renderUpcoming() {
         <div class="upcoming-copy">
           <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
             <span class="ev-badge ${CAT_CLASS[s.category]||'ev-other'}">${escapeHtml(CAT_LABEL[s.category]||'기타')}</span>
-            <span style="font-size:11px;color:${dDiff<=3?'#a32d2d':'var(--muted)'};">${dStr}</span>
+            <span class="study-countdown">${dStr}</span>
           </div>
           <div class="upcoming-title">${escapeHtml(getRenderedScheduleTitle(s, schedulePresentations))}</div>
-          <div class="upcoming-meta">${escapeHtml(s.event_time ? s.event_time.slice(0,5) : '시간 미정')}${s.location ? ' · ' + escapeHtml(s.location) : ''}</div>
+          <div class="upcoming-meta">${escapeHtml(s.event_time ? s.event_time.slice(0,5) : '시간 미정')} · ${escapeHtml(s.location || '장소 미정')}</div>
           ${(s.category === 'stock' || s.category === 'industry') ? presHtml : ''}
         </div>
       </div>
       <div class="upcoming-actions">
         <button type="button" class="btn btn-primary" onclick="showDetail('${s.id}',event)">상세 보기</button>
-        <button type="button" class="btn" onclick="copyScheduleToClipboard('${s.id}',event)">일정 복사</button>
+        <button type="button" class="btn" onclick="copyScheduleToClipboard('${s.id}',event)">안내문 복사</button>
       </div>
     </article>`;
   }).join('');
@@ -845,7 +871,7 @@ function renderScheduleList() {
   const cat = document.getElementById('filterCat').value;
   const when = document.getElementById('filterWhen').value;
   const query = document.getElementById('filterQuery').value.trim().toLowerCase();
-  const today = toDateStr(new Date());
+  const clock = studyClock();
   const listPresentationsByScheduleId = new Map();
   const getListPresentations = (schedule) => {
     if (!['industry', 'stock'].includes(schedule.category)) return [];
@@ -860,8 +886,8 @@ function renderScheduleList() {
   };
   const list = schedules.filter(s => {
     if (cat && s.category !== cat) return false;
-    if (when === 'upcoming' && s.event_date < today) return false;
-    if (when === 'past' && s.event_date >= today) return false;
+    if (when === 'upcoming' && !isUpcomingEvent(s,clock)) return false;
+    if (when === 'past' && isUpcomingEvent(s,clock)) return false;
     if (!query) return true;
     const presText = getListPresentations(s)
       .map(p => `${p.members?.name || ''} ${p.topic || ''}`).join(' ');
@@ -878,7 +904,7 @@ function renderScheduleList() {
     return;
   }
   tbody.innerHTML = list.map(s => {
-    const past = s.event_date < today;
+    const past = !isUpcomingEvent(s,clock);
     const memo = extractScheduleMemo(s.description);
     const pres = getListPresentations(s);
     const presHtml = pres.length
@@ -897,7 +923,7 @@ function renderScheduleList() {
       <td class="muted" style="font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(memo || '-')}</td>
       <td>
         <div style="display:flex;gap:4px;flex-wrap:wrap;">
-          <button type="button" class="btn" onclick="copyScheduleToClipboard('${s.id}',event)">일정 복사</button>
+          <button type="button" class="btn" onclick="copyScheduleToClipboard('${s.id}',event)">안내문 복사</button>
           <button type="button" class="btn" onclick="editSchedule('${s.id}')">수정</button>
           <button type="button" class="btn" style="color:var(--up);border-color:var(--up);" onclick="confirmDelete('${s.id}')">삭제</button>
         </div>
@@ -922,7 +948,7 @@ function renderScheduleList() {
       ${presHtml ? `<div class="schedule-mobile-card-pres">${presHtml}</div>` : ''}
       <div class="schedule-mobile-card-actions">
         <button type="button" class="btn btn-primary" onclick="showDetail('${s.id}',event)">상세 보기</button>
-        <button type="button" class="btn" onclick="copyScheduleToClipboard('${s.id}',event)">일정 복사</button>
+        <button type="button" class="btn" onclick="copyScheduleToClipboard('${s.id}',event)">안내문 복사</button>
         <button type="button" class="btn" onclick="editSchedule('${s.id}')">수정</button>
       </div>
     </article>`;
@@ -968,7 +994,8 @@ function showScheduleFormError(message, field) {
 }
 
 function getSelectedScheduleEventType() {
-  return document.getElementById('s-event-type').value || 'study';
+  const type = document.getElementById('s-event-type').value;
+  return ['cycle','repeat'].includes(type) ? 'study' : type || 'study';
 }
 
 function getSelectedScheduleCategory() {
@@ -1018,22 +1045,25 @@ function handleScheduleThemeChange() {
   updateScheduleSeriesPreview();
 }
 
-let studyCycleMode = false;
+function registrationMode() {
+  return editingScheduleId ? 'single' : document.getElementById('s-event-type').value;
+}
 
 function isStudyCycleEnabled() {
-  return studyCycleMode && isScheduleSeriesEnabled();
+  return registrationMode() === 'cycle' && isScheduleSeriesEnabled();
 }
 
 function isScheduleSeriesEnabled() {
   const category = getSelectedScheduleCategory();
   return !editingScheduleId &&
     isPresentationSchedule({ category }) &&
-    document.getElementById('s-series').checked;
+    ['cycle','repeat'].includes(registrationMode());
 }
 
-function updateScheduleSeriesPreview(resetSelection = false) {
+function updateScheduleSeriesPreview() {
   const eventType = getSelectedScheduleEventType();
   const themeSelect = document.getElementById('s-category');
+  const studyCycleMode = registrationMode() === 'cycle';
   if (studyCycleMode && !editingScheduleId && eventType === 'study') {
     themeSelect.value = getNextStudyCycleState(schedules, normalizePresentationOrder(members, presOrder), {
       startDate: document.getElementById('s-date').value, presentations,
@@ -1044,12 +1074,12 @@ function updateScheduleSeriesPreview(resetSelection = false) {
   const studyName = category === 'stock' ? '기업스터디' : '산업스터디';
   const eligible = !editingScheduleId && isPresentationSchedule({ category });
   const section = document.getElementById('scheduleSeriesSection');
-  const checkbox = document.getElementById('s-series');
+  const series = isScheduleSeriesEnabled();
   const preview = document.getElementById('scheduleSeriesPreview');
   const saveButton = document.getElementById('saveScheduleBtn');
   const guide = document.getElementById('scheduleFormGuide');
 
-  if (resetSelection) checkbox.checked = eligible;
+
   const cycle = eligible && studyCycleMode;
   const sessionCount = cycle ? Math.ceil(normalizePresentationOrder(members, presOrder).length / PRESENTATION_GROUP_SIZE) : 3;
   document.getElementById('scheduleSeriesLabel').textContent = cycle
@@ -1057,12 +1087,12 @@ function updateScheduleSeriesPreview(resetSelection = false) {
   document.getElementById('scheduleSeriesHelp').textContent = cycle
     ? '현재 발표 순서의 처음부터 활동 멤버 전원을 한 번씩 편성합니다. 저장 후 개별 날짜를 변경할 수 있습니다.'
     : '자동 제목·테마·시간·장소를 세 일정에 동일하게 적용합니다.';
-  checkbox.disabled = !eligible;
-  section.hidden = !eligible;
+
+  section.hidden = !series;
   guide.textContent = editingScheduleId
     ? '선택한 일정 한 건만 수정하며, 연결된 발표 순서는 저장 후 자동으로 다시 맞춰집니다.'
     : eligible
-      ? '발표 테마와 시작일을 한 번만 입력하면 2주 간격의 3회 일정과 발표자가 자동 편성됩니다.'
+      ? (cycle ? '첫 날짜를 기준으로 회원 전원을 2주 간격으로 편성합니다.' : series ? '같은 테마로 2주 간격의 일정 3건을 등록합니다.' : '선택한 날짜에 스터디 한 건만 등록합니다.')
       : eventType === 'dinner'
         ? '회식은 선택한 날짜에 한 번 등록되며 제목은 자동으로 정해집니다.'
         : '기타 일정은 선택한 날짜에 한 번만 등록됩니다.';
@@ -1071,7 +1101,7 @@ function updateScheduleSeriesPreview(resetSelection = false) {
 
   if (!eligible) {
     preview.textContent = '';
-  } else if (!checkbox.checked) {
+  } else if (!series) {
     preview.textContent = '이번 일정만 1회 등록합니다.';
   } else {
     const startDate = document.getElementById('s-date').value;
@@ -1128,8 +1158,11 @@ function openForm(prefill={}) {
   }
   formReturnFocus = document.activeElement;
   editingScheduleId = prefill.id || null;
-  studyCycleMode = !editingScheduleId && prefill.studyCycle === true;
-  document.getElementById('formTitle').textContent = editingScheduleId ? '일정 수정' : studyCycleMode ? '다음 스터디 시작' : '일정 추가';
+  const studyCycleMode = !editingScheduleId && prefill.studyCycle === true;
+  for (const opt of document.querySelectorAll('#s-event-type option[value="cycle"],#s-event-type option[value="repeat"]')) {
+    opt.hidden = opt.disabled = Boolean(editingScheduleId);
+  }
+  document.getElementById('formTitle').textContent = editingScheduleId ? '일정 수정' : '일정 등록';
   showScheduleFormError('');
   const catVal = prefill.category || getPresentationTurnState(
     presentations, normalizePresentationOrder(members, presOrder), { schedules }
@@ -1138,7 +1171,7 @@ function openForm(prefill={}) {
   formOriginalScheduleType = editingScheduleId ? eventType : null;
   formOriginalScheduleCategory = editingScheduleId ? catVal : null;
   formOriginalScheduleTitle = editingScheduleId ? String(prefill.title || '') : '';
-  document.getElementById('s-event-type').value = eventType;
+  document.getElementById('s-event-type').value = studyCycleMode ? 'cycle' : eventType;
   document.getElementById('s-category').value = isPresentationSchedule({ category: catVal })
     ? catVal
     : 'industry';

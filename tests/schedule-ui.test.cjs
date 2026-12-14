@@ -183,7 +183,7 @@ test('schedule copy UI has no Kakao SDK dependency or Kakao-only naming', () => 
   assert.match(calendar, /function buildScheduleClipboardText/);
   assert.match(calendar, /async function copyScheduleToClipboard/);
   assert.match(calendar, /id="detailScheduleCopyBtn"/);
-  assert.equal((calendar.match(/>일정 복사<\/button>/g) || []).length, 4);
+  assert.equal((calendar.match(/>안내문 복사<\/button>/g) || []).length, 4);
   assert.match(read('app.html'), /id="page-frame"[^>]*allow="clipboard-write"/);
 });
 
@@ -207,7 +207,7 @@ test('schedule form previews and saves a three-session presentation series', () 
     'async function confirmDelete',
   );
 
-  assert.match(source, /id="s-series"[\s\S]*checked/);
+  assert.match(source, /value="study">개별 스터디 · 1회/);
   assert.match(source, /2주 간격으로 3회 자동 등록/);
   assert.match(source, /id="scheduleSeriesPreview"[\s\S]*aria-live="polite"/);
   assert.match(source, /선택한 일정 한 건만 수정/);
@@ -227,7 +227,7 @@ test('schedule form previews and saves a three-session presentation series', () 
   assert.match(source, /function getSelectedScheduleCategory\(\)[\s\S]*getScheduleCategoryForEventType/);
   assert.match(source, /themeSelect\.disabled = !isStudy/);
   assert.match(source, /otherTitleInput\.disabled = !isOther/);
-  assert.match(source, /발표 순서에 입력한 종목·산업명이 일정 제목에 자동 표시됩니다/);
+  assert.match(source, /발표 준비에서 입력한 종목·산업명이 일정 제목에 자동 표시됩니다/);
   assert.match(source, /<option value="stock">기업 분석<\/option>/);
   assert.match(source, /기타 일정 이름 \(선택\)/);
   assert.doesNotMatch(source, /id="s-title-preview"|updateScheduleTitlePreview/);
@@ -467,10 +467,10 @@ test('one study tab covers calendar, preparation and history', () => {
   assert.equal((mobile.match(/<button /g) || []).length, 5);
   for (const page of ['schedule-calendar.html','schedule-order.html','presentations.html']) {
     const tabs = read(page).split('<nav class="schedule-view-tabs"')[1].split('</nav>')[0];
-    assert.match(tabs, />일정<.*>발표 순서<.*>발표 기록</s);
+    assert.match(tabs, />일정<.*>발표 준비<.*>발표 기록</s);
     assert.equal((tabs.match(/aria-current="page"/g) || []).length,1);
   }
-  assert.match(source, /runQuickRoute\('presentations\?view=prepare'\)/);
+  assert.match(source, /runQuickRoute\('presentations\?view=prepare&focus=mine'\)/);
   assert.doesNotMatch(source, /data-page="schedule-order"/);
   assert.match(source, /if \(page === 'schedule-order'\)[\s\S]*params\.set\('view', 'prepare'\)/);
   assert.match(source, /framePage = parsed\.page === 'presentations' && parsed\.params\.get\('view'\) === 'prepare'/);
@@ -493,7 +493,7 @@ test('study summary follows the next unfinished assignment and carries its id to
     scheduleDataReady:true, studyMember:{id:'m'}, CAT_LABEL:{stock:'기업 분석'},
     getNextPresentationInputPlanItem: plan => plan.next,
     findCurrentPresentationDraft:()=>null, getPresentationDisplayInfo:()=>({topic:''}),
-    getPresentationReadiness:()=> '주제 미입력', escapeHtml:String, formatScheduleDate:String,
+    getPresentationReadiness:()=> '미등록', escapeHtml:String, formatScheduleDate:String,
     goToSchedulePage: target=>{route=target}
   };
   vm.runInNewContext(sourceSection(calendar,'function renderStudyTurn','function toggleStudyCalendar'),ctx);
@@ -537,7 +537,7 @@ test('presentation management uses prepare and history views without a duplicate
   const dashboard = read('index.html');
 
   assert.match(prepare, /<h1 class="page-title">스터디<\/h1>/);
-  assert.match(prepare, /class="active" aria-current="page">발표 순서<\/button>/);
+  assert.match(prepare, /class="active" aria-current="page">발표 준비<\/button>/);
   assert.match(prepare, /presentations\?view=history/);
   assert.doesNotMatch(prepare, /id="calGrid"/);
 
@@ -838,4 +838,39 @@ test('schedule table shows escaped presentation topics from the effective roster
   assert.doesNotMatch(source, /escapeHtml\(s\.title\)|escapeHtml\(schedule\.title\)/);
   assert.equal(context.getPresentationTopicLabel({ topic: '반도체 > 삼성전자' }), '삼성전자');
   assert.equal(context.getPresentationTopicLabel({ topic: null }), '종목 미입력');
+});
+
+test('study clock uses Seoul time and removes timed events at start',()=>{
+  const ctx={};
+  vm.runInNewContext(sourceSection(read('schedule-calendar.html'),'function studyClock','let lastStudyClock'),ctx);
+  const clock=ctx.studyClock(Date.parse('2026-12-14T11:00:00Z'));
+  const check=(event_time,event_date='2026-12-14')=>ctx.isUpcomingEvent({event_time,event_date},clock);
+  assert.equal(check('20:00:00'),false);
+  assert.equal(check('20:01'),true);
+  assert.equal(check(null),true);
+  assert.equal(check(null,'2026-12-13'),false);
+  assert.equal(ctx.studyClock(Date.parse('2026-12-14T15:00:00Z')).day,'2026-12-15');
+});
+test('my history and topic category toggle independently',()=>{
+  const fields={filterMember:{value:''},filterCategory:{value:''}};
+  const ctx={document:{getElementById:id=>fields[id]},applyFilter(){},historyOwner:'me'};
+  vm.runInNewContext(sourceSection(read('presentations.html'),'function quickHistory','function resetPresentationFilters'),ctx);
+  for(const key of ['mine','stock','industry'])ctx.quickHistory(key);
+  assert.equal(fields.filterMember.value,'me');
+  assert.equal(fields.filterCategory.value,'industry');
+  ctx.quickHistory('mine');
+  assert.equal(fields.filterMember.value,'');
+  assert.equal(fields.filterCategory.value,'industry');
+});
+test('only explicit batch types create multiple schedules and edits stay single',()=>{
+  const field={value:'study'};
+  const ctx={editingScheduleId:null,document:{getElementById:()=>field},getSelectedScheduleCategory:()=> 'stock',isPresentationSchedule:()=>true};
+  vm.runInNewContext(sourceSection(read('schedule-calendar.html'),'function registrationMode','function updateScheduleSeriesPreview'),ctx);
+  for(const type of ['study','dinner','other','cycle','repeat']){
+    field.value=type;
+    assert.equal(ctx.isScheduleSeriesEnabled(),['cycle','repeat'].includes(type));
+    assert.equal(ctx.isStudyCycleEnabled(),type==='cycle');
+  }
+  ctx.editingScheduleId='one';
+  assert.equal(ctx.isScheduleSeriesEnabled(),false);
 });

@@ -66,3 +66,16 @@ body .schedule-upcoming-card>.card-head{padding:0 3px;margin-bottom:10px}
   #upcomingList .upcoming-actions{margin-left:0}
   #upcomingList .upcoming-presenters{margin-left:-62px;margin-top:16px}
 }
+
+/* Study shortcuts and status labels */
+body .schedule-topbar .schedule-topbar-actions>.schedule-add-button{grid-column:-2/-1}
+#studyTurn:not([hidden]){margin-top:14px}
+#upcomingList>.upcoming-item:only-child{grid-column:1/-1}
+#upcomingList .study-countdown{color:var(--text);font-size:13px;font-weight:700}
+#upcomingList small[data-progress="준비 완료"]{background:#d7f7e9;color:#07583d}
+#upcomingList small[data-progress="주제 등록"]{background:#fff0bf;color:#704300}
+#upcomingList small[data-progress="미등록"]{background:#ffe3e3;color:#942020}
+#upcomingList small[data-progress="발표 완료"]{background:#e2eaf2;color:#314863}
+.person.started::before,.person.pending::before,.person.ready::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#d99312}
+.person.pending::before{background:#e06464}
+.person.ready::before{background:#22b583}

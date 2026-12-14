@@ -98,9 +98,9 @@ test('impact names changed members and readiness requires substantive topic, rea
   const message = context.describePresentationPlanChanges(plan(['a', 'b']), plan(['b', 'a']));
   assert.match(message, /가: 2026-10-10 → 2026-10-11/);
   assert.match(message, /나: 2026-10-11 → 2026-10-10/);
-  assert.equal(context.getPresentationReadiness({ topic: ' ' }), '주제 미입력');
-  assert.equal(context.getPresentationReadiness({ topic: '삼성전자', reason: '분석', risk: ' ' }), '내용 작성 중');
-  assert.equal(context.getPresentationReadiness({ topic: '삼성전자', reason: '분석', risk: '경쟁' }), '내용 입력 완료');
+  assert.equal(context.getPresentationReadiness({ topic: ' ' }), '미등록');
+  assert.equal(context.getPresentationReadiness({ topic: '삼성전자', reason: '분석', risk: ' ' }), '주제 등록');
+  assert.equal(context.getPresentationReadiness({ topic: '삼성전자', reason: '분석', risk: '경쟁' }), '준비 완료');
 });
 
 test('unassigned draft appears only in its next round, not every future round', () => {
@@ -112,14 +112,15 @@ test('unassigned draft appears only in its next round, not every future round', 
     members: [{ id: 'a', name: '회원' }], presentations: [], schedules: [], presentationDraftEpoch: null,
     CAT_LABEL: { stock: '기업 분석' }, escapeHtml: value => value,
     findCurrentPresentationDraft: () => ({ topic: '삼성전자', reason: '의견', risk: '경쟁' }),
+    getPlanItemDoneMemberIds: () => new Set(),
     getNextPresentationInputPlanItem: () => items[0],
   };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/utils/presentation.js'), 'utf8'), context);
   vm.runInContext(section('function getPresentationReadiness', 'function renderMyPresentationCard'), context);
   context.renderRoundReadiness({ items });
-  assert.match(container.children[0].children[0].textContent, /삼성전자 · 내용 입력 완료/);
-  assert.match(container.children[1].children[0].textContent, /주제 미정 · 주제 미입력/);
+  assert.match(container.children[0].children[0].textContent, /삼성전자 · 준비 완료/);
+  assert.match(container.children[1].children[0].textContent, /주제 미정 · 미등록/);
 });
 
 test('an industry stock switches to free topic atomically and reopens with its contents', async () => {
@@ -192,7 +193,7 @@ test('free readiness needs core contents but optional questions do not block com
   const { context } = modal();
   vm.runInContext(section('function getPresentationReadiness', 'function renderRoundReadiness'), context);
   const free = { category: 'industry', topic: '2027년 전망 > [자유 주제] 반도체' };
-  assert.equal(context.getPresentationReadiness(free), '내용 작성 중');
-  assert.equal(context.getPresentationReadiness({ ...free, reason: '수요 전망' }), '내용 입력 완료');
-  assert.equal(context.getPresentationReadiness({ ...free, topic: '반도체', reason: '투자 의견' }), '내용 작성 중');
+  assert.equal(context.getPresentationReadiness(free), '주제 등록');
+  assert.equal(context.getPresentationReadiness({ ...free, reason: '수요 전망' }), '준비 완료');
+  assert.equal(context.getPresentationReadiness({ ...free, topic: '반도체', reason: '투자 의견' }), '주제 등록');
 });

@@ -378,8 +378,8 @@ window.addEventListener('appinstalled',()=>{
     <div class="app-sheet-handle" aria-hidden="true"></div>
     <div class="app-sheet-head"><div><h2 id="quickAddTitle">등록 및 주문</h2><p>하려는 작업을 선택하세요.</p></div><button type="button" class="app-sheet-close" onclick="closeQuickAdd()" aria-label="등록 메뉴 닫기">×</button></div>
     <div class="sheet-action-list">
-      <button type="button" data-admin-only hidden onclick="runQuickRoute('schedule-calendar?action=new')"><strong>스터디 일정 등록</strong><span>날짜·시간·장소를 등록합니다.</span></button>
-      <button type="button" onclick="runQuickRoute('presentations?view=prepare')"><strong>발표 주제 등록</strong><span>자동 배정된 순서와 발표종목을 확인합니다.</span></button>
+      <button type="button" data-admin-only hidden onclick="runQuickRoute('schedule-calendar?action=new')"><strong>스터디 일정 등록</strong><span>정기·개별 스터디, 회식, 기타 일정을 등록합니다.</span></button>
+      <button type="button" onclick="runQuickRoute('presentations?view=prepare&focus=mine')"><strong>내 발표 준비</strong><span>배정된 발표의 주제를 등록하거나 수정합니다.</span></button>
       <button type="button" onclick="runQuickRoute('top-picks?action=new')"><strong>탑픽 등록</strong><span>투자 아이디어와 목표가를 등록합니다.</span></button>
       <button type="button" onclick="runQuickRoute('members?desk=1&side=buy')"><strong>매수 주문</strong><span>배정 예수금 내에서 지정가로 주문합니다.</span></button>
       <button type="button" onclick="runQuickRoute('members?desk=1&side=sell')"><strong>매도 주문</strong><span>보유 종목에서 매도할 수량을 선택합니다.</span></button>
@@ -512,7 +512,7 @@ function routeFrameSrc(route, freshToken) {
   const parsed = normalizeRoute(route);
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
-  if (['schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261213.15');
+  if (['schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261215.1');
   if (freshToken) params.set('v', freshToken);
   if (parsed.page === 'index') params.set('homeVersion','20261214.1');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');

@@ -25,7 +25,7 @@
   </style>
 <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 
-  <link rel="stylesheet" href="study.css?v=20261213.15">
+  <link rel="stylesheet" href="study.css?v=20261215.1">
 </head>
 <body>
 <div class="layout" style="display:block;"><main class="main">
@@ -38,7 +38,7 @@
     </div>
     <nav class="schedule-view-tabs" aria-label="스터디 화면 전환">
       <button type="button" onclick="goToSchedulePage('schedule-calendar')">일정</button>
-      <button type="button" class="active" aria-current="page">발표 순서</button>
+      <button type="button" class="active" aria-current="page">발표 준비</button>
       <button type="button" onclick="goToSchedulePage('presentations?view=history')">발표 기록</button>
     </nav>
   </div>
@@ -1177,9 +1177,9 @@ function describePresentationPlanChanges(before, after) {
 }
 
 function getPresentationReadiness(draft) {
-  if (!parsePresentationStockName(draft).trim()) return '주제 미입력';
-  if (isFreePresentation(draft)) return draft.reason?.trim() ? '내용 입력 완료' : '내용 작성 중';
-  return draft.reason?.trim() && draft.risk?.trim() ? '내용 입력 완료' : '내용 작성 중';
+  if (!parsePresentationStockName(draft).trim()) return '미등록';
+  if (isFreePresentation(draft)) return draft.reason?.trim() ? '준비 완료' : '주제 등록';
+  return draft.reason?.trim() && draft.risk?.trim() ? '준비 완료' : '주제 등록';
 }
 
 function renderRoundReadiness(plan) {
@@ -1195,7 +1195,12 @@ function renderRoundReadiness(plan) {
   for (const item of [selected, ...plan.items.filter(i => i.schedule.id !== selected.schedule.id)]) {
     const current = item === selected;
     const section = document.createElement(current ? 'section' : 'details');
+    const done = getPlanItemDoneMemberIds(item,schedules,presentations);
     const entries = (item.memberIds || []).map(id => {
+      if (done.has(String(id))) {
+        const finished = getLinkedSchedulePresentations(item.schedule,schedules,presentations).find(p=>String(p.member_id)===String(id) && p.status==='done');
+        return {member:members.find(m=>String(m.id)===String(id)),draft:finished,state:'발표 완료'};
+      }
       const member = members.find(m => String(m.id) === String(id));
       let draft = findCurrentPresentationDraft(presentations, id, {
         scheduleId: item.schedule.id, draftEpoch: presentationDraftEpoch,
@@ -1206,7 +1211,7 @@ function renderRoundReadiness(plan) {
       }
       return { member, draft, state: getPresentationReadiness(draft) };
     });
-    const complete = entries.filter(entry => entry.state === '내용 입력 완료').length;
+    const complete = entries.filter(entry => entry.state.endsWith('완료')).length;
     const tag = current ? 'h3' : 'summary';
     section.innerHTML = '<' + tag + '>' + escapeHtml(item.schedule.event_date + ' · ' + (CAT_LABEL[item.schedule.category] || '발표')) + '</' + tag + '>' +
       '<p class="muted">' + escapeHtml([item.schedule.event_time?.slice(0, 5), item.schedule.location].filter(Boolean).join(' · ') || '시간·장소 미정') +
@@ -1214,7 +1219,7 @@ function renderRoundReadiness(plan) {
     for (const entry of entries) {
       const row = document.createElement('p');
       row.textContent = (entry.member?.name || '발표자') + ' · ' + (entry.draft?.topic || '주제 미정').replace('[자유 주제]', '[기타]') + ' · ' + entry.state;
-      row.className = entry.state === '내용 입력 완료' ? 'person ready' : 'person';
+      row.className = entry.state === '발표 완료' ? 'person finished' : entry.state === '준비 완료' ? 'person ready' : entry.state === '주제 등록' ? 'person started' : 'person pending';
       section.appendChild(row);
     }
     if (!current) {
@@ -1239,7 +1244,7 @@ function renderMyPresentationCard(plan) {
   }) : null;
   card.hidden = false;
   if (!item) {
-    card.innerHTML = '<div><span class="presentation-order-eyebrow">내 다음 발표</span><h2>다음 발표 일정 미정</h2><p>발표일이 배정되면 여기에서 주제를 등록할 수 있어요.</p></div>';
+    card.innerHTML = '<div><span class="presentation-order-eyebrow">내 다음 발표</span><h2>다음 발표 배정 대기</h2><p>발표일이 배정되면 여기에서 주제를 등록할 수 있어요.</p></div>';
     return;
   }
   const date = item.schedule.event_date;
@@ -1254,7 +1259,7 @@ function renderMyPresentationCard(plan) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn btn-primary';
-  button.textContent = draft?.topic ? '내 발표 수정' : '발표 등록';
+  button.textContent = draft?.topic ? (getPresentationReadiness(draft)==='준비 완료' ? '내 발표 수정' : '발표 내용 작성') : '발표 주제 등록';
   button.onclick = () => {
     if (draft?.topic) { openPresEditModal(member, draft); return; }
     const row = [...document.querySelectorAll('.pres-member-row')].find(el => String(el.dataset.memberId) === String(member.id));
@@ -1450,7 +1455,7 @@ function guessNextTurn() {
     ? '<strong style="color:var(--accent);">' + escapeHtml(when) + '</strong>' +
       '<span class="presentation-turn-category">' + escapeHtml(categoryLabel) + '</span>' +
       '<span>발표자 <strong>' + nextNames.map(escapeHtml).join(' → ') + '</strong></span>' +
-      (nextNames.length < PRESENTATION_GROUP_SIZE ? ' · 이번 사이클 마지막' : '')
+      (nextNames.length < PRESENTATION_GROUP_SIZE ? ' · 이번 발표 순서의 마지막 회차' : '')
     : '활성 발표자가 없습니다.';
   guide.innerHTML = visibleSchedule ? (nextNames.length && nextNames.length < PRESENTATION_GROUP_SIZE ? '이번 사이클 마지막' : '') : guideHtml;
   loadIndustryNameForContext(plan, category);
@@ -1500,10 +1505,12 @@ async function init() {
   renderMemberPresPanel();
   document.getElementById('editOrder').hidden = !adminUser;
   updatePanelGuide();
-  if (requestedScheduleId && new URLSearchParams(location.search).get('focus') === 'mine' && presentationCurrentMember) {
+  const focus = new URLSearchParams(location.search).get('focus');
+  if (focus === 'order') document.querySelector('.pres-member-row')?.scrollIntoView({block:'center'});
+  if (focus === 'mine' && presentationCurrentMember) {
     const plan = getAutomaticPresentationPlan();
     const chosen = getFocusedPresentationPlanItem(plan);
-    if (chosen && chosen === getMemberPresentationPlanItem(plan, presentationCurrentMember.id)) {
+    if (!requestedScheduleId || (chosen && chosen === getMemberPresentationPlanItem(plan, presentationCurrentMember.id))) {
       document.querySelector('#myPresentationCard button')?.click();
     }
   }

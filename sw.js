@@ -1,5 +1,5 @@
 const APP_VERSION = '20261127.1';
-const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice4-ui20";
+const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-ui21";
 const STYLE_URL = `./css/style.css?v=${APP_VERSION}`;
 
 const APP_SHELL = [
@@ -127,7 +127,7 @@ self.addEventListener('message',event=>{
     event.waitUntil(syncBadge(msg.count));
 });
 
-// Only opaque identifiers and state are included in the encrypted push.
+// Only opted-in devices receive a server-formatted detail.
 self.addEventListener('push',event=>{
   let data={};
   try{data=event.data.json()}catch{}
@@ -137,7 +137,7 @@ self.addEventListener('push',event=>{
   const id=/^[a-f0-9-]{36}$/.test(data.request)?data.request:'';
   event.waitUntil(Promise.all([
     syncBadge(),
-    self.registration.showNotification(study?'SSS · 일정 알림':'SSS · 매매 알림',{body,icon:'./assets/sss-navy-180.png',tag:'sss-'+(study?data.kind+'-':'')+id,data:{id,study,kind:data.kind}}),
+    self.registration.showNotification(data.detail?.title||(study?'SSS · 일정 알림':'SSS · 매매 알림'),{body:data.detail?.body||body,icon:'./assets/sss-navy-180.png',tag:'sss-'+(study?data.kind+'-':'')+id,data:{id,study,kind:data.kind}}),
     self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>list.forEach(c=>c.postMessage('sss-notices')))
   ]));
 });

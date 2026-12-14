@@ -11,12 +11,12 @@
   <script src="appearance.js?v=20261213.14a"></script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="수직주식스터디">
-  <meta name="application-name" content="수직주식스터디">
+  <meta name="apple-mobile-web-app-title" content="수지주식스터디">
+  <meta name="application-name" content="수지주식스터디">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="manifest" href="manifest.webmanifest?v=20261213.12">
+  <link rel="manifest" href="manifest.webmanifest?v=20261214.4">
   <link rel="apple-touch-icon" href="assets/sss-navy-180.png">
-  <title>수직주식스터디</title>
+  <title>수지주식스터디</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <script>
     // Older installations can keep the previous shared stylesheet in cache.
@@ -175,6 +175,12 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
     .sss-dark #noticePanel footer button:not(#noticeToggle){background:#304666;color:white}
     .sss-dark #noticePanel #noticeToggle{background:#ffda81;color:#13233b}
     #noticePanel #noticeHelp{font-size:13px;line-height:1.55}
+    .sidebar .logo{padding-inline:14px;gap:7px;white-space:nowrap}
+    .study-name{font-size:13px;font-weight:600;letter-spacing:-.03em;white-space:nowrap}
+    .mobile-appbar .study-heading{display:flex;flex-direction:column;min-width:0;line-height:1.25;gap:2px}
+    .mobile-appbar .study-name{color:#ffda81;font-size:12px}
+    .mobile-appbar .mobile-brand-home{flex-shrink:0}
+    @media(max-width:359px){.mobile-appbar .study-name{font-size:11px}.mobile-appbar .mobile-brand-wrap{gap:3px}}
 @media(max-width:415px){.mobile-appbar .mobile-appbar-actions{gap:2px}.mobile-appbar .mobile-icon-btn,.mobile-appbar .noticeBell{min-width:36px;width:36px;padding:0}.mobile-appbar .mobile-add-btn{padding:0 7px}}
 @media(max-width:359px){.mobile-appbar .mobile-brand-home{width:32px}.mobile-appbar .mobile-appbar-actions{gap:0}.mobile-appbar .mobile-page-title{font-size:12px}}
 </style>
@@ -188,13 +194,13 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 <div id="refreshStatus" role="status" aria-live="polite" hidden></div>
 <dialog id="pwaGuide" aria-labelledby="pwaHeading">
 <section>
-<header><img width="49" height="49" src="assets/sss-navy-180.png" alt="" style="border-radius:12px"><div><h2 id="pwaHeading">수직주식스터디 홈 화면에 추가</h2><p>스터디 펀드 · 멤버용 웹앱</p></div></header>
+<header><img width="49" height="49" src="assets/sss-navy-180.png" alt="" style="border-radius:12px"><div><h2 id="pwaHeading">수지주식스터디 홈 화면에 추가</h2><p>스터디 펀드 · 멤버용 웹앱</p></div></header>
 <div id="pwaSetup" style="margin-top:20px">
 <p id="pwaHint" hidden>카카오톡 등에서 열었다면 메뉴에서 외부 브라우저로 열기를 선택하세요. 아이폰은 Safari, 안드로이드는 Chrome을 이용하세요.</p>
 <div class="pwa-row"><button type="button" id="pwaIos">아이폰</button><button type="button" id="pwaAndroid">안드로이드</button></div>
 <ol id="pwaApple" class="pwa-steps"><li><b>Safari</b>에서 이 페이지를 여세요.</li><li><b>공유 → 홈 화면에 추가</b>를 선택하세요.</li><li>‘웹 앱으로 열기’가 보이면 켜고 <b>추가</b>를 누르세요.</li></ol>
 <ol id="pwaChrome" class="pwa-steps" hidden><li><b>Chrome</b>에서 이 페이지를 여세요.</li><li>오른쪽 위 <b>⋮ → 설치 및 바로가기 만들기 → 설치</b>를 누르세요.</li><li>‘홈 화면에 추가’가 보이면 선택한 뒤 <b>앱 설치</b>를 누르세요.</li></ol>
-<button id="pwaInstall" type="button" hidden>수직주식스터디 설치</button>
+<button id="pwaInstall" type="button" hidden>수지주식스터디 설치</button>
 <p>설치 후 홈 화면의 SSS 아이콘을 눌러 본인 계정으로 로그인하세요. 시세 조회와 매매 주문에는 인터넷 연결이 필요합니다.</p>
 </div>
 <details id="pwaQr"><summary>멤버 설치용 QR코드</summary><img id="pwaCode" style="image-rendering:pixelated" width="205" height="205" alt="SSS 공통 설치 링크 QR코드" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACkAAAApCAAAAACNC18qAAABCElEQVR4nMVU0Q7DQAji/3/aJa2AeF3St3Zbl1ZOD+REvb3wPRL3Vbger/v9qIiQvYivAP6hEgSm6ALVayISyAvT8P79QXZCpcUDMmRoMitycF+fxX0ms0I7KF3EubNwCxZPcjDpFBxWFU7t/UiH3n5wh+Cq27eU4SZBQlLf9VPPjsEaOuvhkFjUMHMmiNxrfK17iEv+tJx7f1hPbSh3cjHSrlh0Vs+cUOPCzRiuGn1f+iFUCNetZRZtG0tuh7OiTkZDKR3itdFhn/AThpcO5e1o0nPbznNEk0CgubE5Q8gCQ62cNsromC3/PENmU1CLdk6bUS/mz54UMkCe7QfubhFrp5deXd8ifx8ad8FMFqUTAAAAAElFTkSuQmCC"><span id="pwaLink"></span></details>
@@ -212,7 +218,7 @@ function openInstallGuide(landing=false){
    by('Apple').hidden=!ios;by('Chrome').hidden=ios;
    by('Ios').setAttribute('aria-pressed',String(ios));by('Android').setAttribute('aria-pressed',String(!ios));
  };
- by('Heading').textContent=standalone?'수직주식스터디 설치 링크 공유':'수직주식스터디 홈 화면에 추가';
+ by('Heading').textContent=standalone?'수지주식스터디 설치 링크 공유':'수지주식스터디 홈 화면에 추가';
  by('Setup').hidden=standalone;
  by('Ios').onclick=()=>select(true);by('Android').onclick=()=>select(false);select(!android);
  by('Hint').hidden=!/KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|; wv\)/i.test(ua);
@@ -230,10 +236,10 @@ function openInstallGuide(landing=false){
  };
  by('Share').hidden=!navigator.share;
  by('Share').onclick=async()=>{
-   try{await navigator.share({title:'수직주식스터디',text:'수직주식스터디 홈 화면 설치 안내',url})}
+   try{await navigator.share({title:'수지주식스터디',text:'수지주식스터디 홈 화면 설치 안내',url})}
    catch(e){if(e.name!=='AbortError')by('Notice').textContent='링크 복사를 이용하세요.'}
  };
- by('Enter').textContent=landing?'수직주식스터디 열기':'닫기';
+ by('Enter').textContent=landing?'수지주식스터디 열기':'닫기';
  by('Enter').onclick=()=>guide.close();
  guide.onclose=()=>{if(landing)location.replace('app.html')};
  by('Notice').textContent='';
@@ -241,7 +247,7 @@ function openInstallGuide(landing=false){
 }
 window.addEventListener('appinstalled',()=>{
  installOffer=null;document.getElementById('pwaInstall').hidden=true;
- document.getElementById('pwaNotice').textContent='설치가 완료됐습니다. 홈 화면에서 수직주식스터디를 여세요.';
+ document.getElementById('pwaNotice').textContent='설치가 완료됐습니다. 홈 화면에서 수지주식스터디를 여세요.';
 });
 </script>
 <div class="layout">
@@ -251,7 +257,9 @@ window.addEventListener('appinstalled',()=>{
       <button class="mobile-brand mobile-brand-home" type="button" onclick="loadPage('index')" aria-label="SSS 홈으로 이동">
         <img class="mobile-brand-mark" src="assets/sss-navy-180.png" alt="" width="32" height="32" style="border-radius:8px;padding:0;box-shadow:none;border:0">
       </button>
-      <span class="mobile-page-title" id="mobilePageTitle" aria-live="polite">홈</span>
+      <span class="study-heading"><span class="study-name">수지주식스터디</span>
+        <span class="mobile-page-title" id="mobilePageTitle" aria-live="polite">홈</span>
+      </span>
     </div>
     <div class="mobile-appbar-actions">
       <button type="button" class="noticeBell" aria-label="일정·매매 알림" onclick="openNotices()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a3 3 0 0 0 4 0"/></svg><b hidden></b></button>
@@ -267,7 +275,7 @@ window.addEventListener('appinstalled',()=>{
   <nav class="sidebar">
     <a href="#" onclick="loadPage('index');return false;" class="logo" style="text-decoration:none;color:inherit;cursor:pointer;">
       <img width="28" height="28" src="assets/sss-navy-180.png" alt="" style="border-radius:7px">
-      SSS
+      <strong>SSS</strong> <span class="study-name">수지주식스터디</span>
     </a>
 
     <button type="button" class="noticeBell" id="deskBell" aria-label="일정·매매 알림" onclick="openNotices()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a3 3 0 0 0 4 0"/></svg>일정·매매 알림<b hidden></b></button>
@@ -529,7 +537,7 @@ function updateActiveNavigation(page) {
   const pageLabel = PAGE_LABELS[page] || 'SSS';
   document.getElementById('mobilePageTitle').textContent = pageLabel;
   document.getElementById('page-frame').title = pageLabel + ' 화면';
-  document.title = navigator.maxTouchPoints > 0 || new URLSearchParams(location.search).has('install') ? '수직주식스터디' : 'SSS · ' + pageLabel;
+  document.title = navigator.maxTouchPoints > 0 || new URLSearchParams(location.search).has('install') ? '수지주식스터디' : 'SSS · ' + pageLabel;
 }
 
 function loadPage(route, options = {}) {

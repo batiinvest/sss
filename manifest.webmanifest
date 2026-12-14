@@ -1,6 +1,6 @@
 {
-  "name": "수직주식스터디",
-  "short_name": "수직주식스터디",
+  "name": "수지주식스터디",
+  "short_name": "수지주식스터디",
   "description": "발표종목과 투자종목, 매매내역을 모바일에서 쉽게 관리",
   "start_url": "app.html",
   "scope": "./",

@@ -11,6 +11,7 @@ const entries = [
   'fees.html',
   'index.html',
   'members.html',
+  'more.html',
   'mypage.html',
   'offline.html',
   'picks.html',

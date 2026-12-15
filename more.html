@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SSS · 내 메뉴</title>
+<script>if(window===window.parent)location.replace('app.html#more')</script>
+<link rel="stylesheet" href="css/style.css?v=20261127.1">
+<link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261213.12">
+<link id="appearance" rel="stylesheet" href="appearance.css?v=20261213.14a">
+<style>
+body.menu-page{display:block;overflow:auto;background:var(--bg);color:var(--text);height:auto}
+.menu-page main{max-width:680px;margin:auto;padding:18px 16px calc(32px + env(safe-area-inset-bottom))}
+.menu-page h1{font-size:23px;letter-spacing:-.04em;margin:0 0 18px}
+.menu-page h2{font-size:13px;font-weight:650;color:var(--muted);margin:0 4px 8px}
+.menu-page section+section{margin-top:22px}
+.menu-page .links{border-radius:17px;border:1px solid var(--border);background:var(--surface);padding:0 16px}
+.menu-page button{display:flex;align-items:center;gap:13px;width:100%;border:0;background:none;color:var(--text);padding:12px 0;min-height:55px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;text-align:left}
+.menu-page button+button{border-top:1px solid var(--border)}
+.menu-page button:hover,.menu-page button:active{color:var(--accent)}
+.menu-page button:is([data-mode],[data-mask])::before{content:"";width:20px;height:20px;background:currentColor;mask:var(--icon) center/contain no-repeat;-webkit-mask:var(--icon) center/contain no-repeat}
+.menu-page svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.menu-page button[data-action]:not([data-action="logout"])::after{content:"";width:7px;height:7px;margin:0 4px 0 auto;border:solid var(--muted);border-width:1.6px 1.6px 0 0;transform:rotate(45deg)}
+.menu-page button[data-action="logout"]{justify-content:center;color:var(--up);font-size:14px;margin-top:10px}
+.menu-page #refreshInfo{text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:768px){.menu-page h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+</style>
+</head>
+<body class="menu-page">
+<main>
+  <h1>내 메뉴</h1>
+  <section><h2>계정과 알림</h2><div class="links">
+    <button type="button" data-action="mypage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span>내 정보</span></button>
+    <button type="button" data-action="notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 21h4"/></svg><span>알림 설정</span></button>
+  </div></section>
+  <section><h2>스터디 정산</h2><div class="links">
+    <button type="button" data-action="fees"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v13a2 2 0 0 0 2 2h15V7M20 11h-4a2 2 0 1 0 0 4h4"/></svg><span>스터디 회비</span></button>
+    <button type="button" data-action="settle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg><span>결산 내역</span></button>
+  </div></section>
+  <section><h2>화면과 앱</h2><div class="links">
+    <button type="button" data-mode style="--icon:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 3v18%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.7%22/%3E%3C/svg%3E')">화면 설정</button>
+    <button type="button" data-mask style="--icon:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.7%22/%3E%3C/svg%3E')">홈 금액 숨기기</button>
+    <button type="button" data-action="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M4 12v9h16v-9"/></svg><span>앱 설치·공유</span></button>
+  </div></section>
+  <button type="button" data-action="logout">로그아웃</button>
+  <p id="refreshInfo"></p>
+</main>
+<script>
+document.querySelectorAll('[data-action]').forEach(button=>{
+  button.onclick=()=>{
+    const action=button.dataset.action;
+    if(action==='notices')return parent.openNotices();
+    if(action==='install')return parent.openInstallGuide();
+    if(action==='logout')return parent.doLogout();
+    parent.loadPage(action);
+  };
+});
+</script>
+</body>
+</html>

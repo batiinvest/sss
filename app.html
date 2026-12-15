@@ -127,7 +127,7 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 .mobile-bottom-nav button{min-width:0;padding-inline:1px;white-space:nowrap}
 #mobileAdminMenu[hidden],#adminTab[hidden],[data-admin-only][hidden]{display:none!important}
 #adminTab[aria-expanded="true"]{color:var(--accent);background:rgba(24,95,165,.07)}
-#mobileAdminMenu .app-sheet-panel,#moreMenuSheet .app-sheet-panel{max-height:88dvh;overflow:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+#mobileAdminMenu .app-sheet-panel{max-height:88dvh;overflow:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 </style></head>
 <body>
 <style>
@@ -346,7 +346,7 @@ window.addEventListener('appinstalled',()=>{
 
     <button type="button" data-page="schedule-calendar" onclick="loadPage('schedule-calendar')"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm2-2v4m10-4v4M3 10h18M8 15h2"/></svg></span><span>스터디</span></button>
     <button type="button" data-page="members" onclick="loadPage('members')"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20v-6m6 6V10m6 10v-4M3 10l6-6 6 7 6-7m-5 0h5v5"/></svg></span><span>투자</span></button>
-    <button type="button" data-more-nav onclick="openMoreMenu()"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>내 메뉴</span></button>
+    <button type="button" data-more-nav data-page="more" onclick="loadPage('more')"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>내 메뉴</span></button>
     <button type="button" id="adminTab" data-admin-only hidden aria-haspopup="dialog" aria-controls="mobileAdminMenu" aria-expanded="false" onclick="openAdminMenu()"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5ZM8 12l3 3 5-6"/></svg></span><span>관리자</span></button>
   </nav>
 
@@ -383,26 +383,6 @@ window.addEventListener('appinstalled',()=>{
       <button type="button" onclick="runQuickRoute('top-picks?action=new')"><strong>탑픽 등록</strong><span>투자 아이디어와 목표가를 등록합니다.</span></button>
       <button type="button" onclick="runQuickRoute('members?desk=1&side=buy')"><strong>매수 주문</strong><span>배정 예수금 내에서 지정가로 주문합니다.</span></button>
       <button type="button" onclick="runQuickRoute('members?desk=1&side=sell')"><strong>매도 주문</strong><span>보유 종목에서 매도할 수량을 선택합니다.</span></button>
-    </div>
-  </section>
-</div>
-
-<div id="moreMenuSheet" class="app-sheet" role="dialog" aria-modal="true" aria-labelledby="moreMenuTitle" hidden>
-  <button class="app-sheet-backdrop" type="button" onclick="closeMoreMenu()" aria-label="내 메뉴 닫기"></button>
-  <section class="app-sheet-panel app-sheet-panel-small">
-    <div class="app-sheet-handle" aria-hidden="true"></div>
-    <div class="app-sheet-head"><div><h2 id="moreMenuTitle">내 메뉴</h2><p id="refreshInfo">화면 맨 위에서 아래로 당겨 새로고침</p></div><button type="button" class="app-sheet-close" onclick="closeMoreMenu()" aria-label="내 메뉴 닫기">×</button></div>
-    <div class="display-controls">
-      <button type="button" data-mode>화면 설정</button>
-      <button type="button" data-mask>홈 금액 숨기기</button>
-    </div>
-    <div class="more-menu-grid">
-      <button type="button" onclick="runMoreRoute('mypage')">내 정보</button>
-      <button type="button" onclick="closeMoreMenu();openNotices()">알림 설정</button>
-      <button type="button" onclick="runMoreRoute('fees')">스터디 회비</button>
-      <button type="button" onclick="runMoreRoute('settle')">결산 내역</button>
-      <button type="button" onclick="closeMoreMenu();openInstallGuide()">앱 설치·공유</button>
-      <button type="button" class="more-menu-logout" onclick="doLogout()">로그아웃</button>
     </div>
   </section>
 </div>
@@ -449,7 +429,7 @@ window.addEventListener('appinstalled',()=>{
 
 const APP_PAGES = new Set([
   'index', 'presentations', 'picks', 'top-picks', 'trade', 'schedule-calendar',
-  'fees', 'settle', 'members', 'mypage', 'admin', 'corporate-actions'
+  'fees', 'settle', 'members', 'more', 'mypage', 'admin', 'corporate-actions'
 ]);
 const PAGE_LABELS = {
   index: '홈',
@@ -461,6 +441,7 @@ const PAGE_LABELS = {
   fees: '스터디 회비',
   settle: '결산 내역',
   members: '투자',
+  more: '내 메뉴',
   mypage: '내 정보',
   admin: '사용자 관리',
   'corporate-actions': '무상증자 관리',
@@ -533,7 +514,10 @@ function updateActiveNavigation(page) {
     else el.removeAttribute('aria-current');
   });
   const moreActive = !adminActive && !['index', 'presentations', 'schedule-calendar', 'picks', 'members', 'top-picks'].includes(page);
-  document.querySelector('[data-more-nav]')?.classList.toggle('active', moreActive);
+  const menuTab = document.querySelector('[data-more-nav]');
+  menuTab.classList.toggle('active', moreActive);
+  if (moreActive) menuTab.setAttribute('aria-current', page === 'more' ? 'page' : 'location');
+  else menuTab.removeAttribute('aria-current');
   const pageLabel = PAGE_LABELS[page] || 'SSS';
   document.getElementById('mobilePageTitle').textContent = pageLabel;
   document.getElementById('page-frame').title = pageLabel + ' 화면';
@@ -551,11 +535,12 @@ function loadPage(route, options = {}) {
   const frame = document.getElementById('page-frame');
   const nextFrameSrc = routeFrameSrc(parsed.route, refreshPending ? refreshToken : null);
   const nextFrameUrl = new URL(nextFrameSrc, location.href).href;
-  if (!options.force && currentRoute === parsed.route && frame.src === nextFrameUrl) {
+  if (!options.force && currentRoute === parsed.route && frame.contentWindow.location.href === nextFrameUrl) {
     closeAllSheets();
     return;
   }
 
+  const menuNavigation = currentPage === 'more' || parsed.page === 'more';
   currentPage = parsed.page;
   currentRoute = parsed.route;
   updateActiveNavigation(parsed.page);
@@ -567,7 +552,9 @@ function loadPage(route, options = {}) {
   else if (historyMode !== 'none') history.pushState(state, '', '#' + parsed.route);
 
   frame.classList.add('switching');
-  frame.src = nextFrameSrc;
+  // The parent has already recorded the menu transition.
+  if (menuNavigation) frame.contentWindow.location.replace(nextFrameUrl);
+  else frame.src = nextFrameSrc;
 }
 
 // iframe 안의 상세 모달이 닫힐 때 현재 화면을 다시 로드하지 않고
@@ -678,7 +665,7 @@ function setSheetOpen(id, open) {
 function closeAllSheets() {
   clearTimeout(searchTimer);
   searchRequestId++;
-  ['globalSearch', 'quickAddSheet', 'moreMenuSheet'].forEach(id => setSheetOpen(id, false));
+  ['globalSearch', 'quickAddSheet'].forEach(id => setSheetOpen(id, false));
   closeAdminMenu();
 }
 
@@ -700,8 +687,6 @@ function closeGlobalSearch() {
 
 function openQuickAdd() { setSheetOpen('quickAddSheet', true); }
 function closeQuickAdd() { setSheetOpen('quickAddSheet', false); }
-function openMoreMenu() { setSheetOpen('moreMenuSheet', true); }
-function closeMoreMenu() { setSheetOpen('moreMenuSheet', false); }
 function openAdminMenu() {
   if (!currentUserIsAdmin) return;
   document.getElementById('adminTab').setAttribute('aria-expanded','true');
@@ -720,7 +705,6 @@ function runAdminRoute(route) {
   loadPage(route);
 }
 function runQuickRoute(route) { closeQuickAdd(); loadPage(route); }
-function runMoreRoute(route) { closeMoreMenu(); loadPage(route); }
 
 function recentSearches() {
   try { return JSON.parse(localStorage.getItem('sss_recent_searches') || '[]'); }
@@ -832,7 +816,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.14.1';
+const screenBuild='2026.12.15.2';
 const refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 const refreshButton=document.getElementById('refreshScreen');
@@ -902,12 +886,13 @@ refreshFrame.addEventListener('load',()=>{
   doc.addEventListener('change',()=>{edited++},true);
   attachPull(doc);
   const time=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
-  document.getElementById('refreshInfo').textContent='화면 로드 '+time+' · 앱 v'+screenBuild;
+  const info = doc.getElementById('refreshInfo');
+  if (info) info.textContent='화면 로드 '+time+' · 앱 v'+screenBuild;
   if(refreshPending){refreshPending=false;showRefresh('✓ 화면 새로고침 완료 · '+time,3000)}
   else if(matchMedia('(max-width:768px)').matches){
     try{if(localStorage.getItem('sss-refresh-tip')!==screenBuild){
       localStorage.setItem('sss-refresh-tip',screenBuild);
-      showRefresh('투자 메뉴가 업데이트되었습니다',1500);
+      showRefresh('내 메뉴가 새 화면으로 바뀌었습니다',1500);
     }}catch{}
   }
 });

@@ -474,7 +474,7 @@ function routeFrameSrc(route, freshToken) {
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
   if (['schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261215.6');
-  if (['more','mypage'].includes(parsed.page)) params.set('v','20261215.9');
+  if (['more','mypage'].includes(parsed.page)) params.set('v','20261215.10');
   if (parsed.page==='schedule-calendar') params.set('v','20261215.7');
   if (freshToken) params.set('v', freshToken);
   if (parsed.page === 'index') params.set('homeVersion','20261215.4');
@@ -792,7 +792,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.15.9';
+const screenBuild='2026.12.15.10';
 const refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 const refreshButton=document.getElementById('refreshScreen');

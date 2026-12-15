@@ -13,6 +13,7 @@
     .identityRow,.profileHead,.settleRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
     .identityText,#profileNote,#mySettles,.profileStats,#carryHint{font-size:13px;color:var(--muted);line-height:1.65;overflow-wrap:anywhere}
     .identityText{flex:1;min-width:0}
+    #profileAvatar{width:42px;height:42px;font-size:15px;flex:none}
     #profileName,.profileStats strong{font-size:18px;color:var(--text)}
     #profileRole{font-size:12px;color:var(--accent);background:#508bea21;padding:3px 7px;border-radius:7px}
     #profileNote:not(:empty){margin-top:10px}
@@ -20,7 +21,7 @@
     .profileHead button,.profileEdit,#myInvestmentLink{background:none;border:0;color:var(--accent);font-size:13px;font-weight:600;min-height:42px;padding:0;cursor:pointer}
     .profileEdit{align-self:flex-start;width:42px;background:#508bea19;border-radius:12px}
     #myInvestmentLink{flex:none;color:#dfecff}
-    #profileContent #myMetricGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid #97abcb48;padding:10px 0;gap:4px;margin:12px 0;overflow-wrap:anywhere}
+    #profileContent #myMetricGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;border-block:1px solid #97abcb48;padding:10px 0;gap:4px;margin:12px 0;overflow-wrap:anywhere}
     .profileStats{display:grid;grid-template-columns:1fr 1fr;margin:7px 0}
     .profileStats strong{display:block}
     .profileStats>div+div{border-left:1px solid var(--border);padding-left:20px}

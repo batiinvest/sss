@@ -479,7 +479,7 @@ function routeFrameSrc(route, freshToken) {
   if (freshToken) params.set('v', freshToken);
   if (parsed.page === 'index') params.set('homeVersion','20261215.4');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
-  if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261215.4');
+  if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261215.8');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
     ? 'schedule-order'
     : parsed.page;

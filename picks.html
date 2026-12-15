@@ -14,7 +14,7 @@
 <div class="layout layout-page"><main class="main">
     <div id="db-banner" class="db-banner pending">DB 연결 확인 중...</div>
 
-<link rel="stylesheet" href="invest.css?v=18a">
+<link rel="stylesheet" href="invest.css?v=20261215.8">
 <script src="invest.js?v=19"></script>
 <nav class="fund-nav sss-invest" aria-label="투자 메뉴">
 <button data-fund="members" aria-current="page" onclick="navigateToAppRoute('members')">투자 현황</button>
@@ -24,9 +24,8 @@
 <section class="investment-workspace" aria-labelledby="investmentWorkspaceTitle">
       <div class="investment-workspace-head">
         <div>
-          <div class="investment-eyebrow">PORTFOLIO</div>
-          <h2 id="investmentWorkspaceTitle">보유 및 매도 완료</h2>
-          <p id="investmentViewSummary" aria-live="polite">투자 정보를 불러오는 중...</p>
+          <h2 class="sr-only" id="investmentWorkspaceTitle">전체 참여자 종목</h2>
+          <p class="sr-only" id="investmentViewSummary" aria-live="polite">투자 정보를 불러오는 중...</p>
         </div>
         <nav id="investmentViewTabs" class="investment-lifecycle-tabs" role="tablist" aria-label="투자 단계">
           <button type="button" hidden id="investmentTabIdeas" role="tab" aria-selected="true" aria-controls="investmentPanelIdeas" tabindex="0" data-investment-view="ideas" onclick="setInvestmentView('ideas', { focus: true })">이번 달 아이디어 <span id="investmentIdeasCount">0</span></button>
@@ -53,7 +52,6 @@
       </section>
 
       <section id="investmentPanelHolding" class="investment-view-panel" role="tabpanel" aria-labelledby="investmentTabHolding" hidden>
-        <div class="investment-panel-head"><div><h3>보유 중</h3><p>실제 매수가 등록되어 현재 보유 중인 종목입니다.</p></div></div>
         <div id="investmentFundSummary" aria-label="전체 펀드 현황" aria-live="polite"></div>
         <div id="investmentHoldingList" class="investment-card-grid" aria-live="polite"></div>
         <div class="desktop-holdings-table table-wrap">
@@ -410,7 +408,7 @@ function renderInvestmentStage(items, containerId, mode) {
   container.innerHTML = items.map(pick => {
     const card=investmentCardMarkup(pick,mode);
     const buttons=mode==='holding'?holdingDeskButtons(pick):'';
-    return buttons?'<div>'+card+buttons+'</div>':card;
+    return buttons?'<div class="iv-position">'+card+buttons+'</div>':card;
   }).join('');
 }
 

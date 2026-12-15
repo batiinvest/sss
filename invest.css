@@ -58,3 +58,71 @@ body .sss-invest.fund-nav button[aria-current=page]{background:#164e97;color:#ff
 #fundPanel table.iv-rank .mobile-stock{max-width:100%}
 #investmentViewTabs{background:#8193ad24}
 }
+
+/* Shared investment views */
+.iv-hero,#ivManage{border-radius:16px;padding:9px 14px 13px;margin-bottom:12px}
+.iv-hero>strong,#deskCash{font-size:25px;letter-spacing:-.7px}
+.iv-hero #ivEye{min-height:34px}
+.iv-hero .iv-profit{margin-top:0}
+.iv-hero .iv-metrics{margin:9px 0 12px;padding-top:8px}
+.iv-hero .iv-metrics b{margin-top:2px}
+#fundPanel .iv-rank .mobile-stock{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#investmentViewTabs{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;width:100%}
+#investmentViewTabs button{flex-direction:row;gap:7px;min-height:40px;font-size:13px}
+#investmentViewTabs button[hidden],#ideaExtra[hidden],#ideaNotice:empty,#deskMsg:empty{display:none!important}
+.investment-workspace-head>div:first-child{position:absolute}
+#investmentHoldingList .investment-stage-card,#investmentCompletedList .investment-stage-card,.iv-position{width:100%;min-width:0;box-sizing:border-box}
+.iv-position{border:1px solid #8399b545;border-radius:16px;overflow:hidden}
+#investmentHoldingList .iv-position .investment-stage-card{border:none!important;box-shadow:none;border-radius:0}
+.iv-position>div{padding:0 12px 7px}
+.iv-position [data-desk-route]{flex:1;min-height:39px!important}
+.sss-dark .iv-position [data-desk-route]:first-child{color:#ff989e!important}
+.sss-dark .iv-position [data-desk-route]:last-child{color:#86beff!important}
+#ideaFilters .iv-line{gap:10px}
+#ideaFilters .form-group{flex:1}
+#ideaFilters #filterIdeas{flex:none;width:auto;min-height:44px;padding-inline:18px}
+#ideaExtra .form-group{margin-top:10px}
+#ideaNotice{margin:8px 0;color:var(--muted)}
+#ideaList{margin-top:10px;gap:10px}
+#ideaList .iv-idea{padding:12px 14px 8px;border-radius:16px;margin:0}
+#ideaList .iv-line{margin:0}
+#ideaList .iv-line strong{font-size:17px;overflow-wrap:anywhere}
+.idea-return{font-size:17px;white-space:nowrap}
+#ideaList small{display:block;margin-top:3px;font-size:12px;opacity:1}
+.idea-badge{font-size:11px;background:#449b7529;padding:2px 6px;border-radius:6px}
+.idea-badge.carry{background:#5193ec2e}
+#ideaList .iv-metrics{grid-template-columns:repeat(auto-fit,minmax(29%,1fr));margin:9px 0;border:0;padding:0}
+#ideaList .iv-metrics b{margin-top:2px;font-size:13px}
+#ideaList .iv-metrics div:last-child{text-align:right}
+.idea-foot{border-top:1px solid #8399b545;margin-top:7px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding-top:4px}
+.idea-foot details{border:0;margin:0;flex:1}
+.idea-foot details[open]{flex-basis:100%}
+.idea-foot summary{padding:10px 0;font-size:13px}
+.idea-foot .iv-line{margin-left:auto}
+.idea-foot .btn{min-height:39px;padding:6px 12px;font-size:13px;width:auto}
+#ivManage{background:linear-gradient(112deg,#112844,#1c4271);color:white;padding-top:14px}
+#deskFunds{font-size:13px;color:#c9dcf5}
+#deskFunds small{float:right;font-size:12px}
+#deskCash{display:block;color:white;margin:4px 0 12px}
+#desk #deskViews{width:100%;gap:5px;margin:12px 0 4px}
+#desk #deskViews button{min-width:0;margin:0;padding:0 3px;border-radius:22px}
+#desk #deskViews button[aria-pressed=true]{background:#dcecff;color:#114c95}
+.iv-empty{text-align:center;font-size:14px;padding:22px 0;color:var(--muted)}
+.iv-help{font-size:13px;border:1px solid #8399b545;border-radius:14px;padding:0 14px;margin:10px 0;line-height:1.65}
+.iv-help summary{cursor:pointer;padding:13px 0;font-weight:650}
+.iv-help[open]{padding-bottom:14px}
+#deskBudget{white-space:pre-line;line-height:1.9}
+#deskCheck{padding:10px;margin-top:10px;background:#437fce18;border:1px solid #8399b555;border-radius:10px;color:inherit;cursor:pointer}
+@media(max-width:700px){
+ #fundTrades :is(.fund-scroll,table,tbody){display:block;width:100%;min-width:0!important}
+ #fundTrades thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #fundTrades tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:14px;border-top:1px solid #8399b545}
+ #fundTrades td{display:block;border:0;padding:0;white-space:normal;min-width:0;max-width:none;overflow-wrap:anywhere;font-size:13px}
+ #fundTrades td:first-child{grid-column:1/-1;color:var(--muted)}
+ #fundTrades td:first-child small,#fundTrades td:nth-child(4) small{display:inline;margin-left:6px;font-size:12px}
+ #fundTrades td.stock{font-size:16px;font-weight:700}
+ #fundTrades td:nth-child(4){grid-column:1/-1;text-align:left}
+ #fundTrades td:nth-child(5){text-align:left}
+ #fundTrades td:nth-child(5)::before{content:"거래금액 "}
+ #fundTrades td:nth-child(6)::before{content:"확정손익 "}
+}

@@ -11,7 +11,7 @@
 <body>
 <div class="layout layout-page"><main class="main">
 
-<link rel="stylesheet" href="invest.css?v=18a">
+<link rel="stylesheet" href="invest.css?v=20261215.8">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
 <style>#ivTotals #fundTrend{color:var(--muted);--plot:var(--accent);padding:12px}#ivTotals #fundTrend strong{color:var(--text)}</style>
 <script src="asset-history.js?v=20261215.4"></script>
@@ -21,8 +21,9 @@
 <button data-fund="ideas"  onclick="navigateToAppRoute('top-picks')">탑픽</button>
 <button data-fund="manage" onclick="navigateToAppRoute('members?desk=1&view=manage')">매매 관리 <span id="manageBadge" hidden></span></button>
 </nav>
+<div id="personView" hidden><div class="iv-switch"><button aria-pressed="true" onclick="navigateToAppRoute('members')">참여자별</button><button aria-pressed="false" onclick="navigateToAppRoute('picks?view=holding')">종목별</button></div></div>
 <div class="member-price-actions topbar-actions" hidden><span id="memberPriceStatus" role="status">현재가 조회 중</span><button id="memberPriceRefreshBtn" class="btn" onclick="refreshMemberPrices({ announce: true })">↻ 새로고침</button></div>
-<div id="ivManage" hidden><div class="iv-actions"><button onclick="navigateToAppRoute('members?desk=1&side=buy')">매수 주문</button><button onclick="navigateToAppRoute('members?desk=1&side=sell')">매도 주문</button></div></div>
+<div id="ivManage" hidden><div id="deskFunds" hidden>내 매수 가능 금액 <small>수수료 별도</small><strong id="deskCash"></strong></div><div class="iv-actions"><button onclick="navigateToAppRoute('members?desk=1&side=buy')">매수 주문</button><button onclick="navigateToAppRoute('members?desk=1&side=sell')">매도 주문</button></div></div>
 <style>
 #desk{margin:10px 0 16px;color:inherit}
 #desk summary{cursor:pointer;font-weight:750;padding:13px 15px;border:1px solid #8294ab50;border-radius:12px}
@@ -46,12 +47,14 @@
 <details id="desk" hidden><summary>매수·매도 주문 <span id="deskCount" role="status" aria-live="polite"></span></summary>
 <div id="deskBody">
 <div class="order-head"><b id="deskTitle">매매 주문</b><button type="button" id="deskReload">목록 새로고침</button></div>
-<div class="note">본인 배정 예수금과 매도 가능 수량 내에서 주문하세요. 최종 확인하면 관리자 승인 없이 공용 토스증권 계좌로 지정가 주문이 전송됩니다. 주문 접수 후 체결 여부를 확인하세요.</div>
+<div id="deskWarning" hidden class="note">최종 확인 시 관리자 승인 없이 공용 토스증권 계좌로 실제 지정가 주문이 전송됩니다.</div>
 <div class="order-msg" role="status" id="deskMsg"></div>
-<div class="note" hidden id="deskBudget" role="status"></div>
-<button type="button" hidden id="deskCheck">주문 없이 계좌 연결 확인</button><div id="deskForm"></div><div id="deskList"></div>
+<div id="deskForm"></div><div class="iv-switch" id="deskViews" aria-label="매매 내역 구분"><button data-view="active" aria-pressed="true">진행 중</button><button data-view="past" aria-pressed="false">주문 내역</button><button data-view="fills" aria-pressed="false">체결 내역</button></div><div id="deskList"></div>
 </div></details>
   <div id="fundPanel" role="region" aria-label="투자 현황">장부를 불러오는 중입니다.</div>
+<details class="iv-help" id="deskHelp" hidden><summary>주문 유의사항</summary><p>본인 배정 예수금과 매도 가능 수량 내에서 주문하세요. 최종 확인하면 관리자 승인 없이 공용 토스증권 계좌로 지정가 주문이 전송됩니다. 주문 접수 후 체결 여부를 확인하세요.</p><div class="note">토스 동기화 후 주문 처리 시점부터 7일 이내의 동일 참여자·종목·방향·수량 및 지정가 조건에 맞는 체결 한 건을 대조합니다. 부분 체결이나 연결되지 않은 거래는 관리자가 확인하세요. SSS에서 종료해도 토스 주문은 취소되지 않습니다.</div></details>
+<details class="iv-help" id="deskAdmin" hidden><summary>관리자 · 사용량 및 계좌 연결</summary><div class="note" hidden id="deskBudget" role="status"></div>
+<button type="button" hidden id="deskCheck">주문 없이 계좌 연결 확인</button></details>
   <div id="memberCards" class="member-cards-grid mb-card"></div>
 
 </main></div>
@@ -151,7 +154,7 @@ function renderFund(valuations){
     if(!document.getElementById('fundTrades')){
       const choices=new Map(allTrades.map(t=>[t.member_id,t.members?.name||'이전 참여자']));
       members.forEach(m=>choices.set(m.id,m.name));
-      panel.innerHTML=`<section class="fund-box"><div class="fund-head"><h2>매매내역</h2>
+      panel.innerHTML=`<section class="fund-box"><div class="fund-head"><h2>체결 내역</h2>
       <div><select aria-label="참여자 선택" onchange="tradeFilter=this.value;renderTradeView()"><option value="">전체 참여자</option>
       ${[...choices].map(([id,name])=>`<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`).join('')}</select>
       <select aria-label="매매 구분" onchange="sideFilter=this.value;renderTradeView()"><option value="">매수·매도</option><option value="buy">매수</option><option value="sell">매도</option></select></div></div>
@@ -177,7 +180,6 @@ function renderFund(valuations){
     <div class="iv-profit" style="color:${own.totalProfit>0?'#ffacaa':own.totalProfit<0?'#99ceff':'inherit'}">누적 ${hiddenValue(own.hasCompletePricing?signedWon(own.totalProfit)+' ('+rateLabel(own.totalReturnRate)+')':'평가 대기')}</div>
     <div class="iv-metrics"><div>최초 원금<b>${hiddenValue(won(own.initialAmount))}</b></div><div>보유 평가액<b>${hiddenValue(own.hasCompletePricing?won(own.totalAsset-own.cash):'—')}</b></div><div>장부 현금<b>${hiddenValue(won(own.cash))}</b></div></div>
     <div class="iv-actions"><button onclick="navigateToAppRoute('members?desk=1&side=buy')">매수 주문</button><button onclick="navigateToAppRoute('members?desk=1&side=sell')">매도 주문</button></div></section>`:''}
-    <div class="iv-switch"><button aria-pressed="true" onclick="navigateToAppRoute('members')">참여자별</button><button aria-pressed="false" onclick="navigateToAppRoute('picks?view=holding')">종목별</button></div>
   <section class="fund-box"><div class="fund-head"><h2>참여자 ${members.length}명</h2>
   <select id="fundSort" aria-label="참여자 정렬" onchange="sortBy=this.value;renderMemberCards();document.getElementById('fundSort').focus()">
   <option value="totalReturnRate">수익률순</option><option value="cash">현금 많은 순</option><option value="name">이름순</option></select></div>
@@ -191,7 +193,7 @@ function renderFund(valuations){
     const rank=v.totalReturnRate==null?'–':1+rows.filter(r=>r.v.totalReturnRate!=null&&r.v.totalReturnRate>v.totalReturnRate).length;
     const mine=m.id===deskAccess?.me;
     return `<tr data-person="${i}" class="${mine?'iv-me':''} ${selected?'chosen':''}" onclick="showPerson(${i})">
-    <td class="left"><button id="person-${i}" class="fund-link" aria-expanded="${selected}" aria-controls="memberCards"><span class="iv-no">${rank}</span> ${escapeHtml(m.name)}${mine?' · 나':''} ${selected?'⌃':'›'}</button><small class="mobile-stock">${stock}</small></td>
+    <td class="left"><button id="person-${i}" class="fund-link" aria-expanded="${selected}" aria-controls="memberCards"><span class="iv-no">${rank}</span> ${escapeHtml(m.name)}${mine?' · 나':''} ${selected?'⌃':'›'}</button><small class="mobile-stock" title="${stock}">${stock}</small></td>
     <td class="left medium stock">${stock}</td><td class="wide ${tone(fixed)}">${delta(fixed)}</td>
     <td class="wide ${tone(v.unrealizedPnl)}">${delta(v.unrealizedPnl)}</td><td>${fmt(v.cash)}</td>
     <td><strong>${fmt(v.totalAsset)}</strong></td><td class="${tone(v.totalReturnRate)}"><strong>${rateLabel(v.totalReturnRate)}</strong><small>${delta(v.totalProfit)}</small></td></tr>`;
@@ -264,17 +266,31 @@ function setupTradeDesk(){
  let data,busy=false,selected=null,seq=0;
  const msg=t=>{el('Msg').textContent=t};
  const problem=e=>msg(e.code==='P0001'?e.message:'처리 결과를 확인할 수 없습니다. 목록을 새로고침하세요.');
+
+ let view=tradeView?'fills':'active';
+ function showDeskView(next){
+   if(!requestView)return;
+   view=next;
+   for(const b of el('Views').children)b.setAttribute('aria-pressed',String(b.dataset.view===next));
+   el('List').hidden=next==='fills';
+   document.getElementById('fundPanel').hidden=next!=='fills';
+   if(el('Active'))el('Active').hidden=next!=='active';
+   if(el('Past'))el('Past').hidden=next!=='past';
+ }
+ el('Views').onclick=e=>{if(e.target.dataset.view)showDeskView(e.target.dataset.view)};
+ showDeskView(view);
  let openHolding=null,initialRoute=true,skipToggle=false,revision=0;
  let budgetVersion=0;
  async function updateBudget(){
    const box=el('Budget'),version=++budgetVersion;
    box.hidden=!data?.admin||!requestView;
+   el('Admin').hidden=box.hidden;
    if(box.hidden){box.textContent='';return}
    try{
      const {data:b,error}=await sb.rpc('sss_free_budget');
      if(version!==budgetVersion)return;
      if(error||!b||![b.orders,b.manual,b.daily].every(Number.isInteger))throw Error();
-     box.textContent='최근 31일 · 공용 잔여 한도 | 주문 확인 '+b.orders+'/32회 · 수동 조회 '+b.manual+'/13회 · 자동 동기화 '+b.daily+'/31회. 주문 전 계좌 조회부터 1회 차감되며, 체결되지 않아도 포함됩니다.';
+     box.textContent='최근 31일 · 공용 잔여 한도\n주문 확인 '+b.orders+'/32회\n수동 조회 '+b.manual+'/13회\n자동 동기화 '+b.daily+'/31회\n주문 전 계좌 조회부터 1회 차감되며, 체결되지 않아도 포함됩니다.';
      el('Check').disabled=b.manual<1;
    }catch{if(version===budgetVersion)box.textContent='공용 잔여 한도를 불러오지 못했습니다.'}
  }
@@ -295,7 +311,7 @@ function setupTradeDesk(){
    const items=data.items.slice().sort((a,b)=>priority(b)-priority(a));
    badge(data);
    el('Check').hidden=!data.admin;updateBudget();
-   el('Title').textContent=data.admin?'내 주문 및 전체 주문 관리':'내 매매 주문';
+   el('Title').textContent=data.admin?'전체 주문 관리':'내 주문';el('Funds').hidden=true;
    el('Form').innerHTML=mine.length?`<form id="deskOrder">
     <div class="order-grid"><label>참여자<select id="deskOwner">${mine.map(m=>'<option value="'+m.id+'">'+escapeHtml(m.name)+'</option>').join('')}</select></label>
     <label>구분<select id="deskSide"><option value="buy">매수</option><option value="sell">매도</option></select></label>
@@ -317,9 +333,10 @@ function setupTradeDesk(){
        <div>${escapeHtml(name(x.owner_id))} · ${x.symbol} · ${fmt(x.qty)}주 × ${won(x.price)} = ${won(x.qty*x.price)}</div>
        <div class="meta">등록 ${fmtTime(x.created_at)}${x.decided_at?' · 처리 '+fmtTime(x.decided_at):''}${x.fill_price?' · 체결가 '+won(x.fill_price):''}</div>${controls}</div>`;
    });
-   el('List').innerHTML='<h3>진행 중 '+activeCount+'건</h3>'+tickets.slice(0,activeCount).join('')+
-   '<details id="ivPast"><summary>처리 내역 · 최근 90일 ('+(items.length-activeCount)+')</summary>'+tickets.slice(activeCount).join('')+'</details>'+
-   '<div class="note">토스 동기화 후 주문 처리 시점부터 7일 이내의 동일 참여자·종목·방향·수량 및 지정가 조건에 맞는 체결 한 건을 대조합니다. 부분 체결이나 연결되지 않은 거래는 관리자가 확인하세요. SSS에서 종료해도 토스 주문은 취소되지 않습니다.</div>';
+   el('Views').firstElementChild.textContent='진행 중 '+activeCount;
+   el('List').innerHTML='<div id="deskActive">'+(tickets.slice(0,activeCount).join('')||'<p class="iv-empty">진행 중인 주문이 없습니다.</p>')+'</div>'+
+     '<div id="deskPast"><h3>최근 90일 · '+(items.length-activeCount)+'건</h3>'+(tickets.slice(activeCount).join('')||'<p class="iv-empty">처리된 주문이 없습니다.</p>')+'</div>';
+   showDeskView(view);
    if(!mine.length)return;
    if(mine.some(m=>m.id===data.me))el('Owner').value=data.me;
    const owner=()=>mine.find(m=>m.id===el('Owner').value);
@@ -330,6 +347,7 @@ function setupTradeDesk(){
      const v=val(),buy=el('Side').value==='buy',price=Number(el('Price').value);let qty=Number(el('Qty').value);
      const held=items.filter(x=>live(x)&&x.side==='buy'&&x.owner_id===owner().id).reduce((n,x)=>n+x.qty*x.price,0);
      const cash=Math.max(0,Math.floor(v.cash-held));
+     el('Funds').hidden=!requestView||!Number.isFinite(cash);el('Cash').textContent=won(cash);
      const limit=items.some(x=>live(x)&&x.symbol===selected?.stock_code)?0:sellable();
      for(const b of el('Ratios').children){
        b.disabled=!selected||(buy?!(price>0&&cash>0):!limit);
@@ -417,7 +435,7 @@ function setupTradeDesk(){
    reset();
  };
  async function load(p={}){
-   if(busy)return;busy=true;msg('확인 중…');
+   if(busy)return;busy=true;el('Funds').hidden=true;msg('확인 중…');
    try{data=await call(p);let status='';
      if(!p.action&&requestView){
        memberReady=false;
@@ -432,7 +450,7 @@ function setupTradeDesk(){
      if(!root.open){skipToggle=true;root.open=true}
      const id=fundParams.get('notice');
      const card=Array.from(el('List').querySelectorAll('.ticket')).find(t=>t.dataset.notice===id);
-     if(card){const past=card.closest('details');if(past)past.open=true;card.style.outline='2px solid #2374c4';card.tabIndex=-1;card.focus({preventScroll:true})}
+     if(card){showDeskView(card.closest('#deskPast')?'past':'active');card.style.outline='2px solid #2374c4';card.tabIndex=-1;card.focus({preventScroll:true})}
      else if(id)msg('이 신청을 확인할 수 없습니다. 계정과 최근 신청 내역을 확인하세요.');
      card?.scrollIntoView({block:'start'});
    }
@@ -450,7 +468,7 @@ function setupTradeDesk(){
    if(busy||!confirm('실제 공용 토스증권 계좌 · 국내 지정가 주문\n'+desc({...t,owner_id:t.owner,symbol:t.code})+'\n수수료·세금 별도. 확인을 누르면 즉시 실제 주문을 전송합니다.'))return;
    busy=true;button.disabled=true;msg('토스 전송 중 · 다시 누르지 마세요.');
    const status=await invoke({...order,command:'send',confirmedAt:new Date().toISOString(),confirm:'SUBMIT_LIMIT_ORDER'});
-   try{data=await call({});render()}catch{memberReady=false}
+   try{data=await call({});render()}catch{memberReady=false;el('Funds').hidden=true}
    msg(feedback[status]||feedback.unknown);busy=false;
    window.parent.postMessage('sss-notices',location.origin);
  }
@@ -503,6 +521,9 @@ async function init() {
   document.getElementById('desk').hidden=!requestView;
   document.getElementById('ivManage').hidden=!requestView;
   document.getElementById('deskForm').hidden=!['buy','sell'].includes(fundParams.get('side'));
+  document.getElementById('personView').hidden=requestView;
+  document.getElementById('deskHelp').hidden=!requestView;
+  document.getElementById('deskWarning').hidden=document.getElementById('deskForm').hidden;
   document.getElementById('memberCards').hidden=requestView;
   setupTradeDesk();
   expandedId=fundParams.get('member');

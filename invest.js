@@ -14,8 +14,8 @@ async function investmentQuotes(codes, local, snapshot) {
 function investBadge(data){
   const badge=document.getElementById('manageBadge');
   if(!badge||!data?.items)return;
-  const count=data.items.filter(x=>x.state==='pending'||(!data.admin&&x.state==='approved')).length;
+  const count=data.items.filter(x=>x.state==='pending'||x.state==='approved').length;
   badge.hidden=!count;
   badge.textContent=count||'';
-  badge.setAttribute('aria-label',(data.admin?'승인 대기 ':'진행 중 ')+count+'건');
+  badge.setAttribute('aria-label','진행 중 '+count+'건');
 }

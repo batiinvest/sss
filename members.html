@@ -12,7 +12,7 @@
 <div class="layout layout-page"><main class="main">
 
 <link rel="stylesheet" href="invest.css?v=18a">
-<script src="invest.js?v=18"></script>
+<script src="invest.js?v=19"></script>
 <nav class="fund-nav sss-invest" aria-label="투자 메뉴">
 <button data-fund="members"  onclick="navigateToAppRoute('members')">투자 현황</button>
 <button data-fund="ideas"  onclick="navigateToAppRoute('top-picks')">탑픽</button>
@@ -253,7 +253,7 @@ function setupTradeDesk(){
    try{const r=await sb.functions.invoke('sss-limit-order',{body});if(!r.error&&r.data?.status)return r.data.status}catch{}
    return body.command==='send'?'unknown':'offline';
  };
- let ready=false,memberReady=false;
+ let memberReady=false;
  let data,busy=false,selected=null,seq=0;
  const msg=t=>{el('Msg').textContent=t};
  const problem=e=>msg(e.code==='P0001'?e.message:'처리 결과를 확인할 수 없습니다. 목록을 새로고침하세요.');
@@ -272,10 +272,9 @@ function setupTradeDesk(){
    }catch{if(version===budgetVersion)box.textContent='공용 잔여 한도를 불러오지 못했습니다.'}
  }
  const badge=d=>{
-   const pending=d.items.filter(x=>x.state==='pending').length;
    const active=d.items.filter(live).length;
-   el('Count').dataset.alert=d.admin&&pending?'yes':'no';
-   el('Count').textContent=d.admin?'관리자 · 승인 대기 '+pending+'건':(active?'진행 중 '+active+'건':'주문 내역');
+   el('Count').dataset.alert=active?'yes':'no';
+   el('Count').textContent=active?'진행 중 '+active+'건':'주문 내역';
    investBadge(d);
  };
  const render=()=>{
@@ -304,7 +303,6 @@ function setupTradeDesk(){
    const tickets=items.map(x=>{
      let controls='';
      if(x.state==='pending'){
-       if(data.admin)controls=(ready?button('approve',x.id,'승인 및 실주문'):'')+button('reject',x.id,'반려');
        if(x.owner_id===data.me)controls+=button('cancel',x.id,'신청 취소');
      }
      if(x.state==='approved'&&data.admin)controls='<div class="note">토스 주문 내역을 먼저 확인하세요. 재주문하지 마세요. 주문 취소는 토스에서 직접 하세요.</div><a href="https://www.tossinvest.com/" target="_blank" rel="noopener noreferrer">토스증권 열기 ↗</a>'+button('close',x.id,'미주문·취소 확인 후 종료');
@@ -415,11 +413,11 @@ function setupTradeDesk(){
    if(busy)return;busy=true;msg('확인 중…');
    try{data=await call(p);let status='';
      if(!p.action&&requestView){
-       memberReady=ready=false;
+       memberReady=false;
        if(data.me){status=await invoke({command:'status',mode:'member'});memberReady=status==='ready'}
-       if(data.admin){const legacy=await invoke({command:'status'});ready=legacy==='ready';if(!data.me)status=legacy}
+       else if(data.admin)status=await invoke({command:'status'});
      }
-     render();msg(feedback[status]||({reject:'반려했습니다.',cancel:'신청을 취소했습니다.',close:'신청을 종료했습니다.'})[p.action]||'')}
+     render();msg(feedback[status]||({cancel:'신청을 취소했습니다.',close:'신청을 종료했습니다.'})[p.action]||'')}
    catch(e){problem(e)}finally{busy=false}
    if(p.action)window.parent.postMessage('sss-notices',location.origin);
    if(initialRoute && fundParams.get('desk')==='1' && !fundParams.has('side') && data){
@@ -445,19 +443,15 @@ function setupTradeDesk(){
    if(busy||!confirm('실제 공용 토스증권 계좌 · 국내 지정가 주문\n'+desc({...t,owner_id:t.owner,symbol:t.code})+'\n수수료·세금 별도. 확인을 누르면 즉시 실제 주문을 전송합니다.'))return;
    busy=true;button.disabled=true;msg('토스 전송 중 · 다시 누르지 마세요.');
    const status=await invoke({...order,command:'send',confirmedAt:new Date().toISOString(),confirm:'SUBMIT_LIMIT_ORDER'});
-   try{data=await call({});render()}catch{ready=memberReady=false}
+   try{data=await call({});render()}catch{memberReady=false}
    msg(feedback[status]||feedback.unknown);busy=false;
    window.parent.postMessage('sss-notices',location.origin);
  }
  el('List').onclick=async e=>{
    const b=e.target.closest('button[data-action]');if(!b||busy)return;
    const {action,id}=b.dataset,x=data.items.find(i=>i.id===id);
-   const ask={reject:'반려할까요?',cancel:'신청을 취소할까요?',close:'토스에서 미주문 또는 취소를 확인하셨나요? SSS 신청만 종료합니다.'};
-   if(action==='approve'){
-     if(!x||!data.admin||!ready||x.state!=='pending')return;
-     return sendOrder({id,terms:{owner:x.owner_id,stock:x.stock,code:x.symbol,side:x.side,qty:x.qty,price:x.price}},b);
-   }
-   if(x&&confirm(desc(x)+'\n'+ask[action]))load({action,id})
+   const ask={cancel:'신청을 취소할까요?',close:'토스에서 미주문 또는 취소를 확인하셨나요? SSS 신청만 종료합니다.'};
+   if((action==='cancel'||action==='close')&&x&&confirm(desc(x)+'\n'+ask[action]))load({action,id})
  };
  el('Check').onclick=async()=>{
    if(busy||!data.admin)return;

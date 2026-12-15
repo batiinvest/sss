@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SSS · 내 메뉴</title>
-<script>if(window===window.parent)location.replace('app.html#more')</script>
+<script>
+const adminMenu = new URLSearchParams(location.search).get('section') === 'admin';
+if(window===window.parent)location.replace('app.html#more'+(adminMenu?'?section=admin':''));
+</script>
 <link rel="stylesheet" href="css/style.css?v=20261127.1">
 <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261213.12">
 <link id="appearance" rel="stylesheet" href="appearance.css?v=20261213.14a">
@@ -27,6 +30,21 @@ body.menu-page{display:block;overflow:auto;background:var(--bg);color:var(--text
 </style>
 </head>
 <body class="menu-page">
+<template id="adminLinks">
+  <h1>관리자</h1>
+  <section><h2>스터디 운영</h2><div class="links">
+    <button type="button" data-action="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M17 5q6 3 0 6M18 15q4 2 3 6"/></svg><span>사용자 관리</span></button>
+    <button type="button" data-action="schedule-calendar?action=new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM7 3v4M17 3v4M3 10h18M12 13v5M9.5 15.5h5"/></svg><span>일정 등록</span></button>
+  </div></section>
+  <section><h2>회비와 결산</h2><div class="links">
+    <button type="button" data-action="fees?manage=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v13a2 2 0 0 0 2 2h15V7M20 11h-4a2 2 0 1 0 0 4h4"/></svg><span>회비 관리</span></button>
+    <button type="button" data-action="settle?manage=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg><span>연말 결산 실행</span></button>
+  </div></section>
+  <section><h2>투자 관리</h2><div class="links">
+    <button type="button" data-action="members?reconcile=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 0 1 16-4l2 3m0-6v6h-6M21 14a9 9 0 0 1-16 4l-2-3m0 6v-6h6"/></svg><span>토스 연동 상태</span></button>
+    <button type="button" data-action="trade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4M13 21h8"/></svg><span>거래 수동 보정</span></button>
+  </div></section>
+</template>
 <main>
   <h1>내 메뉴</h1>
   <section><h2>계정과 알림</h2><div class="links">
@@ -46,8 +64,17 @@ body.menu-page{display:block;overflow:auto;background:var(--bg);color:var(--text
   <p id="refreshInfo"></p>
 </main>
 <script>
+if(adminMenu){
+  const main=document.querySelector('main');
+  main.replaceChildren();
+  if(window!==parent && parent.canShowAdminMenu?.()){
+    document.title='SSS · 관리자';
+    main.append(document.getElementById('adminLinks').content.cloneNode(true));
+  }
+}
 document.querySelectorAll('[data-action]').forEach(button=>{
   button.onclick=()=>{
+    if(adminMenu && !parent.canShowAdminMenu())return;
     const action=button.dataset.action;
     if(action==='notices')return parent.openNotices();
     if(action==='install')return parent.openInstallGuide();

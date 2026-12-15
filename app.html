@@ -125,9 +125,7 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
     .mobile-bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
 .mobile-bottom-nav:has(#adminTab:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}
 .mobile-bottom-nav button{min-width:0;padding-inline:1px;white-space:nowrap}
-#mobileAdminMenu[hidden],#adminTab[hidden],[data-admin-only][hidden]{display:none!important}
-#adminTab[aria-expanded="true"]{color:var(--accent);background:rgba(24,95,165,.07)}
-#mobileAdminMenu .app-sheet-panel{max-height:88dvh;overflow:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+#adminTab[hidden],[data-admin-only][hidden]{display:none!important}
 </style></head>
 <body>
 <style>
@@ -324,7 +322,6 @@ window.addEventListener('appinstalled',()=>{
     <div class="nav-section-label">설정</div>
     <a href="#" onclick="loadPage('mypage');return false;"  class="nav-item" data-page="mypage" id="nav-mypage"><div class="nav-dot"></div>내 정보</a>
     <div class="nav-section-label" data-admin-only hidden>관리자 도구</div>
-    <a href="#" data-admin-only hidden onclick="loadPage('members?desk=1');return false;" class="nav-item"><div class="nav-dot"></div>매매 승인</a>
     <a href="#" data-admin-only hidden onclick="loadPage('members?reconcile=1');return false;" class="nav-item"><div class="nav-dot"></div>토스 연동 상태</a>
     <a href="#" data-admin-only hidden onclick="loadPage('trade');return false;" class="nav-item" data-page="trade"><div class="nav-dot r"></div>거래 수동 보정</a>
     <a href="#" data-admin-only hidden onclick="loadPage('settle?manage=1');return false;" class="nav-item"><div class="nav-dot"></div>연말 결산 실행</a>
@@ -347,7 +344,7 @@ window.addEventListener('appinstalled',()=>{
     <button type="button" data-page="schedule-calendar" onclick="loadPage('schedule-calendar')"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm2-2v4m10-4v4M3 10h18M8 15h2"/></svg></span><span>스터디</span></button>
     <button type="button" data-page="members" onclick="loadPage('members')"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20v-6m6 6V10m6 10v-4M3 10l6-6 6 7 6-7m-5 0h5v5"/></svg></span><span>투자</span></button>
     <button type="button" data-more-nav data-page="more" onclick="loadPage('more')"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>내 메뉴</span></button>
-    <button type="button" id="adminTab" data-admin-only hidden aria-haspopup="dialog" aria-controls="mobileAdminMenu" aria-expanded="false" onclick="openAdminMenu()"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5ZM8 12l3 3 5-6"/></svg></span><span>관리자</span></button>
+    <button type="button" id="adminTab" data-admin-only hidden onclick="loadPage('more?section=admin')"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5ZM8 12l3 3 5-6"/></svg></span><span>관리자</span></button>
   </nav>
 
 </div>
@@ -384,23 +381,6 @@ window.addEventListener('appinstalled',()=>{
       <button type="button" onclick="runQuickRoute('members?desk=1&side=buy')"><strong>매수 주문</strong><span>배정 예수금 내에서 지정가로 주문합니다.</span></button>
       <button type="button" onclick="runQuickRoute('members?desk=1&side=sell')"><strong>매도 주문</strong><span>보유 종목에서 매도할 수량을 선택합니다.</span></button>
     </div>
-  </section>
-</div>
-
-<div id="mobileAdminMenu" class="app-sheet" role="dialog" aria-modal="true" aria-labelledby="adminMenuTitle" hidden>
-  <button class="app-sheet-backdrop" type="button" onclick="closeAdminMenu()" aria-label="관리자 메뉴 닫기"></button>
-  <section class="app-sheet-panel app-sheet-panel-small">
-    <div class="app-sheet-handle" aria-hidden="true"></div>
-    <div class="app-sheet-head"><h2 id="adminMenuTitle">관리자 도구</h2><button type="button" class="app-sheet-close" onclick="closeAdminMenu()" aria-label="관리자 메뉴 닫기">×</button></div>
-      <div class="more-menu-grid">
-        <button type="button" onclick="runAdminRoute('members?desk=1')">매매 승인</button>
-        <button type="button" onclick="runAdminRoute('members?reconcile=1')">토스 연동 상태</button>
-        <button type="button" onclick="runAdminRoute('trade')">거래 수동 보정</button>
-        <button type="button" onclick="runAdminRoute('schedule-calendar?action=new')">일정 등록</button>
-        <button type="button" onclick="runAdminRoute('fees?manage=1')">회비 관리</button>
-        <button type="button" onclick="runAdminRoute('settle?manage=1')">연말 결산 실행</button>
-        <button type="button" onclick="runAdminRoute('admin')">사용자 관리</button>
-      </div>
   </section>
 </div>
 
@@ -494,10 +474,11 @@ function routeFrameSrc(route, freshToken) {
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
   if (['schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261215.1');
+  if (parsed.page === 'more') params.set('v','20261215.3');
   if (freshToken) params.set('v', freshToken);
   if (parsed.page === 'index') params.set('homeVersion','20261214.1');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
-  if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261214.1');
+  if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261215.3');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
     ? 'schedule-order'
     : parsed.page;
@@ -505,8 +486,11 @@ function routeFrameSrc(route, freshToken) {
 }
 
 function updateActiveNavigation(page) {
-  const adminActive = currentUserIsAdmin && ['admin','trade','corporate-actions','members?desk=1','members?reconcile=1','schedule-calendar?action=new','fees?manage=1','settle?manage=1'].includes(currentRoute);
-  document.getElementById('adminTab').classList.toggle('active', adminActive);
+  const adminActive = currentUserIsAdmin && ['admin','trade','corporate-actions','more?section=admin','members?reconcile=1','schedule-calendar?action=new','fees?manage=1','settle?manage=1'].includes(currentRoute);
+  const adminTab = document.getElementById('adminTab');
+  adminTab.classList.toggle('active', adminActive);
+  if (adminActive) adminTab.setAttribute('aria-current', page === 'more' ? 'page' : 'location');
+  else adminTab.removeAttribute('aria-current');
   document.querySelectorAll('[data-page]').forEach(el => {
     const active = !(adminActive && el.closest(".mobile-bottom-nav")) && el.dataset.page === (page === 'presentations' ? 'schedule-calendar' : page === 'picks' || (page === 'top-picks' && el.tagName==='BUTTON') ? 'members' : page);
     el.classList.toggle('active', active);
@@ -518,7 +502,7 @@ function updateActiveNavigation(page) {
   menuTab.classList.toggle('active', moreActive);
   if (moreActive) menuTab.setAttribute('aria-current', page === 'more' ? 'page' : 'location');
   else menuTab.removeAttribute('aria-current');
-  const pageLabel = PAGE_LABELS[page] || 'SSS';
+  const pageLabel = canShowAdminMenu() ? '관리자' : PAGE_LABELS[page] || 'SSS';
   document.getElementById('mobilePageTitle').textContent = pageLabel;
   document.getElementById('page-frame').title = pageLabel + ' 화면';
   document.title = navigator.maxTouchPoints > 0 || new URLSearchParams(location.search).has('install') ? '수지주식스터디' : 'SSS · ' + pageLabel;
@@ -527,7 +511,9 @@ function updateActiveNavigation(page) {
 function loadPage(route, options = {}) {
   let parsed = normalizeRoute(route);
   if (parsed.page==='trade' && !currentUserIsAdmin) parsed=normalizeRoute('members?desk=1&side='+(parsed.params.get('type')==='sell'?'sell':'buy'));
-  if (['admin', 'corporate-actions'].includes(parsed.page) && !currentUserIsAdmin) {
+  const adminMenu = parsed.page === 'more' && parsed.params.get('section') === 'admin';
+  if (adminMenu) parsed = normalizeRoute('more?section=admin');
+  if ((adminMenu || ['admin', 'corporate-actions'].includes(parsed.page)) && !currentUserIsAdmin) {
     toast('관리자만 접근할 수 있습니다.');
     parsed = normalizeRoute('index');
   }
@@ -666,7 +652,6 @@ function closeAllSheets() {
   clearTimeout(searchTimer);
   searchRequestId++;
   ['globalSearch', 'quickAddSheet'].forEach(id => setSheetOpen(id, false));
-  closeAdminMenu();
 }
 
 function openGlobalSearch() {
@@ -687,22 +672,8 @@ function closeGlobalSearch() {
 
 function openQuickAdd() { setSheetOpen('quickAddSheet', true); }
 function closeQuickAdd() { setSheetOpen('quickAddSheet', false); }
-function openAdminMenu() {
-  if (!currentUserIsAdmin) return;
-  document.getElementById('adminTab').setAttribute('aria-expanded','true');
-  setSheetOpen('mobileAdminMenu', true);
-}
-function closeAdminMenu() {
-  if (document.getElementById('mobileAdminMenu').hidden) return;
-  setSheetOpen('mobileAdminMenu', false);
-  const tab = document.getElementById('adminTab');
-  tab.setAttribute('aria-expanded','false');
-  tab.focus();
-}
-function runAdminRoute(route) {
-  if (!currentUserIsAdmin) return;
-  closeAdminMenu();
-  loadPage(route);
+function canShowAdminMenu() {
+  return currentUserIsAdmin && currentRoute === 'more?section=admin';
 }
 function runQuickRoute(route) { closeQuickAdd(); loadPage(route); }
 

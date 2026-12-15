@@ -12,6 +12,9 @@
 <div class="layout layout-page"><main class="main">
 
 <link rel="stylesheet" href="invest.css?v=18a">
+<link rel="stylesheet" href="asset-history.css?v=20261213.13">
+<style>#ivTotals #fundTrend{color:var(--muted);--plot:var(--accent);padding:12px}#ivTotals #fundTrend strong{color:var(--text)}</style>
+<script src="asset-history.js?v=20261215.4"></script>
 <script src="invest.js?v=19"></script>
 <nav class="fund-nav sss-invest" aria-label="투자 메뉴">
 <button data-fund="members"  onclick="navigateToAppRoute('members')">투자 현황</button>
@@ -201,7 +204,11 @@ function renderFund(valuations){
     <div>누적 손익<b class="${tone(profit)}">${ready?signedWon(profit):'평가 대기'}</b><span>확정 ${signedWon(sum('baseAmount')-initial)}</span></div>
     <div>누적 수익률<b class="${tone(rate)}">${rateLabel(rate)}</b><span>최초 원금 기준</span></div>
   </section>
+  <div id="fundTrend" class="asset-trend"></div>
   ${cashPanel(sum('cash'),valuations)}</details>`;
+  const totals=document.getElementById('ivTotals');
+  totals.ontoggle=()=>{if(totals.open)globalThis.SssHistory?.refresh()};
+  if(totals.open)globalThis.SssHistory?.refresh();
   document.getElementById('fundSort').value=sortBy;
 }
 function focusPerson(){

@@ -176,6 +176,31 @@ body #myStocks .own-name small span{display:inline-block;white-space:nowrap}
  body #myStocks header .own-total{font-size:28px}
 }
 </style>
+<style>
+#myStocks #myTrend .trend-plot svg{height:38px}
+#myStocks #myTrend{margin-top:8px;padding-top:6px}
+#myStocks #myTrend .trend-plot{margin:3px 0}
+body #myStocks header{padding-block:12px}
+body #myStocks .asset-facts{padding-top:8px;margin-top:7px}
+#myStocks .quote-time{grid-column:1/-1;font-size:12px;color:#c4d2e7}
+.home-summary{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:17px;margin:16px 0;grid-column:1/-1;color:var(--text)}
+.home-summary h2{font-size:17px;margin:0;font-weight:700}
+.home-summary .score-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#homeRank{color:var(--accent);font-size:15px;font-weight:700}
+#homeRates{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:16px 0 0;font-size:12px;color:var(--muted)}
+#homeRates div+div{border-left:1px solid var(--border);padding-left:10px}
+#homeRates dd{margin:4px 0 0;font-size:clamp(14px,4vw,18px);font-weight:700;color:var(--text);letter-spacing:-.04em}
+#activityList{padding:0;margin:8px 0 0;list-style:none}
+#activityList li{display:grid;grid-template-columns:46px 1fr auto;align-items:baseline;gap:9px;font-size:14px;padding:12px 0;overflow-wrap:anywhere}
+#activityList li+li{border-top:1px solid var(--border)}
+#activityList li:last-child{padding-bottom:0}
+#activityList time,.home-summary small{font-size:12px;color:var(--muted)}
+#activityList b{color:var(--accent);font-size:12px}
+#mobileActionHome [data-urgent="yes"]{border-left:3px solid var(--accent);padding-left:12px}
+body #portfolioOverview #portfolioDonut{width:76px}
+body #portfolioOverview .fund-summary-grid{margin:10px 0}
+#portfolioOverview .fund-row{flex-wrap:wrap}
+</style>
 </head>
 <body>
 <div class="layout layout-page"><main class="main">
@@ -364,48 +389,28 @@ body #myStocks .own-name small span{display:inline-block;white-space:nowrap}
     </div>
   </div>
   </details>
+  <section class="home-summary" id="homeScore" hidden>
+    <div class="score-head"><h2>나의 투자 성적</h2><span id="homeRank"></span></div>
+    <dl id="homeRates"></dl>
+  </section>
   <section data-home-action="fund-summary" id="portfolioOverview" class="fund" aria-labelledby="fundHeading">
     <div class="fund-row">
-      <h2 id="fundHeading">전체 포트폴리오</h2>
+      <h2 id="fundHeading">스터디 전체 자산</h2>
       <div class="fund-links">
         <button class="btn" type="button" id="priceRefreshBtn" onclick="triggerAndRefresh()">현재가 갱신</button>
-        <button class="btn" type="button" onclick="navigateToAppRoute('picks?view=holding')">상세 보기 →</button>
+        <button class="btn" type="button" onclick="navigateToAppRoute('picks?view=holding')">종목별 보기 →</button>
       </div>
     </div>
     <div class="fund-summary-grid">
     <div class="fund-total" aria-live="polite">총 평가자산<strong id="totalAsset">—</strong><span id="totalProfit">계산 중...</span></div>
     <div id="portfolioDonut" role="img" aria-label="주식과 현금 비중"></div>
     </div>
-    <div id="fundTrend" class="asset-trend"></div>
-    <div class="fund-data">
-      <div id="portfolioLegend"><div>주식 평가액<b>—</b></div><div>현금<b>—</b></div></div>
-      <div>매수 원금<b id="totalInvested">—</b>보유 종목 기준</div>
-      <div>평가손익<b><span id="unrealizedPnl">—</span></b><span id="unrealizedRate"></span></div>
-    </div>
-    <div class="fund-row"><h3>보유 종목</h3><span class="portfolio-status-chip" id="portfolioHoldingCount">확인 중</span>
-      <select id="holdingSort" aria-label="보유 종목 정렬" onchange="renderPortfolioOverview()">
-        <option value="value">평가금액순</option><option value="desc">수익률 높은순</option><option value="asc">수익률 낮은순</option>
-      </select>
-    </div>
-      <div class="table-wrap portfolio-table-wrap">
-        <table class="portfolio-holdings-table">
-          <caption class="sr-only">현재 보유 중인 종목별 수량, 평가금액, 총자산 대비 비중과 수익률</caption>
-          <thead>
-            <tr>
-              <th scope="col">종목</th>
-              <th scope="col" class="portfolio-numeric">보유</th>
-              <th scope="col" class="portfolio-numeric">평가금액</th>
-              <th scope="col" class="portfolio-numeric">비중</th>
-              <th scope="col" class="portfolio-numeric">수익률</th>
-            </tr>
-          </thead>
-          <tbody id="portfolioHoldingsTbody">
-            <tr><td colspan="5" class="empty-cell">보유 현황을 불러오는 중...</td></tr>
-          </tbody>
-        </table>
-      </div>
+    <span id="portfolioHoldingCount"></span>
       <p class="portfolio-price-note" id="portfolioPriceCoverage">가격 기준 시각 확인 중</p>
-      <p class="portfolio-price-note">비중은 현금을 포함한 총 평가자산 기준입니다.</p>
+  </section>
+  <section class="home-summary" id="homeActivity">
+    <h2>최근 스터디 활동</h2>
+    <ul id="activityList"></ul>
   </section>
 </main></div>
 
@@ -472,7 +477,7 @@ body #myStocks .own-name small span{display:inline-block;white-space:nowrap}
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
 <script src="invest.js?v=18"></script>
-<script src="asset-history.js?v=20261213.13"></script>
+<script src="asset-history.js?v=20261215.4"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
 <script src="js/db.js?v=20261127.1"></script>
 <script src="js/schedule-shared.js?v=20261127.1"></script>
@@ -551,6 +556,7 @@ async function reloadHomeDashboard({ showSkeleton = false } = {}) {
   currentHomeMyData = null;
 
   renderDashboard(dashboardData);
+  renderStudyEvents(dashboardData);
   renderHomePriorities(dashboardData, null);
 
   const pricesReady = refreshPrices(dashboardData.holdings);
@@ -820,9 +826,13 @@ function renderDashboardPresentationOrder(memberRows, turnData) {
   });
 }
 
-function setHomePriorityCard(action, { state, title, meta, tone = 'neutral' }) {
+function setHomePriorityCard(action, { state, title, meta, tone = 'neutral', until, progress }) {
   const card = document.querySelector(`[data-home-action="${action}"]`);
   if (!card) return;
+  const urgent=until>=0&&until<=3;
+  card.dataset.urgent=urgent?'yes':'no';
+  if(progress)state=progress;
+  if(urgent)state=(until?'D-'+until:'오늘')+' · '+state;
   card.classList.remove('is-ready', 'needs-action', 'is-neutral');
   card.classList.add(tone === 'ready' ? 'is-ready' : tone === 'attention' ? 'needs-action' : 'is-neutral');
   const prefix = action === 'next-study'
@@ -845,6 +855,56 @@ function formatHomeScheduleDate(value) {
   return date.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
 }
 
+function homeStanding(rates, index) {
+  if (index<0 || index>=rates.length || !rates.every(Number.isFinite)) return null;
+  // All participants have the same starting principal.
+  const mine=rates[index], fund=rates.reduce((sum,r)=>sum+r,0)/rates.length;
+  return {mine,fund,gap:mine-fund,rank:1+rates.filter(r=>r>mine).length};
+}
+
+function renderHomeScore({members=[],holdings=[],allTradesData=[],me}) {
+  const panel=document.getElementById('homeScore');
+  const index=members.findIndex(m=>String(m.id)===String(me?.id));
+  panel.hidden=index<0;
+  if(panel.hidden)return;
+  const rates=members.map(m=>m.base_amount==null?null:
+    buildMemberPortfolioValuation(m,holdings,allTradesData,globalPriceMap||{},BASE_AMOUNT).totalReturnRate);
+  const score=homeStanding(rates,index);
+  document.getElementById('homeRank').textContent=score?score.rank+'위 / '+members.length+'명':'평가 대기';
+  const items=[['내 수익률',rates[index]],['전체 수익률',score?.fund],['전체 대비',score?.gap]];
+  document.getElementById('homeRates').innerHTML=items.map(([name,value],i)=>
+    '<div><dt>'+name+'</dt><dd>'+(Number.isFinite(value)?pct(value)+(i===2?'p':''):'—')+'</dd></div>').join('');
+}
+
+function recentStudyEvents({members=[],trades=[],picks=[],turnData={}}) {
+  const names=new Map(members.map(m=>[String(m.id),m.name]));
+  const events=[];
+  function add(row,when,kind,subject) {
+    const at=Date.parse(when), name=names.get(String(row.member_id));
+    if(!name || !subject || !Number.isFinite(at) || at>Date.now())return;
+    events.push({at,kind,name,subject});
+  }
+  for(const t of trades){
+    if(['buy','sell'].includes(t.trade_type))add(t,t.traded_at,t.trade_type==='buy'?'매수':'매도',t.stock_name||t.picks?.stock_name);
+  }
+  for(const p of picks)if(!p._isCarryFallback)add(p,p.created_at,'탑픽',p.stock_name);
+  for(const p of turnData.presentations||[]){
+    if(p.status==='done')add(p,p.presented_at,'발표',p.topic);
+  }
+  return events.sort((a,b)=>b.at-a.at).slice(0,5);
+}
+
+function renderStudyEvents(data) {
+  const events=recentStudyEvents(data);
+  const list=document.getElementById('activityList');
+  list.innerHTML=events.map(({at,kind,name,subject})=>{
+    const date=new Date(at+32400000).toISOString().slice(0,10);
+    return '<li><time datetime="'+date+'">'+date.slice(5).replace('-','.')+'</time><span>'+
+      escapeHtml(name)+' · '+escapeHtml(subject)+'</span><b>'+kind+'</b></li>';
+  }).join('');
+  if(!events.length)list.textContent='표시할 활동이 없습니다.';
+}
+
 function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
   const box=document.getElementById('myStocks');
   box.hidden=true;
@@ -859,10 +919,11 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
   const tone=priced && account.totalProfit ? (account.totalProfit>0?' gain':' loss') : '';
   box.innerHTML='<header><h2 id="ownTitle">'+escapeHtml(me.name||'회원')+'님의 투자 자산</h2><button type="button">내 거래 내역 ›</button>' +
     '<div class="own-total"><span>'+(priced?won(account.totalAsset):'평가 대기')+'</span><button type="button" data-mask class="eye-toggle" aria-label="홈 금액 숨기기"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3L21 21"/></svg></button></div><div class="own-result'+tone+'">'+result+'</div>'+
+    (positions.length?'<small class="quote-time">'+escapeHtml(portfolioPriceAsOf(positions,globalPriceMap||{}))+'</small>':'')+
     '<dl class="asset-facts"><div><dt>원금</dt><dd>'+won(account.initialAmount)+'</dd></div>' +
     '<div><dt>장부 현금</dt><dd>'+(owner.base_amount==null?'—':won(account.cash))+'</dd></div>' +
     '<div><dt>매수 원금</dt><dd>'+won(account.totalCost)+'</dd></div></dl><div id="myTrend" class="asset-trend"></div></header>' +
-    '<div class="own-list"><div class="own-title"><span>내 보유 종목 '+positions.length+'</span><small>'+(positions.length?escapeHtml(portfolioPriceAsOf(positions,globalPriceMap||{})):'')+'</small></div></div>';
+    '<div class="own-list"><div class="own-title"><span>내 보유 종목 '+positions.length+'</span></div></div>';
   const ownList=box.querySelector('.own-list');
   box.querySelector('button').onclick=()=>navigateToAppRoute('members?member='+encodeURIComponent(me.id));
   const addBuy=document.createElement('button');
@@ -930,8 +991,9 @@ function renderNextHomeEvent(rows, plan) {
 }
 
 function renderHomePriorities(dashboardData, myData) {
-  renderMyStocks(dashboardData);
   if (!dashboardData) return;
+  renderMyStocks(dashboardData);
+  renderHomeScore(dashboardData);
   const now = new Date();
   const { members = [], picks = [], holdings = [], allTradesData = [], turnData = {}, me = null } = dashboardData;
   document.getElementById('mobileHomeDate').textContent = now.toLocaleDateString('ko-KR', {
@@ -974,6 +1036,7 @@ function renderHomePriorities(dashboardData, myData) {
     const mySchedule = getNextPresentationInputPlanItem(
       plan, me.id, turnData.schedules, turnData.presentations
     )?.schedule;
+    const until=mySchedule ? (Date.parse(mySchedule.event_date)-Date.parse(toDateStr(now)))/86400000 : Infinity;
     if (!mySchedule) {
       setHomePriorityCard('next-presentation', {
         state: '예정 없음',
@@ -995,6 +1058,7 @@ function renderHomePriorities(dashboardData, myData) {
       const hasTopic = !!topic && topic !== '종목 미입력';
       setHomePriorityCard('next-presentation', {
         state: hasTopic ? '준비 중' : '주제 입력 필요',
+        until, progress: hasTopic ? (draft.reason?.trim()?'내용 등록':'주제 등록') : null,
         title: hasTopic ? topic : '발표 주제를 입력해 주세요',
         meta: [formatHomeScheduleDate(mySchedule.event_date), mySchedule.title || '스터디'].join(' · '),
         tone: hasTopic ? 'ready' : 'attention',
@@ -1074,25 +1138,15 @@ function renderDashboard({ members, picks, holdings, trades, allTradesData, turn
 
 function renderPortfolioOverview(context = currentPortfolioContext, prices = globalPriceMap) {
   const donut = document.getElementById('portfolioDonut');
-  const tbody = document.getElementById('portfolioHoldingsTbody');
-  if (!donut || !tbody) return null;
-  globalThis.SssHistory?.refresh();
-
   const snapshot = buildPortfolioSnapshot(
     context?.members || [],
     context?.holdings || [],
     context?.allTradesData || [],
     prices || {}
   );
-  const memberNames = new Map(
-    (context?.members || []).map(member => [String(member.id), member.name])
-  );
   const coverageEl = document.getElementById('portfolioPriceCoverage');
   const countEl = document.getElementById('portfolioHoldingCount');
-  const legendEl = document.getElementById('portfolioLegend');
-  countEl.textContent = snapshot.holdingCount
-    ? snapshot.allocations.filter(row=>row.type==='holding').length+'종목 · '+snapshot.holdingCount+'건'
-    : '보유 종목 없음';
+  countEl.textContent = '참여자 '+context.members.length+'명 · 보유 '+snapshot.allocations.filter(row=>row.type==='holding').length+'종목';
   coverageEl.textContent = portfolioPriceAsOf(snapshot.positions, prices) +
     (snapshot.hasCompletePricing ? '' : ` · 가격 미확인 ${snapshot.holdingCount - snapshot.priceMatchedCount}건`);
 
@@ -1116,61 +1170,11 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
 
   const priced = snapshot.totalAsset > 0 && snapshot.cash >= 0;
   const weight = priced ? snapshot.totalPositionValue / snapshot.totalAsset * 100 : 0;
-  document.getElementById('totalInvested').textContent = won(snapshot.totalCost);
+
   donut.hidden = !priced;
   donut.style.background = 'conic-gradient(#152e59 '+weight+'%,#ffcf64 '+weight+'%)';
   donut.dataset.center = priced ? '주식\n'+weight.toFixed(0)+'%' : '';
   donut.setAttribute('aria-label','주식 '+weight.toFixed(1)+'%, 현금 '+(100-weight).toFixed(1)+'%');
-  const part = (label,value,share,color) => '<div><i style="background:'+color+'"></i>'+label+
-    '<b>'+escapeHtml(value)+'</b>'+(priced ? share.toFixed(1)+'%' : '비중 미정')+'</div>';
-  legendEl.innerHTML = part('주식 평가액',snapshot.totalAsset===null?'평가 대기':won(snapshot.totalPositionValue),weight,'#152e59')
-    + part('현금',won(snapshot.cash),100-weight,'#ffcf64');
-
-  if (!snapshot.positions.length) {
-    tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">현재 보유 중인 종목이 없습니다.</td></tr>';
-    return snapshot;
-  }
-
-  const order = document.getElementById('holdingSort')?.value;
-  const rows = order ? sortPortfolioHoldings(snapshot.positions, order === 'value' ? 'currentValue' : 'returnRate', order) : snapshot.positions;
-  const maxReturn = Math.max(1, ...rows.map(p => Math.abs(p.returnRate || 0)));
-  tbody.innerHTML = rows.map(position => {
-    const memberName = position.member_name || memberNames.get(String(position.member_id)) || '담당자 미정';
-    const stockName = position.stock_name || '종목명 미정';
-    const stockCode = position.stock_code || '종목코드 없음';
-    const quantity = Number(position.quantity).toLocaleString('ko-KR', { maximumFractionDigits: 4 });
-    const valueText = position.hasLivePrice ? won(position.currentValue) : '평가 대기';
-    const valueMeta = position.hasLivePrice
-      ? `현재가 ${won(position.currentPrice)}`
-      : `원가 ${won(position.cost)} · 현재가 대기`;
-    const returnText = position.returnRate === null ? '—' : pct(position.returnRate);
-    const pnlText = position.pnl === null
-      ? '평가 대기'
-      : `${position.pnl >= 0 ? '+' : ''}${won(position.pnl)}`;
-    return `<tr>
-      <td>
-        <div class="portfolio-stock-name">${escapeHtml(stockName)}</div>
-        <span class="fund-qty">${quantity}주</span>
-        <div class="portfolio-cell-meta">${escapeHtml(stockCode)} · ${escapeHtml(memberName)}</div>
-      </td>
-      <td class="portfolio-numeric">
-        <div class="portfolio-cell-value">${quantity}주</div>
-        <div class="portfolio-cell-meta">평균 ${won(position.buyPrice)}</div>
-      </td>
-      <td class="portfolio-numeric">
-        <div class="portfolio-cell-value">${valueText}</div>
-        <div class="portfolio-cell-meta">${valueMeta}</div>
-      </td>
-      <td class="portfolio-numeric portfolio-weight">${snapshot.totalAsset > 0 && position.hasLivePrice ? (position.currentValue / snapshot.totalAsset * 100).toFixed(1) + '%' : '—'}</td>
-      <td class="portfolio-numeric">
-        <div class="portfolio-return ${rCls(position.returnRate)}">${returnText}</div>
-        ${globalThis.SssHistory?.bar(position, maxReturn) || ""}
-        <div class="portfolio-cell-meta ${rCls(position.pnl)}">${pnlText}</div>
-      </td>
-    </tr>`;
-  }).join('');
-  globalThis.SssHistory?.sparks();
-  globalThis.parent?.SssDisplay?.rates?.(tbody);
   return snapshot;
 }
 
@@ -1338,9 +1342,6 @@ async function triggerAndRefresh() {
 }
 
 async function refreshPrices(holdings) {
-  const pnlEl  = document.getElementById('unrealizedPnl');
-  const rateEl = document.getElementById('unrealizedRate');
-
   try {
     const holdPicks = holdings ?? await fetchTradePositions();
 
@@ -1360,8 +1361,6 @@ async function refreshPrices(holdings) {
       globalPriceMap = {};
       renderPicksTable(currentPicks, {});
       renderPortfolioOverview(currentPortfolioContext, globalPriceMap);
-      if (pnlEl)  { pnlEl.textContent = '—'; pnlEl.className = 'metric-value'; }
-      if (rateEl) rateEl.textContent = '보유 종목 없음';
       return;
     }
 
@@ -1370,8 +1369,6 @@ async function refreshPrices(holdings) {
       globalPriceMap = {};
       renderPicksTable(currentPicks, globalPriceMap);
       renderPortfolioOverview(currentPortfolioContext, globalPriceMap);
-      if (pnlEl)  { pnlEl.textContent = '—'; pnlEl.className = 'metric-value'; }
-      if (rateEl) rateEl.textContent = '종목 코드 없음';
       return;
     }
 
@@ -1382,33 +1379,9 @@ async function refreshPrices(holdings) {
     const portfolioSnapshot = renderPortfolioOverview(currentPortfolioContext, globalPriceMap);
     document.getElementById('priceUpdated').textContent = portfolioPriceAsOf(portfolioSnapshot?.positions || [], globalPriceMap);
 
-    if (!pnlEl) return;
-    if (!portfolioSnapshot || portfolioSnapshot.priceMatchedCount === 0) {
-      pnlEl.textContent  = '—';
-      pnlEl.className    = 'metric-value';
-      rateEl.textContent = `보유 ${activeHoldPicks.length}건 · 현재가 없음`;
-      return;
-    }
-
-    if (!portfolioSnapshot.hasCompletePricing) {
-      pnlEl.textContent = '평가 대기';
-      pnlEl.className = 'metric-value';
-      rateEl.textContent = `현재가 ${portfolioSnapshot.priceMatchedCount}/${portfolioSnapshot.holdingCount}종목 확인`;
-      return;
-    }
-
-    const pnl  = portfolioSnapshot.unrealizedPnl;
-    const rate = portfolioSnapshot.unrealizedRate;
-    const sign = pnl >= 0 ? '+' : '';
-    pnlEl.textContent  = sign + won(pnl);
-    pnlEl.className    = 'metric-value ' + rCls(rate);
-    rateEl.textContent = `${sign}${rate.toFixed(1)}% · ${portfolioSnapshot.priceMatchedCount}/${portfolioSnapshot.holdingCount}종목`;
-
   } catch(e) {
     console.error('refreshPrices 오류:', e);
     renderPortfolioOverview(currentPortfolioContext, globalPriceMap);
-    if (pnlEl)  { pnlEl.textContent = '오류'; pnlEl.className = 'metric-value'; }
-    if (rateEl) rateEl.textContent = e.message;
   } finally {
     if (currentHomeDashboardData) {
       renderHomePriorities(currentHomeDashboardData, currentHomeMyData);
@@ -1509,8 +1482,6 @@ async function loadTopPresentationReturns(scope = topPresentationReturnScope) {
 function renderMetrics(members, picks, holdings = [], allTrades = []) {
   document.getElementById('memberCount').textContent = members.length + '명';
 
-  document.getElementById('unrealizedPnl').textContent  = '계산 중...';
-  document.getElementById('unrealizedRate').textContent = '현재가 로드 후 계산';
 
   const submitted = picks.length;
   const missing   = members.filter(m => !picks.find(p => p.member_id === m.id));

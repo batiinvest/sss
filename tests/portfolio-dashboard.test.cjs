@@ -235,9 +235,10 @@ test('home combines fund totals and holdings in the final section', () => {
   assert.ok(!index.includes('id="homeFundTitle"'));
   assert.match(index, /id="portfolioOverview" class="fund"/);
   assert.match(index, /id="portfolioDonut"[^>]+role="img"/);
-  assert.match(index, /id="portfolioHoldingsTbody"/);
-  assert.match(index, /<caption class="sr-only">현재 보유 중인 종목별 수량, 평가금액, 총자산 대비 비중과 수익률<\/caption>/);
-  assert.match(index, /<th scope="col">종목<\/th>/);
+  assert.doesNotMatch(index, /id="(?:portfolioHoldingsTbody|holdingSort|fundTrend)"/);
+  assert.match(index, /id="homeScore"/);
+  assert.match(index, /id="homeActivity"/);
+  assert.match(read('members.html'), /id="fundTrend"/);
   assert.match(index, /function renderPortfolioOverview\(/);
   assert.match(index, /renderPortfolioOverview\(currentPortfolioContext, globalPriceMap\)/);
   assert.match(index, /js\/utils\/portfolio\.js\?v=/);
@@ -313,4 +314,17 @@ test('holdings sorting is numeric, reversible and leaves missing prices at the e
   assert.deepEqual(plain(sortPortfolioHoldings(rows,'currentValue','asc')).map(row=>row.stock_name), ['A','B','C']);
   assert.deepEqual(plain(sortPortfolioHoldings(rows,'currentValue','desc')).map(row=>row.stock_name), ['B','A','C']);
   assert.deepEqual(rows.map(row=>row.stock_name), ['B','A','C']);
+});
+
+test('home ranks ties equally, withholds partial rankings and ignores carryovers', () => {
+  const html=read('index.html');
+  const context={};
+  require('node:vm').runInNewContext(html.slice(html.indexOf('function homeStanding('),html.indexOf('function renderMyStocks(')),context);
+  assert.equal(context.homeStanding([5,5,-4],1).rank,1);
+  assert.equal(context.homeStanding([5,5,-4],2).gap,-6);
+  assert.equal(context.homeStanding([null,4],1),null);
+  const data={members:[{id:1,name:'A'}],trades:[{member_id:1,trade_type:'sell',stock_name:'B',traded_at:'2025-01-02'}],
+    picks:[{member_id:1,stock_name:'C',created_at:'2025-01-03',_isCarryFallback:true}],
+    turnData:{presentations:[{member_id:1,topic:'D',status:'done',presented_at:'2025-01-01'}]}};
+  assert.deepEqual(Array.from(context.recentStudyEvents(data),e=>e.kind),['매도','발표']);
 });

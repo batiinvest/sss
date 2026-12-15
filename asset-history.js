@@ -50,17 +50,17 @@
         '<span>매일 21:30 기록</span>')+'</div>';
     if (!points.length) box.insertAdjacentHTML('beforeend','<span>해당 기간에 기록된 자산이 없습니다.</span>');
     if (points.length===1) {
-      box.insertAdjacentHTML('beforeend','<span>'+stamp(points[0].recorded_at)+' · '+money(points[0].v)+' · 기록 1건</span>');
+      box.insertAdjacentHTML('beforeend','<span>'+stamp(points[0].recorded_at)+' 기록 · '+money(points[0].v)+' · 기록 1건</span>');
     }
     if (points.length>1) {
-      const {coords,svg} = plot(points,76);
+      const {coords,svg} = plot(points,key==='mine'?38:76);
       box.insertAdjacentHTML('beforeend','<div class="trend-line" aria-live="polite"><span></span><b></b></div>'+
         '<div class="trend-plot">'+svg+'<i></i><input type="range" aria-label="'+title+' 날짜 선택" min="0" max="'+(points.length-1)+'"></div>'+
         '<div class="trend-line"><span>'+date(points[0].day)+'</span><span>'+date(points.at(-1).day)+'</span></div>');
       const input = box.querySelector('input');
       function select(i) {
         const p = points[i], diff = p.v-points[0].v;
-        const label = stamp(p.recorded_at)+' · '+money(p.v);
+        const label = stamp(p.recorded_at)+' 기록 · '+money(p.v);
         input.value = i;
         input.setAttribute('aria-valuetext',label);
         box.querySelector('[aria-live] span').textContent = label;

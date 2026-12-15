@@ -48,13 +48,11 @@
         <div class="form-group">
           <label for="s-event-type">일정 종류 *</label>
           <select id="s-event-type" required onchange="handleScheduleTypeChange()">
-            <option value="study">개별 스터디 · 1회</option>
-            <option value="cycle">정기 스터디 · 전원 자동 편성</option>
-            <option value="repeat">반복 스터디 · 2주 간격 3회</option>
+            <option value="cycle" selected>정기 스터디 · 전원 자동 편성</option>
+            <option value="study">추가 스터디 · 1회</option>
             <option value="dinner">회식</option>
-            <option value="other">기타</option>
+            <option value="other">기타 일정</option>
           </select>
-          <small class="schedule-field-help">정기 스터디는 전원이 한 번씩 발표하도록 자동 편성합니다.</small>
         </div>
         <div class="form-group" id="s-theme-group">
           <label for="s-category">발표 테마 *</label>
@@ -89,8 +87,8 @@
         <div class="schedule-series-toggle">
 
           <span>
-            <strong id="scheduleSeriesLabel">2주 간격으로 3회 자동 등록</strong>
-            <small id="scheduleSeriesHelp">자동 제목·테마·시간·장소를 세 일정에 동일하게 적용합니다.</small>
+            <strong id="scheduleSeriesLabel"></strong>
+            <small id="scheduleSeriesHelp">발표 순서대로 전원이 한 번씩 발표합니다. 등록 후 날짜를 개별 변경할 수 있습니다.</small>
           </span>
         </div>
         <div id="scheduleSeriesPreview" class="schedule-series-preview" aria-live="polite"></div>
@@ -1068,7 +1066,7 @@ function showScheduleFormError(message, field) {
 
 function getSelectedScheduleEventType() {
   const type = document.getElementById('s-event-type').value;
-  return ['cycle','repeat'].includes(type) ? 'study' : type || 'study';
+  return type === 'cycle' ? 'study' : type || 'study';
 }
 
 function getSelectedScheduleCategory() {
@@ -1122,15 +1120,11 @@ function registrationMode() {
   return editingScheduleId ? 'single' : document.getElementById('s-event-type').value;
 }
 
-function isStudyCycleEnabled() {
-  return registrationMode() === 'cycle' && isScheduleSeriesEnabled();
-}
-
 function isScheduleSeriesEnabled() {
   const category = getSelectedScheduleCategory();
   return !editingScheduleId &&
     isPresentationSchedule({ category }) &&
-    ['cycle','repeat'].includes(registrationMode());
+    registrationMode() === 'cycle';
 }
 
 function updateScheduleSeriesPreview() {
@@ -1153,24 +1147,19 @@ function updateScheduleSeriesPreview() {
   const guide = document.getElementById('scheduleFormGuide');
 
 
-  const cycle = eligible && studyCycleMode;
-  const sessionCount = cycle ? Math.ceil(normalizePresentationOrder(members, presOrder).length / PRESENTATION_GROUP_SIZE) : 3;
-  document.getElementById('scheduleSeriesLabel').textContent = cycle
-    ? `2주 간격 · 회당 3명 · 총 ${sessionCount}회 자동 편성` : '2주 간격으로 3회 자동 등록';
-  document.getElementById('scheduleSeriesHelp').textContent = cycle
-    ? '현재 발표 순서의 처음부터 활동 멤버 전원을 한 번씩 편성합니다. 저장 후 개별 날짜를 변경할 수 있습니다.'
-    : '자동 제목·테마·시간·장소를 세 일정에 동일하게 적용합니다.';
+  const sessionCount = Math.ceil(normalizePresentationOrder(members, presOrder).length / PRESENTATION_GROUP_SIZE);
+  document.getElementById('scheduleSeriesLabel').textContent =
+    `2주 간격 · 회당 최대 ${PRESENTATION_GROUP_SIZE}명 · 총 ${sessionCount}회 자동 편성`;
 
   section.hidden = !series;
   guide.textContent = editingScheduleId
     ? '선택한 일정 한 건만 수정하며, 연결된 발표 순서는 저장 후 자동으로 다시 맞춰집니다.'
     : eligible
-      ? (cycle ? '첫 날짜를 기준으로 회원 전원을 2주 간격으로 편성합니다.' : series ? '같은 테마로 2주 간격의 일정 3건을 등록합니다.' : '선택한 날짜에 스터디 한 건만 등록합니다.')
+      ? (series ? '시작일에 따라 산업 분석과 기업 분석을 번갈아 자동 선택합니다.' : '선택한 날짜에 스터디 한 건만 등록합니다.')
       : eventType === 'dinner'
         ? '회식은 선택한 날짜에 한 번 등록되며 제목은 자동으로 정해집니다.'
         : '기타 일정은 선택한 날짜에 한 번만 등록됩니다.';
 
-  if (cycle) guide.textContent = `이번 순서는 ${studyName}입니다. 산업 → 기업 → 산업 순으로 순환하며, 시작일 이전 회차를 기준으로 종류를 자동 선택합니다.`;
 
   if (!eligible) {
     preview.textContent = '';
@@ -1179,8 +1168,8 @@ function updateScheduleSeriesPreview() {
   } else {
     const startDate = document.getElementById('s-date').value;
     if (!startDate) {
-      preview.textContent = cycle ? '시작일을 선택하면 회차별 날짜와 발표자를 미리 보여드립니다.' : '시작일을 선택하면 세 날짜를 미리 보여드립니다.';
-    } else if (cycle) {
+      preview.textContent = '시작일을 선택하면 회차별 날짜와 발표자를 미리 보여드립니다.';
+    } else {
       try {
         const plan = planStudyCycle(schedules, { category, event_date: startDate }, normalizePresentationOrder(members, presOrder), { presentations });
         preview.innerHTML = plan.sessions.map((session, index) =>
@@ -1189,19 +1178,11 @@ function updateScheduleSeriesPreview() {
       } catch (error) {
         preview.textContent = error.message;
       }
-    } else {
-      const plan = planBiweeklyPresentationSchedules([], {
-        category,
-        event_date: startDate,
-      });
-      preview.innerHTML = plan.candidates.map((candidate, index) =>
-        `<span class="schedule-series-date">${index + 1}회 · ${escapeHtml(formatScheduleDate(candidate.event_date))}</span>`
-      ).join('');
     }
   }
 
   if (!saveButton.disabled) {
-    saveButton.textContent = isStudyCycleEnabled() ? `${sessionCount}회 ${studyName} 저장` : isScheduleSeriesEnabled() ? '3회 일정 저장' : '일정 저장';
+    saveButton.textContent = series ? `${sessionCount}회 ${studyName} 저장` : '일정 저장';
   }
 }
 
@@ -1231,10 +1212,10 @@ function openForm(prefill={}) {
   }
   formReturnFocus = document.activeElement;
   editingScheduleId = prefill.id || null;
-  const studyCycleMode = !editingScheduleId && prefill.studyCycle === true;
-  for (const opt of document.querySelectorAll('#s-event-type option[value="cycle"],#s-event-type option[value="repeat"]')) {
-    opt.hidden = opt.disabled = Boolean(editingScheduleId);
-  }
+  const eventSelect = document.getElementById('s-event-type');
+  const cycleOption = eventSelect.querySelector('option[value="cycle"]');
+  cycleOption.hidden = cycleOption.disabled = Boolean(editingScheduleId);
+  eventSelect.querySelector('option[value="study"]').textContent = editingScheduleId ? '스터디 · 이 일정만 수정' : '추가 스터디 · 1회';
   document.getElementById('formTitle').textContent = editingScheduleId ? '일정 수정' : '일정 등록';
   showScheduleFormError('');
   const catVal = prefill.category || getPresentationTurnState(
@@ -1244,7 +1225,7 @@ function openForm(prefill={}) {
   formOriginalScheduleType = editingScheduleId ? eventType : null;
   formOriginalScheduleCategory = editingScheduleId ? catVal : null;
   formOriginalScheduleTitle = editingScheduleId ? String(prefill.title || '') : '';
-  document.getElementById('s-event-type').value = studyCycleMode ? 'cycle' : eventType;
+  eventSelect.value = !editingScheduleId && eventType === 'study' ? 'cycle' : eventType;
   document.getElementById('s-category').value = isPresentationSchedule({ category: catVal })
     ? catVal
     : 'industry';
@@ -1327,8 +1308,7 @@ async function saveSchedule(event) {
   }
 
   const saveAsSeries = isScheduleSeriesEnabled();
-  const saveStudyCycle = isStudyCycleEnabled();
-  if (saveStudyCycle) {
+  if (saveAsSeries) {
     try {
       planStudyCycle(schedules, { category, event_date: date }, normalizePresentationOrder(members, presOrder), { presentations });
     } catch (error) {
@@ -1337,7 +1317,7 @@ async function saveSchedule(event) {
     }
   }
   const btn = document.getElementById('saveScheduleBtn');
-  btn.textContent = saveStudyCycle ? '스터디 저장 중...' : saveAsSeries ? '3회 일정 저장 중...' : '저장 중...';
+  btn.textContent = saveAsSeries ? '스터디 저장 중...' : '저장 중...';
   btn.disabled = true;
 
   let reopenedDoneIds = [];
@@ -1401,26 +1381,22 @@ async function saveSchedule(event) {
       }
     } else if (saveAsSeries) {
       const latestSchedules = await fetchSchedules({ strict: true });
-      if (saveStudyCycle) {
-        const [latestMembers, latestOrder] = await Promise.all([
-          fetchMembers({ strict: true }), getConfigStrict('pres_order'),
-        ]);
-        const ordered = normalizePresentationOrder(latestMembers, latestOrder);
-        if (JSON.stringify(ordered.map(m => String(m.id))) !==
-            JSON.stringify(normalizePresentationOrder(members, presOrder).map(m => String(m.id)))) {
-          members = latestMembers;
-          presOrder = ordered.map(m => m.id);
-          showScheduleFormError('발표 순서 또는 멤버가 변경됐습니다. 갱신된 미리보기를 확인한 뒤 다시 저장하세요.');
-          return;
-        }
-        seriesPlan = planStudyCycle(latestSchedules, payload, ordered, { presentations });
-        if (seriesPlan.category !== category) {
-          schedules = latestSchedules;
-          showScheduleFormError('스터디 순서가 변경됐습니다. 갱신된 종류와 미리보기를 확인한 뒤 다시 저장하세요.');
-          return;
-        }
-      } else {
-        seriesPlan = planBiweeklyPresentationSchedules(latestSchedules, payload);
+      const [latestMembers, latestOrder] = await Promise.all([
+        fetchMembers({ strict: true }), getConfigStrict('pres_order'),
+      ]);
+      const ordered = normalizePresentationOrder(latestMembers, latestOrder);
+      if (JSON.stringify(ordered.map(m => String(m.id))) !==
+          JSON.stringify(normalizePresentationOrder(members, presOrder).map(m => String(m.id)))) {
+        members = latestMembers;
+        presOrder = ordered.map(m => m.id);
+        showScheduleFormError('발표 순서 또는 멤버가 변경됐습니다. 갱신된 미리보기를 확인한 뒤 다시 저장하세요.');
+        return;
+      }
+      seriesPlan = planStudyCycle(latestSchedules, payload, ordered, { presentations });
+      if (seriesPlan.category !== category) {
+        schedules = latestSchedules;
+        showScheduleFormError('스터디 순서가 변경됐습니다. 갱신된 종류와 미리보기를 확인한 뒤 다시 저장하세요.');
+        return;
       }
       if (seriesPlan.conflicts.length) {
         const conflictDates = seriesPlan.conflicts
@@ -1432,10 +1408,8 @@ async function saveSchedule(event) {
         );
         return;
       }
-      if (saveStudyCycle) {
-        const latestPresentations = await reloadPresentations({ strict: true });
-        seriesPlan.rowsToCreate = await prepareStudyCycleRosters(seriesPlan, latestPresentations);
-      }
+      const latestPresentations = await reloadPresentations({ strict: true });
+      seriesPlan.rowsToCreate = await prepareStudyCycleRosters(seriesPlan, latestPresentations);
       if (seriesPlan.rowsToCreate.length) {
         seriesWriteAttempted = true;
         const createdRows = await submitSchedules(seriesPlan.rowsToCreate);
@@ -1500,9 +1474,7 @@ async function saveSchedule(event) {
       const createdCount = seriesPlan?.rowsToCreate.length || 0;
       toast(reusedCount
         ? `기존 ${reusedCount}회 유지 · 새 ${createdCount}회 등록 후 발표 순서를 반영했습니다.`
-        : saveStudyCycle
-          ? `${seriesPlan.sessions.length}회 스터디와 발표 순서를 등록했습니다.`
-          : '3회 일정이 2주 간격으로 등록되고 발표 순서가 자동 반영되었습니다.');
+        : `${seriesPlan.sessions.length}회 스터디와 발표 순서를 등록했습니다.`);
     } else {
       toast(wasEditing
         ? '일정과 발표 순서가 자동으로 조정되었습니다.'
@@ -1517,7 +1489,7 @@ async function saveSchedule(event) {
         ? '일정 저장은 완료됐지만 저장된 건수를 확인하지 못했습니다. 중복 등록하지 말고 새로고침해 주세요.'
         : '일정 저장은 완료됐지만 발표 순서를 반영하지 못했습니다. 중복 등록하지 말고 새로고침해 주세요.');
     } else if (saveAsSeries && seriesWriteAttempted && e?.code) {
-      showScheduleFormError((saveStudyCycle ? '스터디 일정은 저장되지 않았습니다. ' : '3회 일정은 저장되지 않았습니다. ') + (e.message || '입력값과 권한을 확인해 주세요.'));
+      showScheduleFormError('스터디 일정은 저장되지 않았습니다. ' + (e.message || '입력값과 권한을 확인해 주세요.'));
     } else if (saveAsSeries && seriesWriteAttempted) {
       keepFormLocked = true;
       lockScheduleData();

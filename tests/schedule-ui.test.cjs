@@ -194,7 +194,7 @@ test('schedule creation uses the 20:00 default and local calendar dates', () => 
   assert.match(source, /const today = toDateStr\(new Date\(\)\)/);
 });
 
-test('schedule form previews and saves a three-session presentation series', () => {
+test('schedule form previews and saves a full study cycle', () => {
   const source = read('schedule-calendar.html');
   const seriesToggle = sourceSection(
     source,
@@ -207,8 +207,11 @@ test('schedule form previews and saves a three-session presentation series', () 
     'async function confirmDelete',
   );
 
-  assert.match(source, /value="study">개별 스터디 · 1회/);
-  assert.match(source, /2주 간격으로 3회 자동 등록/);
+  assert.match(source, /value="study">추가 스터디 · 1회/);
+  assert.match(source, /value="cycle" selected>정기 스터디/);
+  assert.match(source, /eventSelect.value = !editingScheduleId && eventType === 'study' \? 'cycle' : eventType/);
+  assert.doesNotMatch(source, /value="repeat"|planBiweeklyPresentationSchedules|반복 스터디/);
+  assert.match(source, /2주 간격 · 회당 최대/);
   assert.match(source, /id="scheduleSeriesPreview"[\s\S]*aria-live="polite"/);
   assert.match(source, /선택한 일정 한 건만 수정/);
   assert.match(source, /회식은 선택한 날짜에 한 번 등록/);
@@ -222,7 +225,7 @@ test('schedule form previews and saves a three-session presentation series', () 
   assert.match(source, /id="s-date" required onchange="updateScheduleSeriesPreview\(\)"/);
   assert.match(seriesToggle, /!editingScheduleId/);
   assert.match(seriesToggle, /isPresentationSchedule\(\{ category \}\)/);
-  assert.match(seriesToggle, /planBiweeklyPresentationSchedules\(\[\]/);
+  assert.match(seriesToggle, /planStudyCycle\(schedules/);
   assert.match(source, /field\.disabled[\s\S]*field\.type === 'checkbox'/);
   assert.match(source, /function getSelectedScheduleCategory\(\)[\s\S]*getScheduleCategoryForEventType/);
   assert.match(source, /themeSelect\.disabled = !isStudy/);
@@ -236,7 +239,7 @@ test('schedule form previews and saves a three-session presentation series', () 
   assert.match(saveSchedule, /const category = getSelectedScheduleCategory\(\)/);
   assert.match(saveSchedule, /const title\s+= getResolvedScheduleTitle\(\)/);
   assert.doesNotMatch(saveSchedule, /일정 제목을 입력하세요/);
-  assert.match(saveSchedule, /planBiweeklyPresentationSchedules\(latestSchedules, payload\)/);
+  assert.match(saveSchedule, /planStudyCycle\(latestSchedules, payload, ordered/);
   assert.match(saveSchedule, /seriesPlan\.conflicts\.length/);
   assert.match(saveSchedule, /await submitSchedules\(seriesPlan\.rowsToCreate\)/);
   assert.match(saveSchedule, /isPresentationSchedule\(payload\)[\s\S]*existingTalk[\s\S]*발표 일정이 이미 있습니다/);
@@ -246,7 +249,7 @@ test('schedule form previews and saves a three-session presentation series', () 
     saveSchedule.indexOf('await reconcileAutomaticPresentationAssignments(today)'),
   );
   assert.match(saveSchedule, /중복 등록하지 말고 새로고침/);
-  assert.match(saveSchedule, /seriesWriteAttempted && e\?\.code[\s\S]*3회 일정은 저장되지 않았습니다/);
+  assert.match(saveSchedule, /seriesWriteAttempted && e\?\.code[\s\S]*스터디 일정은 저장되지 않았습니다/);
   assert.match(saveSchedule, /keepFormLocked[\s\S]*btn\.textContent = '새로고침 후 확인'/);
 });
 
@@ -872,9 +875,9 @@ test('only explicit batch types create multiple schedules and edits stay single'
   vm.runInNewContext(sourceSection(read('schedule-calendar.html'),'function registrationMode','function updateScheduleSeriesPreview'),ctx);
   for(const type of ['study','dinner','other','cycle','repeat']){
     field.value=type;
-    assert.equal(ctx.isScheduleSeriesEnabled(),['cycle','repeat'].includes(type));
-    assert.equal(ctx.isStudyCycleEnabled(),type==='cycle');
+    assert.equal(ctx.isScheduleSeriesEnabled(),type==='cycle');
   }
+  field.value='cycle';
   ctx.editingScheduleId='one';
   assert.equal(ctx.isScheduleSeriesEnabled(),false);
 });

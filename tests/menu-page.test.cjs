@@ -20,3 +20,30 @@ test('all menu actions and both display preferences remain available',()=>{
   assert.match(menu,/button type="button" data-mask/);
   assert.doesNotMatch(menu,/role="dialog"|app-sheet/);
 });
+test('settings label and accessible amount switch are distinct from the profile',()=>{
+  assert.match(app,/more: '설정'/);
+  assert.match(menu,/data-mask role="switch"/);
+  assert.match(menu,/id="settingsName"/);
+  assert.doesNotMatch(menu,/화면 로드/);
+});
+test('profile masks contacts, separates realized results and waits for missing quotes',async()=>{
+  const source=read('mypage.html');
+  const fields={},byId=id=>fields[id]??={style:{}};
+  const myMember={id:'one',name:'회원',email:'person@example.org',phone:'010-1234-5678'};
+  const valuation={initialAmount:500000,baseAmount:501000,cash:41000,positions:[{stock_code:'123456'}]};
+  const ctx={byId,myMember,won:n=>n+'원',fetchTradePositions:async()=>[],profileTrades:async()=>[],
+    buildMemberPortfolioValuation:()=>valuation,investmentQuotes:async()=>({}),fetchPriceMapByCodes:async()=>({})};
+  vm.runInNewContext(source.slice(source.indexOf('function renderProfile()'),source.indexOf('async function profileTrades'))+
+    source.slice(source.indexOf('function signedValue'),source.indexOf('async function renderMyPicks')),ctx);
+  ctx.renderProfile();
+  assert.doesNotMatch(fields.profileEmail.textContent,/person/);
+  assert.doesNotMatch(fields.profilePhone.textContent,/1234/);
+  await ctx.renderMetrics();
+  assert.equal(fields.myAssets.textContent,'평가 대기');
+  Object.assign(valuation,{hasCompletePricing:true,totalAsset:491000,totalProfit:-9000,totalReturnRate:-1.8});
+  await ctx.renderMetrics();
+  assert.equal(fields.myAssets.textContent,'491000원');
+  assert.equal(fields.myRealized.textContent,'+1000원');
+  assert.equal(fields.myMarket.textContent,'450000원');
+  assert.match(fields.myReturnRate.textContent,/-1.8%/);
+});

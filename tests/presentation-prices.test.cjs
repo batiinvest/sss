@@ -74,9 +74,15 @@ test('all presentation views use the verified adjusted basis, not selection-time
   assert.equal(ctx.getPresentationReturnBase({ ...verified, price_adjusted_at: null }), null);
   assert.match(ctx.getPresentationPriceTitle(verified), /53,453/);
   assert.equal(ctx.getPresentationReturnBase({ stock_code: null, price_at: 100 }), 100);
-  for (const file of ['index.html', 'presentations.html', 'mypage.html']) {
+  for (const file of ['index.html', 'presentations.html']) {
     const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     assert.match(html, /js\/utils\/presentation\.js/);
     assert.match(html, /getPresentationReturnBase/);
   }
+});
+
+test('profile links to presentation history without fetching a duplicate price table', () => {
+  const page = fs.readFileSync(path.join(__dirname,'..','mypage.html'),'utf8');
+  assert.match(page,/presentations\?view=history&mine=1/);
+  assert.doesNotMatch(page,/myPresTbody/);
 });

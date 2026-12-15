@@ -6,20 +6,51 @@
   <title>SSS · 내 정보</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
+  <link rel="stylesheet" href="invest.css?v=20261215.8">
+  <style>
+    #profileContent{max-width:680px;margin:auto;font-variant-numeric:tabular-nums}
+    #profileContent .mb-card{margin:0 0 12px;padding:14px 16px;border:1px solid var(--border);border-radius:16px}
+    .identityRow,.profileHead,.settleRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .identityText,#profileNote,#mySettles,.profileStats,#carryHint{font-size:13px;color:var(--muted);line-height:1.65;overflow-wrap:anywhere}
+    .identityText{flex:1;min-width:0}
+    #profileName,.profileStats strong{font-size:18px;color:var(--text)}
+    #profileRole{font-size:12px;color:var(--accent);background:#508bea21;padding:3px 7px;border-radius:7px}
+    #profileNote:not(:empty){margin-top:10px}
+    .profileHead h2{font-size:16px;margin:0}
+    .profileHead button,.profileEdit,#myInvestmentLink{background:none;border:0;color:var(--accent);font-size:13px;font-weight:600;min-height:42px;padding:0;cursor:pointer}
+    .profileEdit{align-self:flex-start;width:42px;background:#508bea19;border-radius:12px}
+    #myInvestmentLink{flex:none;color:#dfecff}
+    #profileContent #myMetricGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid #97abcb48;padding:10px 0;gap:4px;margin:12px 0;overflow-wrap:anywhere}
+    .profileStats{display:grid;grid-template-columns:1fr 1fr;margin:7px 0}
+    .profileStats strong{display:block}
+    .profileStats>div+div{border-left:1px solid var(--border);padding-left:20px}
+    .settleRow{border-top:1px solid var(--border);padding:10px 0;flex-wrap:wrap}
+    .settleRow b{color:var(--text);font-size:15px}
+    .settleRow div:last-child{text-align:right;margin-left:auto}
+    #mySettles p{margin:6px 0}
+  </style>
 </head>
 <body>
 
 <div class="layout layout-page"><main class="main">
     <div id="db-banner" class="db-banner pending">DB 연결 확인 중...</div>
 
-    <div class="topbar">
-      <div>
-        <div class="page-title">내 정보</div>
-        <div class="updated" id="pageSubtitle">불러오는 중...</div>
+    <div id="pageSubtitle" role="status">내 정보를 불러오는 중입니다.</div>
+    <div id="profileContent" hidden>
+    <div class="card mb-card">
+      <div class="identityRow">
+        <div id="profileAvatar" class="avatar av1"></div>
+        <div class="identityText">
+          <strong id="profileName"></strong> <span id="profileRole"></span>
+          <div id="profileEmail"></div><div id="profilePhone"></div>
+          <div>참여일 <span id="profileJoined"></span></div>
+        </div>
+        <button type="button" class="profileEdit" aria-label="정보 수정" onclick="openEditForm()">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4M13 21h8"/></svg>
+        </button>
       </div>
-      <button class="btn btn-primary" onclick="openEditForm()">✏️ 정보 수정</button>
+      <div id="profileNote"></div>
     </div>
-
     <!-- 정보 수정 폼 -->
     <div id="editForm" class="card" style="display:none;margin-bottom:1.25rem;">
       <div class="card-head">
@@ -71,117 +102,31 @@
       </div>
     </div>
 
-    <!-- 프로필 카드 -->
+    <section class="iv-hero" aria-label="나의 투자">
+      <div class="iv-line">내 총자산<button id="myInvestmentLink" disabled type="button" onclick="navigateToAppRoute('members?member='+encodeURIComponent(myMember.id))">투자 상세 ›</button></div>
+      <strong id="myAssets">조회 중</strong>
+      <div class="iv-profit" id="myReturnRate"></div>
+      <div id="myMetricGrid" class="metric-grid metric-grid-dashboard iv-metrics">
+        <div>최초 원금<b id="myInitial">—</b></div>
+        <div>보유 평가액<b id="myMarket">—</b></div>
+        <div>장부 현금<b id="myCash">—</b></div>
+      </div>
+      <div class="iv-line">확정손익<b id="myRealized">—</b></div>
+    </section>
     <div class="card mb-card">
-      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
-        <div id="profileAvatar" class="avatar av1" style="width:52px;height:52px;font-size:18px;">—</div>
-        <div style="flex:1;">
-          <div style="font-size:18px;font-weight:500;" id="profileName">—</div>
-          <div style="font-size:13px;color:var(--muted);margin-top:2px;" id="profileEmail">—</div>
-          <div style="font-size:13px;color:var(--muted);" id="profilePhone">—</div>
-        </div>
-        <div style="text-align:right;">
-          <div style="font-size:12px;color:var(--muted);">참여일</div>
-          <div style="font-size:13px;font-weight:500;" id="profileJoined">—</div>
-          <div style="font-size:12px;color:var(--muted);margin-top:4px;" id="profileNote">—</div>
-        </div>
+      <div class="profileHead"><h2>나의 스터디 활동</h2>
+        <button onclick="navigateToAppRoute('presentations?view=history&mine=1')">발표 내역 ›</button></div>
+      <div class="profileStats">
+        <div>발표 횟수<strong id="myPresCount">—</strong></div>
+        <div>탑픽 등록 수<strong id="myPickCount">—</strong></div>
       </div>
+      <small id="carryHint" hidden>이번 달 탑픽은 이전 추천에서 자동 연장되었습니다.</small>
     </div>
-
-    <!-- 핵심 지표 -->
-    <div class="metric-grid metric-grid-dashboard mb-card" id="myMetricGrid">
-      <div class="metric">
-        <div class="metric-label">확정손익 반영액</div>
-        <div class="metric-value" id="myBaseAmount">—</div>
-        <div class="metric-sub" id="myBaseAmountSub">—</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">확정 수익률</div>
-        <div class="metric-value" id="myReturnRate">—</div>
-        <div class="metric-sub" id="myReturnSub">확정 결산 기준</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">투자금 / 잔액</div>
-        <div class="metric-value" id="myInvested">—</div>
-        <div class="metric-sub" id="myCash">—</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">총 발표 종목</div>
-        <div class="metric-value" id="myPresCount">—</div>
-        <div class="metric-sub">기업 + 산업 분석</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">아이디어 등록 수</div>
-        <div class="metric-value" id="myPickCount">—</div>
-        <div class="metric-sub" id="myPickSub">—</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">결산 승률</div>
-        <div class="metric-value" id="myWinRate">—</div>
-        <div class="metric-sub" id="myWinSub">확정 결산 기준</div>
-      </div>
-    </div>
-
-    <div class="card" style="display:flex;gap:10px;flex-wrap:wrap">
-      <button id="myInvestmentLink" disabled type="button" class="btn" onclick="navigateToAppRoute('members?member='+encodeURIComponent(myMember.id))">내 투자 상세 →</button>
-      <button type="button" class="btn" onclick="navigateToAppRoute('presentations?view=history&mine=1')">내 발표 내역 →</button>
-    </div>
-    <div hidden>
-    <!-- 보유 종목 -->
     <div class="card mb-card">
-      <div class="card-head">
-        <div class="card-title">보유 종목</div>
-        <button type="button" class="btn" onclick="navigateToAppRoute('members?member='+encodeURIComponent(myMember.id))">내 투자 상세 →</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr>
-            <th class="col-hide-mobile">월</th><th>종목</th><th>매수가</th><th>현재가</th><th>평가손익</th><th>보유 수량</th><th>상태</th>
-          </tr></thead>
-          <tbody id="myPicksTbody">
-            <tr><td colspan="7" class="empty-cell">불러오는 중...</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <div class="profileHead"><h2>나의 결산</h2><button onclick="navigateToAppRoute('settle')">전체 보기 ›</button></div>
+      <div id="mySettles" aria-live="polite">조회 중</div>
     </div>
-
-    <!-- 발표 히스토리 -->
-    <div class="card mb-card">
-      <div class="card-head">
-        <div class="card-title">내 발표 히스토리</div>
-        <div style="font-size:12px;color:var(--muted);" id="myPresAvg">—</div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr>
-            <th>발표일</th><th>구분</th><th>종목</th><th>발표 당시가</th><th>현재가</th><th>수익률</th>
-          </tr></thead>
-          <tbody id="myPresTbody">
-            <tr><td colspan="6" class="empty-cell">불러오는 중...</td></tr>
-          </tbody>
-        </table>
-      </div>
     </div>
-
-    </div>
-    <!-- 결산 내역 -->
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title">결산 내역</div>
-        <a href="settle.html" class="fs-12 color-accent" style="text-decoration:none;">전체 →</a>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr>
-            <th>결산일</th><th>종목</th><th>매수가</th><th>매도가</th><th>수익률</th><th>순손익</th>
-          </tr></thead>
-          <tbody id="mySettlesTbody">
-            <tr><td colspan="6" class="empty-cell">불러오는 중...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
   </main>
 </div>
 <div id="toast" class="toast"></div>
@@ -192,242 +137,100 @@
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=20261127.1"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
-<script src="js/utils/presentation.js?v=20261127.1"></script>
-<script src="js/services/price-service.js?v=20260529"></script>
+<script src="invest.js?v=19"></script>
+<script src="js/services/price-service.js?v=20260811.1"></script>
 <script src="js/db.js?v=20261127.1"></script>
 <script>
 let myMember    = null;
-let myPriceMap  = {};
-
+const byId=id=>document.getElementById(id);
 async function init() {
   await requireAuth();
   checkDBConnection();
-
   try {
-    myMember = await getCurrentMember();
-  if(myMember?.id) document.getElementById('myInvestmentLink').disabled=false;
-    if (!myMember) {
-      document.getElementById('pageSubtitle').textContent =
-        '멤버 정보를 찾을 수 없습니다. 관리자에게 이메일 연동을 요청하세요.';
+    myMember=await getCurrentMember();
+    if(!myMember){
+      byId('pageSubtitle').textContent='회원 정보를 찾을 수 없습니다. 관리자에게 이메일 연동을 요청하세요.';
       return;
     }
-
-    document.getElementById('pageSubtitle').textContent =
-      myMember.name + '님의 개인 정보 · 투자 현황';
-
-    // 프로필은 DB 없이 즉시 렌더
     renderProfile();
+    byId('pageSubtitle').hidden=true;
+    byId('profileContent').hidden=false;
+    byId('myInvestmentLink').disabled=false;
+    isAdmin().then(admin=>byId('profileRole').textContent=admin?'관리자':'회원').catch(()=>byId('profileRole').hidden=true);
+    await Promise.all([renderMetrics(),renderMyPicks(),renderMyPresentations(),renderMySettles()]);
+  }catch(e){byId('pageSubtitle').textContent='내 정보를 불러오지 못했습니다.'}
+}
 
-    // 나머지 데이터 전부 병렬 요청
-    await Promise.all([
-      renderMetrics(),
-      renderMyPicks(),
-      renderMyPresentations(),
-      renderMySettles(),
-    ]);
-  } catch(e) {
-    console.error('init 오류:', e);
-    toast('페이지 로드 오류: ' + (e.message || '알 수 없는 오류'));
+function renderProfile(){
+  const m=myMember;
+  byId('profileAvatar').textContent=m.name.slice(0,2);
+  byId('profileName').textContent=m.name;
+  byId('profileEmail').textContent=m.email?(m.email.includes('@')?m.email.slice(0,1)+'•••@'+m.email.split('@').pop():'•••'):'이메일 미등록';
+  const digits=String(m.phone||'').replace(/[^0-9]/g,'');
+  byId('profilePhone').textContent=digits.length>=10?digits.slice(0,3)+'-••••-'+digits.slice(-4):digits?'••••':'전화번호 미등록';
+  byId('profileJoined').textContent=m.joined_at||'—';
+  byId('profileNote').textContent=m.note||'';
+}
+async function profileTrades(){
+  const rows=[];
+  for(let start=0;;start+=500){
+    const {data,error}=await sb.from('trades').select('*').eq('member_id',myMember.id)
+      .order('traded_at',{ascending:false}).order('id').range(start,start+499);
+    if(error)throw error;
+    rows.push(...data);
+    if(data.length<500)return rows;
   }
 }
-
-// ── 프로필
-function renderProfile() {
-  const m = myMember;
-  const avIdx = ['av1','av2','av3','av4','av1','av2'][0];
-  document.getElementById('profileAvatar').className = 'avatar av1';
-  document.getElementById('profileAvatar').style.cssText = 'width:52px;height:52px;font-size:18px;';
-  document.getElementById('profileAvatar').textContent = m.name.slice(0,2);
-  document.getElementById('profileName').textContent   = m.name;
-  document.getElementById('profileEmail').textContent  = m.email || '이메일 미등록';
-  document.getElementById('profilePhone').textContent  = m.phone || '전화번호 미등록';
-  document.getElementById('profileJoined').textContent = m.joined_at || '—';
-  document.getElementById('profileNote').textContent   = m.note || '';
+function signedValue(n){return (n>0?'+':'')+won(n)}
+async function renderMetrics(){
+  try{
+    const [positions,trades]=await Promise.all([fetchTradePositions({member_id:myMember.id}),profileTrades()]);
+    const value=prices=>buildMemberPortfolioValuation(myMember,positions,trades,prices,typeof BASE_AMOUNT==='undefined'?500000:BASE_AMOUNT);
+    const base=value({});
+    byId('myInitial').textContent=won(base.initialAmount);
+    byId('myCash').textContent=won(base.cash);
+    byId('myRealized').textContent=signedValue(base.baseAmount-base.initialAmount);
+    const codes=[...new Set(base.positions.map(p=>p.stock_code).filter(Boolean))];
+    const v=value(codes.length?await investmentQuotes(codes,fetchPriceMapByCodes(codes)):{});
+    byId('myAssets').textContent=v.hasCompletePricing?won(v.totalAsset):'평가 대기';
+    if(!v.hasCompletePricing)return;
+    byId('myMarket').textContent=won(v.totalAsset-v.cash);
+    const rate=v.totalReturnRate;
+    byId('myReturnRate').textContent='누적 '+signedValue(v.totalProfit)+(rate==null?'':' ('+(rate>0?'+':'')+rate.toFixed(1)+'%)');
+    byId('myReturnRate').style.color=v.totalProfit>0?'#ffacaa':v.totalProfit<0?'#99ceff':'inherit';
+  }catch(e){byId('myAssets').textContent='조회 실패'}
 }
-
-// ── 핵심 지표
-async function renderMetrics() {
-  const m = myMember;
-  const initBase = typeof BASE_AMOUNT !== 'undefined' ? BASE_AMOUNT : 500000;
-  const profit   = (m.base_amount || 0) - initBase;
-  const retRate  = ((m.base_amount - initBase) / initBase * 100).toFixed(1);
-
-  document.getElementById('myBaseAmount').textContent = won(m.base_amount);
-  document.getElementById('myBaseAmountSub').textContent =
-    `초기 ${won(initBase)} 대비 ${profit >= 0 ? '+' : ''}${won(profit)}`;
-
-  const retEl = document.getElementById('myReturnRate');
-  retEl.textContent = (retRate >= 0 ? '+' : '') + retRate + '%';
-  retEl.className   = 'metric-value ' + rCls(retRate);
-
-  try {
-    // 투자금/잔액 + 결산승률 병렬 조회
-    const [{ data: trades, error: e1 }, { data: settles, error: e2 }, picks] = await Promise.all([
-      sb.from('trades').select('*').eq('member_id', m.id),
-      sb.from('settlements').select('net_profit').eq('member_id', m.id),
-      fetchTradePositions({ member_id: m.id }),
-    ]);
-    if (e1) throw e1;
-    if (e2) throw e2;
-
-    const valuation = buildMemberPortfolioValuation(m, picks, trades || [], {});
-    const invested = valuation.totalCost;
-    const cash = valuation.cash;
-    document.getElementById('myInvested').textContent = won(invested);
-    document.getElementById('myCash').textContent = `잔액 ${won(cash)}`;
-
-    const wins    = (settles||[]).filter(s => s.net_profit > 0).length;
-    const total   = (settles||[]).length;
-    const winRate = total ? Math.round(wins / total * 100) : 0;
-    document.getElementById('myWinRate').textContent = total ? winRate + '%' : '—';
-    document.getElementById('myWinSub').textContent  = total ? `${wins}승 / ${total}건` : '결산 없음';
-  } catch(e) {
-    console.error('renderMetrics 오류:', e);
-    document.getElementById('myInvested').textContent = '오류';
-    document.getElementById('myWinRate').textContent  = '—';
-  }
+async function renderMyPicks(){
+  try{
+    const ideas=await fetchAllPicks({member_id:myMember.id},{strict:true});
+    byId('myPickCount').textContent=ideas.length+'건';
+    const month=currentMonth();
+    const current=buildCarryForwardPicks(month,ideas.filter(x=>x.month===month),ideas);
+    byId('carryHint').hidden=!current.some(x=>x._isCarryFallback);
+  }catch(e){byId('myPickCount').textContent='조회 실패'}
 }
-
-// ── 보유 종목
-async function renderMyPicks() {
-  const tbody = document.getElementById('myPicksTbody');
-  try {
-    const picks = await fetchTradePositions({ member_id: myMember.id });
-
-    document.getElementById('myPickCount').textContent = (picks||[]).length + '건';
-    const holds = (picks||[]).filter(p => p.status === 'hold');
-    const thisMonth = currentMonth();
-    const effectiveCurrentPick = null; // Actual positions never auto-carry as recommendations.
-    document.getElementById('myPickSub').textContent = `보유 ${holds.length}건 · 매도 ${(picks||[]).length - holds.length}건`;
-
-    if (!picks || !picks.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">보유 종목 없음</td></tr>';
-      return;
-    }
-
-    // 현재가 조회
-    const codes = [...new Set(holds.filter(p => p.stock_code).map(p => p.stock_code))];
-    if (codes.length) {
-      Object.assign(myPriceMap, await fetchPriceMapByCodes(codes));
-    }
-
-    tbody.innerHTML = picks.map(p => {
-      const isAutoSource = effectiveCurrentPick?._isCarryFallback &&
-        String(effectiveCurrentPick.pick_id || effectiveCurrentPick.id) === String(p.pick_id || p.id);
-      const cur      = p.stock_code ? myPriceMap[p.stock_code] : null;
-      const curPrice = cur?.price;
-      const pnl      = (p.buy_price && p.buy_quantity && curPrice)
-        ? (curPrice - p.buy_price) * p.buy_quantity : null;
-      const pnlRateNum = calcReturnRate(p.buy_price, curPrice);
-      const pnlRate  = pnlRateNum !== null ? pnlRateNum.toFixed(1) : null;
-      const statusBadgeHtml = p.status === 'hold'
-        ? statusBadge('hold')
-        : statusBadge('sold');
-      const upside = p.target_price && curPrice
-        ? ((p.target_price - curPrice) / curPrice * 100).toFixed(1) : null;
-      return `<tr>
-        <td class="muted">${(p.month||'').replace('-','년 ')}월${isAutoSource ? `<br><span class="badge b-hold">${thisMonth.replace('-','년 ')}월 자동 연장</span>` : ''}</td>
-        <td style="font-weight:500;">${escapeHtml(p.stock_name)}<br><small>${escapeHtml(corporatePositionLabel(p))}</small></td>
-        <td>${p.buy_price ? won(p.buy_price) : '—'}</td>
-        <td>${curPrice ? curPrice.toLocaleString()+'원' : '—'}</td>
-        <td class="${pnlRate !== null ? rCls(pnlRate) : ''}">${pnl !== null ? (pnl>=0?'+':'')+won(pnl)+'('+pnlRate+'%)' : '—'}</td>
-        <td>${Number(p.buy_quantity || 0).toLocaleString('ko-KR')}주</td>
-        <td>${statusBadgeHtml}</td>
-      </tr>`;
-    }).join('');
-  } catch(e) {
-    console.error('renderMyPicks 오류:', e);
-    tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">데이터 로드 오류</td></tr>';
-  }
+async function renderMyPresentations(){
+  try{
+    const {count,error}=await sb.from('presentations').select('id',{count:'exact',head:true}).eq('member_id',myMember.id).eq('status', 'done');
+    if(error)throw error;
+    byId('myPresCount').textContent=count+'회';
+  }catch(e){byId('myPresCount').textContent='조회 실패'}
 }
-
-// ── 발표 히스토리
-async function renderMyPresentations() {
-  const tbody = document.getElementById('myPresTbody');
-  try {
-    const { data: pres, error } = await sb.from('presentations')
-      .select('*').eq('member_id', myMember.id)
-      .eq('status', 'done')
-      .order('presented_at', { ascending: false });
-    if (error) throw error;
-
-    document.getElementById('myPresCount').textContent = (pres||[]).length + '건';
-
-    if (!pres || !pres.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">발표 내역 없음</td></tr>';
-      return;
-    }
-
-    // 현재가 조회
-    const codes = [...new Set((pres||[]).filter(p => p.stock_code).map(p => p.stock_code))];
-    if (codes.length) {
-      Object.assign(myPriceMap, await fetchPriceMapByCodes(codes));
-    }
-
-    // 평균 수익률
-    const withRet = pres
-      .map(p => ({ item: p, rate: calcReturnRate(getPresentationReturnBase(p), myPriceMap[p.stock_code]?.price) }))
-      .filter(x => x.rate !== null);
-    const returns = withRet.map(x => x.rate);
-    const avg = returns.length ? returns.reduce((s,r) => s+r, 0) / returns.length : null;
-    document.getElementById('myPresAvg').textContent = avg !== null
-      ? `평균 수익률 ${avg >= 0 ? '+' : ''}${avg.toFixed(1)}% (${withRet.length}건)`
-      : '수익률 데이터 없음';
-
-    tbody.innerHTML = pres.map(p => {
-      const cur      = p.stock_code ? myPriceMap[p.stock_code] : null;
-      const curPrice = cur?.price;
-      const retNum = calcReturnRate(getPresentationReturnBase(p), curPrice);
-      const ret = retNum !== null ? retNum.toFixed(1) : null;
-      const topicName = parsePresentationStockName(p);
-      const catBadge  = p.category === 'industry'
-        ? '<span class="badge" style="background:#e8f4fd;color:#0c447c;">산업</span>'
-        : '<span class="badge b-hold">기업</span>';
-      return `<tr>
-        <td class="muted" style="white-space:nowrap;">${p.presented_at}</td>
-        <td>${catBadge}</td>
-        <td style="font-weight:500;">${escapeHtml(topicName)}${isFreePresentation(p) ? ' · 기타' : ''}</td>
-        <td>${p.price_at ? p.price_at.toLocaleString()+'원' : '—'}</td>
-        <td>${curPrice ? curPrice.toLocaleString()+'원' : '—'}</td>
-        <td class="${ret !== null ? rCls(ret) : ''}">${ret !== null ? (ret>=0?'+':'')+ret+'%' : '—'}</td>
-      </tr>`;
-    }).join('');
-  } catch(e) {
-    console.error('renderMyPresentations 오류:', e);
-    tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">데이터 로드 오류</td></tr>';
-  }
-}
-
 // ── 결산 내역
-async function renderMySettles() {
-  const tbody = document.getElementById('mySettlesTbody');
-  try {
-    const { data: settles, error } = await sb.from('settlements')
-      .select('*, picks:trade_accounts(stock_name)')
-      .eq('member_id', myMember.id)
-      .order('settled_at', { ascending: false });
-    if (error) throw error;
-
-    if (!settles || !settles.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">결산 내역 없음</td></tr>';
-      return;
-    }
-    tbody.innerHTML = settles.map(s => {
-      const ds = fmtDate(s.settled_at);
-      const retRate = s.buy_price ? ((s.sell_price - s.buy_price) / s.buy_price * 100).toFixed(1) : null;
-      return `<tr>
-        <td class="muted">${ds}</td>
-        <td style="font-weight:500;">${s.picks?.stock_name || '—'}</td>
-        <td>${won(s.buy_price)}</td>
-        <td>${won(s.sell_price)}</td>
-        <td class="${retRate !== null ? rCls(retRate) : ''}">${retRate !== null ? (retRate>=0?'+':'')+retRate+'%' : '—'}</td>
-        <td class="${rCls(s.net_profit)}">${s.net_profit>=0?'+':''}${won(s.net_profit)}</td>
-      </tr>`;
-    }).join('');
-  } catch(e) {
-    console.error('renderMySettles 오류:', e);
-    tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">데이터 로드 오류</td></tr>';
-  }
+async function renderMySettles(){
+  const box=byId('mySettles');
+  try{
+    const {data,error}=await sb.from('settlements').select('*, picks:trade_accounts(stock_name)').eq('member_id',myMember.id).order('settled_at',{ascending:false});
+    if(error)throw error;
+    if(!data.length){box.textContent='아직 결산 내역이 없습니다.';return}
+    const wins=data.filter(s=>s.net_profit>0).length;
+    box.innerHTML='<p>결산 승률 '+Math.round(wins/data.length*100)+'% · '+wins+'승 / '+data.length+'건</p>'+
+      data.slice(0,3).map(s=>{
+        const rate=s.buy_price?((s.sell_price/s.buy_price-1)*100).toFixed(1)+'%':'—';
+        return `<div class="settleRow"><div><b>${escapeHtml(s.picks?.stock_name||'—')}</b><br>${escapeHtml(fmtDate(s.settled_at))}</div>
+        <div>순손익 <strong class="${rCls(s.net_profit)}">${signedValue(s.net_profit)}</strong><br>매수 ${won(s.buy_price)} → 매도 ${won(s.sell_price)} · ${rate}</div></div>`;
+      }).join('');
+  }catch(e){box.textContent='결산 내역을 불러오지 못했습니다.'}
 }
 
 // ── 정보 수정 폼
@@ -482,6 +285,7 @@ async function saveProfile() {
   myMember.phone = phone;
   myMember.note  = note;
   _currentMember = myMember;
+  if(parent!==window)parent.refreshProfileName?.(name);
 
   renderProfile();
   closeEditForm();

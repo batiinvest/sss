@@ -12,7 +12,9 @@
     doc.documentElement.classList.toggle('sss-dark',mode==='dark'||(mode==='auto' && system.matches));
     doc.documentElement.classList.toggle('mask-home',hidden);
     doc.querySelectorAll('[data-mode]').forEach(b=>{
-      b.textContent='화면 · '+modes[mode];
+      const value=b.querySelector('[data-mode-value]');
+      if(value)value.textContent=modes[mode];
+      else b.textContent='화면 · '+modes[mode];
       b.onclick=()=>{
         mode=({auto:'dark',dark:'light',light:'auto'})[mode];
         save('sss.mode',mode);
@@ -21,9 +23,11 @@
     });
     doc.querySelectorAll('[data-mask]').forEach(b=>{
       const label=hidden?'홈 금액 보기':'홈 금액 숨기기';
-      if (!b.classList.contains('eye-toggle')) b.textContent=label;
+      if (b.getAttribute('role')==='switch') {
+        b.setAttribute('aria-checked',String(hidden));
+      } else if (!b.classList.contains('eye-toggle')) b.textContent=label;
       b.title=label;
-      b.setAttribute('aria-label',label);
+      b.setAttribute('aria-label',b.getAttribute('role')==='switch'?'홈 금액 숨기기':label);
       b.onclick=()=>{
         hidden=!hidden;
         save('sss.hideHome',hidden?'1':'0');

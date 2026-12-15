@@ -220,7 +220,9 @@ test('automatic extension is shown consistently instead of as a missing submissi
   assert.match(index, /const p = effectivePick/);
   assert.match(index, /effectivePick\?\._isCarryFallback/);
   assert.match(mypage, /fetchTradePositions/);
-  assert.match(mypage, /월 자동 연장<\/span>/);
+  assert.match(mypage, /buildCarryForwardPicks/);
+  assert.match(mypage, /current.some\(x=>x\._isCarryFallback\)/);
+  assert.match(mypage, /이번 달 탑픽은 이전 추천에서 자동 연장/);
 });
 
 test('pick editor uses the latest carry source and never requires the exact prior month', () => {

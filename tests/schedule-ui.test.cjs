@@ -840,12 +840,13 @@ test('schedule table shows escaped presentation topics from the effective roster
   assert.equal(context.getPresentationTopicLabel({ topic: null }), '종목 미입력');
 });
 
-test('study clock uses Seoul time and removes timed events at start',()=>{
+test('study clock keeps timed events through the end of the Seoul day',()=>{
   const ctx={};
   vm.runInNewContext(sourceSection(read('schedule-calendar.html'),'function studyClock','let lastStudyClock'),ctx);
   const clock=ctx.studyClock(Date.parse('2026-12-14T11:00:00Z'));
   const check=(event_time,event_date='2026-12-14')=>ctx.isUpcomingEvent({event_time,event_date},clock);
-  assert.equal(check('20:00:00'),false);
+  assert.equal(check('20:00:00'),true);
+  assert.equal(check('09:30'),true);
   assert.equal(check('20:01'),true);
   assert.equal(check(null),true);
   assert.equal(check(null,'2026-12-13'),false);
@@ -873,4 +874,26 @@ test('only explicit batch types create multiple schedules and edits stay single'
   }
   ctx.editingScheduleId='one';
   assert.equal(ctx.isScheduleSeriesEnabled(),false);
+});
+test('past sessions keep schedule actions behind admin disclosure',()=>{
+  const html=read('schedule-calendar.html');
+  const archive=sourceSection(html,'function renderRecords','function renderScheduleList');
+  assert.match(archive,/showDetail/);
+  assert.doesNotMatch(archive,/confirmDelete|editSchedule|copyScheduleToClipboard/);
+  assert.match(html,/tools.hidden=!past\|\|!scheduleAdmin/);
+  assert.match(html,/getElementById\('upcomingTools'\).hidden=past/);
+  assert.match(html,/history.sort/);
+});
+test('presentation returns need a completed presentation and a matching recent quote',()=>{
+  const html=read('schedule-calendar.html'),ctx={};
+  vm.runInNewContext(read('js/utils/returns.js')+read('js/utils/presentation.js')+
+    sourceSection(html,'function studyClock','let lastStudyClock')+
+    sourceSection(html,'function recordChange','async function fillRecordRates'),ctx);
+  const p={stock_code:'005930',status:'done',price_at:200,price_adjusted_at:100,price_source:'naver_daily_close_v1',price_date:'2026-10-01',presented_at:'2026-10-01',category:'stock'};
+  const q={updatedAt:'2026-10-02T01:00:00Z',price:125};
+  assert.equal(ctx.recordChange(p,q),25);
+  assert.equal(ctx.recordChange({...p,status:'planned'},q),null);
+  assert.equal(ctx.recordChange(p,{...q,updatedAt:'2026-09-29'}),null);
+  assert.equal(ctx.recordChange(p,null),null);
+  assert.equal(ctx.recordChange({...p,price_date:'2026-09-30'},q),null);
 });

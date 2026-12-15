@@ -9,7 +9,7 @@
   <!-- 스타일: css/style.css 참조 -->
 <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 <style>html:not(.can-schedule) :is(button[onclick*="openForm("],button[onclick*="editSchedule("],button[onclick*="confirmDelete("],#detailEditBtn,#detailDeleteBtn){display:none!important}</style>
-  <link rel="stylesheet" href="study.css?v=20261215.1">
+  <link rel="stylesheet" href="study.css?v=20261215.5">
 </head>
 <body>
 <div class="layout" style="display:block;"><main class="main">
@@ -150,14 +150,12 @@
   <!-- 전체 일정 목록 -->
   <div class="card schedule-list-card" style="margin-top:1.25rem;">
     <div class="card-head schedule-list-head">
-      <div class="card-title">전체 일정</div>
+      <div id="periodSwitch" role="group" aria-label="일정 시점">
+        <button type="button" aria-pressed="true" onclick="choosePeriod(false)">예정 일정 <span id="futureCount"></span></button>
+        <button type="button" aria-pressed="false" onclick="choosePeriod(true)">지난 일정 <span id="pastCount"></span></button>
+      </div>
       <div class="schedule-list-controls">
         <input type="search" id="filterQuery" oninput="renderScheduleList()" placeholder="제목·종목·발표자 검색" aria-label="일정 검색" />
-        <select id="filterWhen" onchange="renderScheduleList()" aria-label="일정 시점 필터">
-          <option value="">전체 기간</option>
-          <option value="upcoming">예정 일정</option>
-          <option value="past">지난 일정</option>
-        </select>
         <select id="filterCat" onchange="renderScheduleList()" aria-label="일정 구분 필터">
           <option value="">전체 구분</option>
           <option value="industry">산업 분석</option>
@@ -167,6 +165,7 @@
         </select>
       </div>
     </div>
+    <div id="studyArchive" hidden aria-live="polite"></div>
     <div id="scheduleMobileList" class="schedule-mobile-list" aria-live="polite"></div>
     <div class="table-wrap schedule-desktop-table">
       <table>
@@ -207,7 +206,13 @@
       <div id="plannedList" style="display:flex;flex-direction:column;gap:4px;"></div>
     </div>
 
-    <div class="detail-actions">
+    <details id="recordTools" hidden>
+      <summary>더보기</summary>
+      <p>기록을 변경하면 연결된 발표와 이후 발표 순서에 영향을 줄 수 있습니다.</p>
+      <button type="button" class="btn" id="correctRecord">기록 수정</button>
+      <button type="button" class="btn btn-danger" id="removeRecord">기록 삭제</button>
+    </details>
+    <div class="detail-actions" id="upcomingTools">
       <button type="button" class="btn" id="detailScheduleCopyBtn">안내문 복사</button>
       <button type="button" class="btn" id="detailEditBtn">수정</button>
       <button type="button" class="btn btn-danger" id="detailDeleteBtn">삭제</button>
@@ -220,6 +225,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/config.js?v=20261127.1"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
+<script src="js/utils/returns.js?v=20260529"></script>
+<script src="js/services/price-service.js?v=20260529"></script>
 <script src="js/db.js?v=20261127.1"></script>
 <script src="js/schedule-shared.js?v=20261127.1"></script>
 <script>
@@ -604,7 +611,6 @@ function renderCalendar() {
   grid.innerHTML = '';
   headers.forEach(h => grid.appendChild(h));
 
-  const today   = new Date();
   const first   = new Date(calYear, calMonth, 1);
   const last    = new Date(calYear, calMonth+1, 0);
   const startDay= first.getDay();
@@ -617,7 +623,7 @@ function renderCalendar() {
   // 이번 달
   for (let d = 1; d <= last.getDate(); d++) {
     const date  = new Date(calYear, calMonth, d);
-    const isToday = date.toDateString() === today.toDateString();
+    const isToday = toDateStr(date) === studyClock().day;
     grid.appendChild(makeDay(date, false, isToday));
   }
   // 다음 달 빈 칸
@@ -635,6 +641,8 @@ function makeDay(date, otherMonth, isToday=false) {
   const dateStr = toDateStr(date);
   const dayEvents = schedules.filter(s => s.event_date === dateStr);
   cell.dataset.date = dateStr;
+  cell.classList.toggle('elapsed',dateStr<studyClock().day);
+  cell.classList.toggle('scheduled',dayEvents.length>0 && dateStr>=studyClock().day);
   cell.tabIndex = 0;
   cell.setAttribute('role', 'button');
   cell.setAttribute('aria-label', `${formatScheduleDate(dateStr)}, 일정 ${dayEvents.length}건. 선택해서 일정 확인 또는 추가`);
@@ -759,30 +767,19 @@ function studyClock(now = Date.now()) {
   return {day:iso.slice(0,10),time:iso.slice(11,19)};
 }
 function isUpcomingEvent(s, clock) {
-  return s.event_date > clock.day || (s.event_date === clock.day &&
-    (!s.event_time || s.event_time.slice(0,5) > clock.time.slice(0,5)));
+  return s.event_date >= clock.day;
 }
 let lastStudyClock = '';
 function refreshStudyTime() {
-  if (!scheduleDataReady || document.hidden) return;
-  const clock = studyClock();
-  const current = clock.day + clock.time.slice(0,5);
-  if (lastStudyClock === current) return;
-  const crossedStart = schedules.some(s => {
-    if (!s.event_time || s.event_date !== clock.day) return false;
-    const start = s.event_date + s.event_time.slice(0,5);
-    return lastStudyClock < start && start <= current;
-  });
-  if (lastStudyClock.startsWith(clock.day) && !crossedStart && current > lastStudyClock) {
-    lastStudyClock = current;
-    return;
-  }
+  if (!scheduleDataReady || document.hidden || lastStudyClock===studyClock().day) return;
+  renderCalendar();
+  if(!document.getElementById('detailModal').hidden)closeDetail();
   renderUpcoming();
   renderScheduleList();
 }
 function renderUpcoming() {
   const clock = studyClock();
-  lastStudyClock = clock.day + clock.time.slice(0,5);
+  lastStudyClock = clock.day;
   const today = clock.day;
   const ordered = normalizePresentationOrder(members,presOrder);
   const plan = buildPresentationSchedulePlan(schedules,presentations,ordered,{fromDate:today});
@@ -798,7 +795,7 @@ function renderUpcoming() {
   if (!upcoming.length) {
     el.innerHTML = `<div class="mobile-empty-state">
       <strong>예정된 일정이 없습니다.</strong>
-      <span>달력에서 지난 일정을 확인할 수 있습니다.</span>
+      <span>아래 ‘지난 일정’에서 기록을 확인하세요.</span>
 
     </div>`;
     return;
@@ -867,9 +864,74 @@ function renderUpcoming() {
 }
 
 // ── 전체 목록
+let viewingRecords=false;
+function choosePeriod(past) {
+  viewingRecords=past;
+  renderScheduleList();
+}
+
+const recordPrices=new Map();
+function recordChange(p,quote) {
+  if(p.status!=='done'||!p.stock_code||!quote)return null;
+  const time=Date.parse(quote.updatedAt);
+  if(!Number.isFinite(time)||!p.presented_at||studyClock(time).day<p.presented_at.slice(0,10))return null;
+  return calcReturnRate(getPresentationReturnBase(p),quote.price);
+}
+
+async function fillRecordRates(host,rows) {
+  const codes=[...new Set(rows.map(p=>p.stock_code).filter(code=>code&&!recordPrices.has(code)))];
+  if(codes.length){
+    try{
+      const quotes=await fetchPriceMapByCodes(codes);
+      for(const code of codes)if(quotes[code])recordPrices.set(code,quotes[code]);
+    }catch{ /* Keep records readable when prices are unavailable. */ }
+  }
+  if(!host.isConnected)return;
+  host.querySelectorAll('[data-return-index]').forEach(el=>{
+    const p=rows[Number(el.dataset.returnIndex)];
+    const quote=recordPrices.get(p.stock_code);
+    const rate=recordChange(p,quote);
+    el.textContent=rate==null?'—':pct(rate);
+    if(rate!=null){
+      el.className=rate>0?'positive':rate<0?'negative':'';
+      const stamp=studyClock(Date.parse(quote.updatedAt));
+      el.title='가격 기준 '+stamp.day+' '+stamp.time.slice(0,5)+' (한국 시간)';
+      el.setAttribute('aria-label','발표 이후 '+pct(rate)+' · '+el.title);
+    }
+  });
+}
+
+function renderRecords(archive,list,roster) {
+  const rows=[];
+  let month='';
+  const content=document.createElement('div');
+  content.innerHTML=list.map(s=>{
+    const group=s.event_date.slice(0,7);
+    const heading=month===group?'':'<h3>'+escapeHtml(group.slice(0,4))+'년 '+Number(group.slice(5))+'월</h3>';
+    month=group;
+    const talks=roster(s).filter(p=>!p._isAutoSlot);
+    const lines=talks.map(p=>{
+      const eligible=p.status==='done' && !isFreePresentation(p);
+      const metric=eligible?'<b data-return-index="'+(rows.push(p)-1)+'">—</b>':'';
+      return '<span class="record-talk"><span>'+escapeHtml(p.members?.name||'발표자 미정')+' · '+escapeHtml(getPresentationTopicLabel(p))+'</span>'+metric+'</span>';
+    }).join('');
+    return heading+'<button class="record-row" type="button" data-event="'+escapeHtml(s.id)+'">'+
+      '<span class="record-title"><time>'+escapeHtml(s.event_date.slice(5).replace('-','.'))+'</time><strong>'+
+      escapeHtml(getRenderedScheduleTitle(s,talks))+'</strong><small>종료</small><span aria-hidden="true">›</span></span>'+lines+'</button>';
+  }).join('');
+  if(!list.length)content.textContent='조건에 맞는 지난 일정이 없습니다.';
+  if(rows.length)content.insertAdjacentHTML('afterbegin','<p>발표 이후 수익률 · 최근 저장 시세 기준<br>기준가 또는 시세가 없으면 — 로 표시합니다.</p>');
+  content.onclick=e=>{
+    const row=e.target.closest('button[data-event]');
+    if(row)showDetail(row.dataset.event,e);
+  };
+  archive.replaceChildren(content);
+  if(rows.length)fillRecordRates(content,rows);
+}
+
 function renderScheduleList() {
   const cat = document.getElementById('filterCat').value;
-  const when = document.getElementById('filterWhen').value;
+  const when = viewingRecords ? 'past':'upcoming';
   const query = document.getElementById('filterQuery').value.trim().toLowerCase();
   const clock = studyClock();
   const listPresentationsByScheduleId = new Map();
@@ -884,27 +946,38 @@ function renderScheduleList() {
     }
     return listPresentationsByScheduleId.get(key);
   };
-  const list = schedules.filter(s => {
+  const matches = schedules.filter(s => {
     if (cat && s.category !== cat) return false;
-    if (when === 'upcoming' && !isUpcomingEvent(s,clock)) return false;
-    if (when === 'past' && isUpcomingEvent(s,clock)) return false;
     if (!query) return true;
     const presText = getListPresentations(s)
       .map(p => `${p.members?.name || ''} ${p.topic || ''}`).join(' ');
     return [getRenderedScheduleTitle(s, getListPresentations(s)), s.location, s.description, presText]
       .filter(Boolean).join(' ').toLowerCase().includes(query);
-  }).sort((a,b) => when === 'upcoming'
-    ? a.event_date.localeCompare(b.event_date)
-    : b.event_date.localeCompare(a.event_date));
+  });
+  const dateKey=s=>s.event_date+(s.event_time||'24');
+  const future=matches.filter(s=>isUpcomingEvent(s,clock));
+  const history=matches.filter(s=>!isUpcomingEvent(s,clock));
+  document.getElementById('futureCount').textContent=future.length;
+  document.getElementById('pastCount').textContent=history.length;
+  document.querySelectorAll('#periodSwitch button').forEach((b,i)=>b.setAttribute('aria-pressed',String(viewingRecords===(i===1))));
+  const archive=document.getElementById('studyArchive');
+  archive.hidden=!viewingRecords;
+  archive.closest('.schedule-list-card').classList.toggle('show-records',viewingRecords);
   const tbody = document.getElementById('scheduleListTbody');
+  if(when==='past'){
+    tbody.replaceChildren();
+    document.getElementById('scheduleMobileList').replaceChildren();
+    renderRecords(archive,history.sort((a,b)=>dateKey(b).localeCompare(dateKey(a))),getListPresentations);
+    return;
+  }
+  const list=future.sort((a,b)=>dateKey(a).localeCompare(dateKey(b)));
   const mobileList = document.getElementById('scheduleMobileList');
   if (!list.length) {
     tbody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center;padding:1.5rem;">조건에 맞는 일정이 없습니다</td></tr>';
-    mobileList.innerHTML = '<div class="mobile-empty-state"><strong>조건에 맞는 일정이 없습니다.</strong><span>검색어나 필터를 바꿔보세요.</span></div>';
+    mobileList.innerHTML = '<div class="mobile-empty-state"><strong>조건에 맞는 일정이 없습니다.</strong><span>검색 조건이나 ‘지난 일정’을 확인하세요.</span></div>';
     return;
   }
   tbody.innerHTML = list.map(s => {
-    const past = !isUpcomingEvent(s,clock);
     const memo = extractScheduleMemo(s.description);
     const pres = getListPresentations(s);
     const presHtml = pres.length
@@ -913,7 +986,7 @@ function renderScheduleList() {
           <span class="schedule-table-topic">${escapeHtml(getPresentationTopicLabel(p))}</span>
         </div>`).join('')
       : `<span class="muted">${['industry', 'stock'].includes(s.category) ? '발표자·종목 미정' : '—'}</span>`;
-    return `<tr style="${past?'opacity:0.55;':''}">
+    return `<tr>
       <td style="white-space:nowrap;">${escapeHtml(s.event_date)}</td>
       <td style="font-weight:500;">${escapeHtml(getRenderedScheduleTitle(s, pres))}</td>
       <td><span class="ev-badge ${CAT_CLASS[s.category]||'ev-other'}">${escapeHtml(CAT_LABEL[s.category]||'기타')}</span></td>
@@ -1572,6 +1645,13 @@ async function showDetail(id, e) {
   }
   if (!s) { console.warn('일정을 찾을 수 없음:', id); return; }
 
+  const past=!isUpcomingEvent(s,studyClock());
+  const tools=document.getElementById('recordTools');
+  tools.hidden=!past||!scheduleAdmin;
+  tools.open=false;
+  document.getElementById('upcomingTools').hidden=past;
+  document.querySelector('#detailModal .presentation-order-eyebrow').textContent=past?'지난 일정 · 종료':'스터디 일정';
+  document.querySelector('#plannedSection h3').textContent=past?'발표 기록':'자동 발표 순서';
   document.getElementById('detailTitle').textContent = getRenderedScheduleTitle(s);
   document.getElementById('detailBody').innerHTML = [
     '<div><span>날짜</span><strong>' + escapeHtml(formatScheduleDate(s.event_date)) + '</strong></div>',
@@ -1586,6 +1666,8 @@ async function showDetail(id, e) {
 
   document.getElementById('detailEditBtn').onclick   = () => { closeDetail(); editSchedule(id); };
   document.getElementById('detailDeleteBtn').onclick = () => { closeDetail(); confirmDelete(id); };
+  document.getElementById('correctRecord').onclick=document.getElementById('detailEditBtn').onclick;
+  document.getElementById('removeRecord').onclick=document.getElementById('detailDeleteBtn').onclick;
   document.getElementById('detailScheduleCopyBtn').onclick = (event) => copyScheduleToClipboard(id, event);
   document.getElementById('detailPresentationBtn').onclick = () =>
     goToSchedulePage('presentations?view=prepare&schedule=' + encodeURIComponent(id));
@@ -1609,10 +1691,11 @@ async function loadPlannedItems(scheduleId, s) {
   if (!isTalk) return;
 
   // 실제 발표 내용과 자동 편성된 발표자 슬롯을 함께 표시한다.
-  const filteredItems = getSchedulePresentations(scheduleId, s.event_date);
+  const past=!isUpcomingEvent(s,studyClock());
+  const filteredItems = getSchedulePresentations(scheduleId, s.event_date).filter(p=>!past||!p._isAutoSlot);
   const manageButton = document.getElementById('detailPresentationBtn');
   if (manageButton) {
-    manageButton.hidden = !filteredItems.length || s.event_date < toDateStr(new Date());
+    manageButton.hidden = !filteredItems.length || past;
   }
 
   listEl.innerHTML = '';
@@ -1621,6 +1704,8 @@ async function loadPlannedItems(scheduleId, s) {
     return;
   }
 
+  const details=document.createElement('div');
+  const rates=[];
   filteredItems.forEach(item => {
     const topicName = getPresentationTopicLabel(item);
     const memberName = item.members?.name || '—';
@@ -1652,15 +1737,27 @@ async function loadPlannedItems(scheduleId, s) {
       statusSpan.textContent = '자동 순서';
     } else {
       statusSpan.style.cssText = 'font-size:10px;color:var(--muted);padding:1px 6px;background:var(--surface);border:1px solid var(--border);border-radius:4px;white-space:nowrap;';
-      statusSpan.textContent = '예정';
+      statusSpan.textContent = past?'미확인':'예정';
     }
 
     row.appendChild(dot);
     row.appendChild(nameSpan);
     row.appendChild(topicSpan);
     row.appendChild(statusSpan);
-    listEl.appendChild(row);
+    if(past && isDone && !isFreePresentation(item)){
+      const rate=document.createElement('b');
+      rate.dataset.returnIndex=String(rates.push(item)-1);
+      rate.textContent='—';
+      rate.style.whiteSpace='nowrap';
+      row.replaceChild(rate,statusSpan);
+    }
+    details.appendChild(row);
   });
+  listEl.appendChild(details);
+  if(rates.length){
+    details.insertAdjacentHTML('afterbegin','<p class="muted" style="font-size:12px;margin-bottom:8px">발표 이후 수익률 · 최근 저장 시세 기준</p>');
+    fillRecordRates(details,rates);
+  }
 }
 
 function closeDetail() {

@@ -79,3 +79,40 @@ body .schedule-topbar .schedule-topbar-actions>.schedule-add-button{grid-column:
 .person.started::before,.person.pending::before,.person.ready::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#d99312}
 .person.pending::before{background:#e06464}
 .person.ready::before{background:#22b583}
+
+/* Schedule periods and completed sessions */
+#periodSwitch{display:flex;gap:4px;background:var(--bg);border-radius:13px;padding:4px;min-width:260px}
+#periodSwitch button{border:0;flex:1;border-radius:10px;background:transparent;font:inherit;font-size:14px;font-weight:650;color:var(--muted);min-height:42px;cursor:pointer;white-space:nowrap}
+#periodSwitch button[aria-pressed=true]{color:var(--text);background:var(--surface);box-shadow:0 1px 5px #0002}
+#periodSwitch span{font-size:12px;margin-left:3px}
+#periodSwitch [aria-pressed=true] span{color:var(--accent)}
+body .schedule-list-head{align-items:center;flex-wrap:wrap;gap:12px}
+#studyArchive[hidden],#upcomingTools[hidden],#recordTools[hidden],#detailPresentationBtn[hidden],
+body .show-records :is(.schedule-mobile-list,.schedule-desktop-table){display:none!important}
+#studyArchive{padding:10px 0;font-size:14px;color:var(--muted)}
+#studyArchive h3{font-size:14px;margin:24px 0 4px;color:var(--muted)}
+#studyArchive p,#recordTools p{font-size:12px;line-height:1.6;margin:4px 0;color:var(--muted)}
+#studyArchive .record-row{display:block;border:0;background:transparent;cursor:pointer;text-align:left;font:inherit;width:100%;padding:16px 0;line-height:1.5;color:var(--text)}
+#studyArchive .record-row+.record-row{border-top:1px solid var(--border)}
+#studyArchive .record-row:hover strong{color:var(--accent)}
+.record-title,.record-talk{display:grid;grid-template-columns:46px minmax(0,1fr) auto auto;gap:8px;align-items:center;overflow-wrap:anywhere}
+.record-title strong{font-size:16px}
+.record-title time{font-weight:650;font-variant-numeric:tabular-nums}
+.record-title small{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--bg);color:var(--muted)}
+.record-title>span{font-size:20px;color:var(--muted)}
+.record-talk{grid-template-columns:minmax(0,1fr) auto;margin:6px 0 0 54px;font-size:13px;color:var(--muted)}
+.record-talk b{font-variant-numeric:tabular-nums}
+:is(.record-talk,#plannedList) b.positive{color:var(--up)}
+:is(.record-talk,#plannedList) b.negative{color:var(--down,#538bec)}
+#recordTools{margin-top:12px;border-top:1px solid var(--border);text-align:right}
+#recordTools summary{font-size:14px;color:var(--muted);padding:14px 0;cursor:pointer}
+#recordTools p{text-align:left;margin:0 0 12px}
+body .cal-day.elapsed:not(.selected) :is(.cal-day-num,.cal-event,.cal-day-count){filter:grayscale(1);opacity:.72}
+body .cal-day.scheduled:not(.selected){box-shadow:inset 0 -3px var(--accent)}
+@media(max-width:768px){
+  #periodSwitch{min-width:0;margin-bottom:12px}
+  body .schedule-list-head .schedule-list-controls{display:grid;grid-template-columns:minmax(0,1fr) 105px;gap:8px}
+  body .schedule-list-head .schedule-list-controls input{grid-column:auto;min-width:0;width:100%;font-size:13px}
+  body .schedule-list-head .schedule-list-controls select{min-width:0;font-size:13px;width:100%}
+  html:not(.can-schedule) .schedule-mobile-card-actions{grid-template-columns:1fr 1fr}
+}

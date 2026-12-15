@@ -473,7 +473,7 @@ function routeFrameSrc(route, freshToken) {
   const parsed = normalizeRoute(route);
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
-  if (['schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261215.1');
+  if (['schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261215.6');
   if (parsed.page === 'more') params.set('v','20261215.3');
   if (parsed.page==='schedule-calendar') params.set('v','20261215.5');
   if (freshToken) params.set('v', freshToken);

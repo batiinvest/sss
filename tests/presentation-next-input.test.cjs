@@ -31,7 +31,7 @@ test('a scheduled next presentation retains its input and date selector despite 
   function node(tag) {
     const value={tag,children:[],style:{},dataset:{},attributes:{},
       setAttribute(k,v){this.attributes[k]=v;},appendChild(v){this.children.push(v);},
-      append(...items){this.children.push(...items);},querySelectorAll(){return [];},addEventListener(){},
+      append(...items){this.children.push(...items);},querySelector(){return null;},querySelectorAll(){return [];},addEventListener(){},
     };
     elements.push(value); return value;
   }
@@ -41,7 +41,7 @@ test('a scheduled next presentation retains its input and date selector despite 
   const context=vm.createContext({
     console,Date,Map,Set,document:{getElementById:()=>panel,createElement:node},
     members:[members[3]],presOrder:['4'],schedules,presentations:[old],
-    presentationOrderSaving:false,presentationSetupReady:true,adminUser:true,presentationDraftEpoch:null,
+    presentationOrderSaving:false,presentationSetupReady:true,adminUser:true,orderEditing:false,presentationDraftEpoch:null,
     normalizePresentationOrder:m=>m,getAutomaticPresentationPlan:()=>plan,
     getVisiblePresentationPlanItem:()=>item,getMemberPresentationPlanItem:()=>item,
     getPresentationTurnState:()=>({category:'industry',completedThrough:'2026-10-19'}),
@@ -55,6 +55,7 @@ test('a scheduled next presentation retains its input and date selector despite 
   // The next top-level section differs between the deployed and pending local versions.
   const end=html.indexOf('\n}\n',start)+3;
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/utils/presentation.js'), 'utf8'), context);
+  vm.runInContext(html.slice(html.indexOf('function prepDate('),html.indexOf('function renderRoundReadiness(')),context);
   vm.runInContext(html.slice(start,end),context);
   context.renderMemberPresPanel();
   const input=elements.find(el=>el.tag==='input' && el.dataset.memberId==='4');
@@ -63,5 +64,5 @@ test('a scheduled next presentation retains its input and date selector despite 
   const select=elements.find(el=>el.tag==='select');
   assert.ok(select);
   assert.equal(select.children.find(el=>el.selected).value,'next');
-  assert.ok(elements.some(el=>el.textContent?.includes('최근 발표 완료 · 2026-10-19')));
+  assert.ok(elements.some(el=>el.textContent?.includes('최근 발표 완료 · 10월 19일(월)')));
 });

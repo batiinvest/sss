@@ -26,6 +26,56 @@
 <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 
   <link rel="stylesheet" href="study.css?v=20261215.1">
+<style>
+#tabPresOrderContent{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#tabPresOrderContent>.card,#myPresentationCard{margin:0;border:1px solid var(--border);border-radius:18px;background:var(--surface);min-width:0}
+#myPresentationCard.waiting>div{display:flex;align-items:center;justify-content:space-between;width:100%}
+#myPresentationCard.waiting b{font-size:13px;color:var(--muted)}
+#myPresentationCard:not(.waiting){background:linear-gradient(120deg,#0e2247,#163967);color:#fff}
+#myPresentationCard:not(.waiting) :is(h2,b){color:white}
+#myPresentationCard:not(.waiting) p{color:#ccd9ee}
+#myPresentationCard:not(.waiting) .presentation-order-eyebrow{color:#ffda81}
+#myPresentationCard .btn-primary{background:#ffda81;color:#12213a;border:0}
+#tabPresOrderContent .presentation-turn-panel{background:none;border:0;padding:16px}
+#roundTopic:not(:empty){font-size:14px;color:var(--muted);margin-top:6px}
+#turnGuide:empty,#prepSettings[hidden],#myPresentationCard[hidden]{display:none!important}
+#roundReadiness section{border-top:1px solid var(--border);padding-top:6px}
+#roundReadiness .person{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;margin:0;background:none;border:0;font-size:14px}
+#roundReadiness .person::before{display:none}
+#roundReadiness .person span{color:var(--muted)}
+.prep-status{border-radius:7px;background:var(--bg);font-size:11px;white-space:nowrap;padding:4px 7px;font-weight:650;color:var(--muted);line-height:1.4}
+.prep-status[data-state="미등록"]{background:#ffe3e3;color:#942020}
+.prep-status[data-state="주제 등록"]{background:#fff0bf;color:#704300}
+.prep-status[data-state="준비 완료"]{background:#d7f7e9;color:#07583d}
+#tabPresOrderContent #prepSettings{padding:0 16px!important}
+#prepSettings summary,.finished-group summary,.topic-entry summary{cursor:pointer;line-height:1.5;min-height:44px;padding:12px 0;color:var(--accent);font-weight:600;font-size:14px}
+#prepSettings .settings-body{border-top:1px solid var(--border);padding:14px 0}
+#prepSettings .presentation-category-control{width:100%;max-width:none}
+#prepSettings label,#prepSettings p{font-size:13px;color:var(--muted)}
+#prepSettings p{margin:10px 0}
+#prepSettings #industryNameWrap{flex-direction:column;align-items:stretch;gap:6px}
+#tabPresOrderContent #prepRoster{padding:16px!important;overflow:visible}
+#prepRoster .presentation-members-head{padding:0 0 10px}
+#prepRoster h2{font-size:17px;margin:0}
+#panelGuide{font-size:12px;color:var(--muted);margin-top:5px}
+#prepRoster #memberPresPanel{padding:0}
+#memberPresPanel .pres-member-row{display:grid;grid-template-columns:21px minmax(0,1fr) auto;gap:4px 9px;align-items:center;border:0;border-top:1px solid var(--border);padding:12px 0}
+#memberPresPanel .pres-member-row.my-turn{padding-inline:8px;border-radius:8px}
+#memberPresPanel .roster-number{display:grid;place-items:center;width:21px!important;height:21px!important;background:var(--bg);border-radius:50%;color:var(--muted)}
+#memberPresPanel .roster-name{width:auto!important;font-size:14px!important;font-weight:650!important}
+#memberPresPanel .prep-status{grid-column:3;grid-row:1}
+#memberPresPanel .presentation-member-fields{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0;margin:0}
+#memberPresPanel .pres-stock-chip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:0!important;min-height:30px!important;width:100%;background:transparent!important;border:none!important;box-shadow:none;color:var(--text)!important;text-align:left}
+#memberPresPanel .chip-name{font-size:14px;flex:1 1 auto;white-space:normal;overflow-wrap:anywhere}
+#memberPresPanel .chip-date,#memberPresPanel .prior-talk{font-size:12px!important;color:var(--muted)!important}
+#memberPresPanel .finished-group{border-top:1px solid var(--border);margin-top:4px}
+#memberPresPanel .finished-group>summary{padding-bottom:0}
+#memberPresPanel.editing .order-btns{grid-row:3;grid-column:1/-1;display:flex;flex-direction:row;gap:8px}
+#memberPresPanel .topic-entry[open]{grid-row:1}
+#memberPresPanel .topic-entry[open] .presentation-stock-search{display:flex;flex-wrap:wrap;gap:6px}
+#memberPresPanel .presentation-stock-search-field{flex:1 0 100%}
+#memberPresPanel .topic-entry{min-width:0}
+</style>
 </head>
 <body>
 <div class="layout" style="display:block;"><main class="main">
@@ -48,11 +98,17 @@
     <section class="card presentation-setup-card">
       <div class="presentation-turn-panel">
         <div class="presentation-turn-copy">
-          <div class="presentation-order-eyebrow">자동 편성</div>
-          <h2 id="turnTitle">다음 발표자</h2>
+
+          <h2 id="turnTitle">다음 스터디 준비 현황</h2>
           <div id="turnGuide" class="presentation-turn-guide" aria-live="polite"></div>
+          <div id="roundTopic"></div>
       <div id="roundReadiness" aria-live="polite">준비 현황을 불러오는 중...</div>
         </div>
+      </div>
+    </section>
+    <details id="prepSettings" class="card" hidden>
+      <summary>발표 설정</summary>
+      <div class="settings-body">
         <div class="presentation-category-control">
           <label for="thisTurnCategory">발표 종류</label>
           <select id="thisTurnCategory" onchange="onTurnCategoryChange()">
@@ -60,12 +116,12 @@
             <option value="industry">산업 분석</option>
           </select>
           <div id="industryNameWrap" style="display:none;">
-            <label class="sr-only" for="thisTurnIndustry">공통 주제 / 산업명</label>
+            <label for="thisTurnIndustry">공통 주제 / 산업명</label>
             <div class="presentation-industry-input-row">
               <input
                 type="text"
                 id="thisTurnIndustry"
-                placeholder="사이클 공통 주제 (예: 2027년 전망)"
+                placeholder="공통 주제 (예: 2027년 전망)"
                 oninput="onIndustryNameInput()"
                 onkeydown="if(event.key==='Enter'){event.preventDefault();saveTurnIndustryName();}"
               />
@@ -74,7 +130,12 @@
             <span id="industryNameSaveStatus" class="presentation-industry-save-status" role="status" aria-live="polite"></span>
           </div>
         </div>
+
+        <p id="categoryHint" class="muted" hidden>배정된 발표 종류는 일정에서 변경할 수 있습니다.</p>
+        <button class="btn" type="button" id="editOrder" aria-pressed="false" hidden onclick="toggleOrderEdit()">순서 편집</button>
       </div>
+    </details>
+    <section id="prepRoster" class="card">
       <div id="legacyDraftNotice" class="presentation-legacy-draft-notice" hidden></div>
 
       <div class="presentation-members-head">
@@ -82,7 +143,7 @@
           <h2>전체 발표 순서</h2>
           <div id="panelGuide">내 순서와 주제를 확인하세요.</div>
         </div>
-        <button class="btn" type="button" id="editOrder" aria-pressed="false" hidden onclick="toggleOrderEdit()">순서 편집</button>
+
       </div>
       <div id="memberPresPanel" class="presentation-member-list"></div>
     </section>
@@ -717,7 +778,9 @@ async function ensureIndustryNameSaved() {
   if (document.getElementById('thisTurnCategory').value !== 'industry') return true;
   const input = document.getElementById('thisTurnIndustry');
   if (!input?.value?.trim()) {
-    toast('산업명을 먼저 입력해 주세요.');
+    if (!adminUser) { toast('관리자가 공통 주제를 등록한 뒤 입력할 수 있습니다.'); return false; }
+    document.getElementById('prepSettings').open=true;
+    toast('공통 주제를 먼저 입력해 주세요.');
     input?.focus();
     return false;
   }
@@ -847,6 +910,7 @@ function renderMemberPresPanel() {
   if (!panel) return;
 
   // 기존 입력값 보존
+  const expanded=panel.querySelector('.finished-group')?.open;
   const saved = {};
   panel.querySelectorAll('input[data-member-id]').forEach(inp => {
     if (inp.value) saved[inp.dataset.memberId] = {
@@ -876,11 +940,11 @@ function renderMemberPresPanel() {
       }
     ).map(presentation => [String(presentation.member_id), presentation])
   );
-  const avColors = ['av1','av2','av3','av4','av1','av2'];
+  const entries=[];
 
   panel.innerHTML = '';
   orderedMembers.forEach((m, idx) => {
-    const mi   = members.indexOf(m);
+
     const row  = document.createElement('div');
     row.className = 'pres-member-row';
     row.dataset.memberId = m.id;
@@ -907,13 +971,14 @@ function renderMemberPresPanel() {
 
     // ── 아바타
     const av = document.createElement('div');
-    av.className = 'avatar ' + avColors[mi % 6];
+    av.className = 'roster-number';
     av.style.cssText = 'width:28px;height:28px;font-size:11px;flex-shrink:0;';
     av.textContent = String(idx + 1);
 
     // ── 이름
     const nameDiv = document.createElement('div');
     nameDiv.style.cssText = 'font-size:13px;font-weight:500;width:48px;flex-shrink:0;';
+    nameDiv.className='roster-name';
     nameDiv.textContent = m.name;
     if (mine) { nameDiv.textContent += ' · 나'; nameDiv.style.width = '68px'; }
 
@@ -945,25 +1010,18 @@ function renderMemberPresPanel() {
       : null;
     const displayDate = isCompleted
       ? getPresentationRotationDate(completed, schedules)
-      : assignedDate;
+      : assignedDate || autoItem?.schedule.event_date;
 
     // ── 우측 영역: 종목 입력 or 선택 칩
     const rightArea = document.createElement('div');
     rightArea.className = 'presentation-member-fields';
-    if (autoItem && !isAssigned && !isCompleted) {
-      const autoBadge = document.createElement('span');
-      autoBadge.style.cssText = 'font-size:10px;color:#185fa5;background:#e8f2fb;border-radius:4px;padding:2px 5px;white-space:nowrap;flex-shrink:0;';
-      const shortCategory = autoItem.schedule.category === 'industry' ? '산업' : '기업';
-      autoBadge.textContent = autoItem.schedule.event_date.slice(5) + ' · ' + shortCategory;
-      rightArea.appendChild(autoBadge);
-    }
-
+    const status=document.createElement('span');
+    status.className='prep-status';
+    status.textContent=isCompleted?'발표 완료':draft?.topic?getPresentationReadiness(draft):autoItem?'미등록':'배정 대기';
+    status.dataset.state=status.textContent;
     if (displayRow?.topic) {
       // 종목 선택됨 → 칩으로 표시
       const topicName = parsePresentationStockName(displayRow);
-      const upside    = displayRow.target_cap && displayRow.market_cap_at
-        ? ((displayRow.target_cap - displayRow.market_cap_at) / displayRow.market_cap_at * 100).toFixed(0) : null;
-
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'pres-stock-chip ' + (
@@ -979,28 +1037,8 @@ function renderMemberPresPanel() {
             'presentations?view=history&id=' + encodeURIComponent(completed.id)
           )
         : () => openPresEditModal(m, draft);
-      chip.innerHTML =
-        '<span class="chip-name">' + (isCompleted ? '완료 · ' : (isAssigned ? '📅 ' : '✅ ')) + escapeHtml(topicName) + '</span>' +
-        (displayDate ? '<span class="chip-date">' + escapeHtml(displayDate) + '</span>' : '') +
-        (upside && !isAssigned && !isCompleted ? '<span class="chip-cap">+' + upside + '%</span>' : '') +
-        (displayRow.reason ? '<span class="chip-cap" title="' + escapeHtml(displayRow.reason) + '">📝</span>' : '');
-
-      // 지우기 버튼 (관리자 또는 본인만)
-      if (adminUser && !isCompleted) {
-        const clearBtn = document.createElement('button');
-        clearBtn.style.cssText = 'background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px;padding:0;flex-shrink:0;';
-        clearBtn.textContent = '×';
-        clearBtn.setAttribute('aria-label', m.name + ' 발표종목 초기화');
-        clearBtn.onclick = async () => {
-          if (!confirm(m.name + '의 발표 내용을 삭제할까요?')) return;
-          const { error } = await sb.from('presentations').delete().eq('id', draft.id);
-          if (error) { toast('발표 삭제 실패: ' + error.message); return; }
-          await reloadPresentationSetupData();
-          refreshPresentationScheduleViews();
-        };
-        rightArea.appendChild(clearBtn);
-      }
-
+      chip.innerHTML = '<span class="chip-name">'+escapeHtml(topicName.replace('[자유 주제]','[기타]'))+'</span>'+
+        (displayDate?'<span class="chip-date">'+escapeHtml(prepDate(displayDate))+'</span>':'');
       rightArea.appendChild(chip);
 
     } else {
@@ -1017,10 +1055,10 @@ function renderMemberPresPanel() {
       if (latestCompleted) {
         const historyBtn = document.createElement('button');
         historyBtn.type = 'button';
-        historyBtn.className = 'pres-stock-chip chip-completed';
+        historyBtn.className = 'pres-stock-chip chip-completed prior-talk';
         historyBtn.style.flexBasis = '100%';
         historyBtn.textContent = '최근 발표 완료 · ' +
-          getPresentationRotationDate(latestCompleted, schedules) + ' · ' + latestCompleted.topic.replace('[자유 주제]', '[기타]');
+          prepDate(getPresentationRotationDate(latestCompleted, schedules)) + ' · ' + latestCompleted.topic.replace('[자유 주제]', '[기타]');
         historyBtn.setAttribute('aria-label', m.name + ' 최근 완료 발표 보기: ' + latestCompleted.topic.replace('[자유 주제]', '[기타]'));
         historyBtn.onclick = () => goToSchedulePage(
           'presentations?view=history&id=' + encodeURIComponent(latestCompleted.id)
@@ -1126,7 +1164,13 @@ function renderMemberPresPanel() {
         openPresEditModal(m, { ...draft, ...payload }, payload);
       };
       wrap.appendChild(freeBtn);
-      rightArea.appendChild(wrap);
+      const inputPanel=document.createElement('details');
+      inputPanel.className='topic-entry';
+      const summary=document.createElement('summary');
+      summary.textContent=displayDate?prepDate(displayDate)+' · 주제 등록':'주제 등록';
+      inputPanel.open=Boolean(savedInput);
+      inputPanel.append(summary,wrap);
+      rightArea.appendChild(inputPanel);
     }
 
     row.appendChild(orderBtns);
@@ -1156,8 +1200,26 @@ function renderMemberPresPanel() {
       rightArea.appendChild(dateLabel);
     }
     row.appendChild(rightArea);
-    panel.appendChild(row);
+    row.appendChild(status);
+    entries.push({row,isCompleted,date:autoItem?.schedule.event_date||assignedDate||'9999',idx});
   });
+  if(orderEditing){
+    entries.forEach(entry=>panel.appendChild(entry.row));
+  }else{
+    entries.filter(e=>!e.isCompleted).sort((a,b)=>a.date.localeCompare(b.date)||a.idx-b.idx)
+      .forEach(entry=>panel.appendChild(entry.row));
+    const finished=entries.filter(e=>e.isCompleted);
+    if(finished.length){
+      const group=document.createElement('details');
+      group.className='finished-group';
+      group.open=Boolean(expanded);
+      const summary=document.createElement('summary');
+      summary.textContent='발표 완료 '+finished.length+'명';
+      group.appendChild(summary);
+      finished.forEach(entry=>group.appendChild(entry.row));
+      panel.appendChild(group);
+    }
+  }
   renderLegacyDraftNotice();
   renderMyPresentationCard(automaticPlan);
   renderRoundReadiness(automaticPlan);
@@ -1180,6 +1242,12 @@ function getPresentationReadiness(draft) {
   if (!parsePresentationStockName(draft).trim()) return '미등록';
   if (isFreePresentation(draft)) return draft.reason?.trim() ? '준비 완료' : '주제 등록';
   return draft.reason?.trim() && draft.risk?.trim() ? '준비 완료' : '주제 등록';
+}
+
+function prepDate(value) {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return value;
+  const d=new Date(value+'T00:00:00');
+  return (d.getMonth()+1)+'월 '+d.getDate()+'일('+ '일월화수목금토'[d.getDay()]+')';
 }
 
 function renderRoundReadiness(plan) {
@@ -1213,12 +1281,14 @@ function renderRoundReadiness(plan) {
     });
     const complete = entries.filter(entry => entry.state.endsWith('완료')).length;
     const tag = current ? 'h3' : 'summary';
-    section.innerHTML = '<' + tag + '>' + escapeHtml(item.schedule.event_date + ' · ' + (CAT_LABEL[item.schedule.category] || '발표')) + '</' + tag + '>' +
+    section.innerHTML = '<' + tag + '>' + escapeHtml(prepDate(item.schedule.event_date) + ' · ' + (CAT_LABEL[item.schedule.category] || '발표')) + '</' + tag + '>' +
       '<p class="muted">' + escapeHtml([item.schedule.event_time?.slice(0, 5), item.schedule.location].filter(Boolean).join(' · ') || '시간·장소 미정') +
       ' · 준비 완료 ' + complete + '/' + entries.length + '명</p>';
     for (const entry of entries) {
       const row = document.createElement('p');
-      row.textContent = (entry.member?.name || '발표자') + ' · ' + (entry.draft?.topic || '주제 미정').replace('[자유 주제]', '[기타]') + ' · ' + entry.state;
+      const topic=(entry.draft?.topic || '주제 미정').replace('[자유 주제]', '[기타]');
+      row.innerHTML='<strong>'+escapeHtml(entry.member?.name||'발표자')+'</strong><span>'+escapeHtml(topic)+'</span>'+
+        '<small class="prep-status" data-state="'+entry.state+'">'+entry.state+'</small>';
       row.className = entry.state === '발표 완료' ? 'person finished' : entry.state === '준비 완료' ? 'person ready' : entry.state === '주제 등록' ? 'person started' : 'person pending';
       section.appendChild(row);
     }
@@ -1243,16 +1313,17 @@ function renderMyPresentationCard(plan) {
     scheduleId: item.schedule.id, draftEpoch: presentationDraftEpoch,
   }) : null;
   card.hidden = false;
+  card.classList.toggle('waiting',!item);
   if (!item) {
-    card.innerHTML = '<div><span class="presentation-order-eyebrow">내 다음 발표</span><h2>다음 발표 배정 대기</h2><p>발표일이 배정되면 여기에서 주제를 등록할 수 있어요.</p></div>';
+    card.innerHTML = '<div><span class="presentation-order-eyebrow">내 다음 발표</span><b>배정 대기</b></div>';
     return;
   }
   const date = item.schedule.event_date;
   const days = Math.round((Date.parse(date) - Date.parse(toDateStr(new Date()))) / 86400000);
-  const countdown = days === 0 ? 'D-Day' : days > 0 ? 'D-' + days : '';
+  const countdown = days === 0 ? '오늘' : days > 0 ? 'D-' + days : '';
   const title = getFocusedPresentationPlanItem(plan) === item ? '선택한 회차의 내 발표' : '내 다음 발표';
   card.innerHTML = '<div><span class="presentation-order-eyebrow">' + title + '　' + countdown + '</span>' +
-    '<h2>' + escapeHtml(date + ' · ' + (CAT_LABEL[item.schedule.category] || '발표')) + '</h2>' +
+    '<h2>' + escapeHtml(prepDate(date) + ' · ' + (CAT_LABEL[item.schedule.category] || '발표')) + '</h2>' +
     '<p id="myCommonTopic" hidden></p><p>내 주제　' + escapeHtml(getPresentationDisplayInfo(draft, schedules).topic || '미등록') +
     '</p><p><b>' + escapeHtml(getPresentationReadiness(draft)) + '</b></p></div>';
   if (item.schedule.category === 'industry') showMyCommonTopic(item.schedule);
@@ -1263,6 +1334,8 @@ function renderMyPresentationCard(plan) {
   button.onclick = () => {
     if (draft?.topic) { openPresEditModal(member, draft); return; }
     const row = [...document.querySelectorAll('.pres-member-row')].find(el => String(el.dataset.memberId) === String(member.id));
+    const entry=row?.querySelector('.topic-entry');
+    if(entry)entry.open=true;
     row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     row?.querySelector('input')?.focus({ preventScroll: true });
   };
@@ -1270,6 +1343,8 @@ function renderMyPresentationCard(plan) {
 }
 
 function updateMyCommonTopic(key, name) {
+  const common=document.getElementById('roundTopic');
+  if(common && key===currentIndustryConfigKey)common.textContent=name?'공통 주제 · '+name:'';
   const el = document.getElementById('myCommonTopic');
   if (el?.dataset?.key === key) el.textContent = '공통 주제　' + (name || '미정');
 }
@@ -1300,6 +1375,7 @@ function toggleOrderEdit() {
   const button = document.getElementById('editOrder');
   button.textContent = orderEditing ? '편집 종료' : '순서 편집';
   button.setAttribute('aria-pressed', String(orderEditing));
+  renderMemberPresPanel();
   updatePanelGuide();
 }
 
@@ -1315,7 +1391,7 @@ document.addEventListener('click', e => {
 // 발표 일정은 순서와 등록된 스터디 날짜를 기준으로 자동 연결된다.
 function updatePanelGuide() {
   const guide = document.getElementById('panelGuide');
-  if (guide) guide.textContent = orderEditing ? '화살표로 순서를, 날짜 선택으로 개인 일정을 변경합니다. 변경 즉시 저장됩니다.' : '번호는 기본 발표 순서입니다. 내 이름 옆에서 주제를 확인하세요.';
+  if (guide) guide.textContent = orderEditing ? '화살표로 순서를, 날짜 선택으로 개인 일정을 변경합니다. 변경 즉시 저장됩니다.' : '번호는 기본 발표 순서입니다.';
 }
 window.addEventListener('resize', updatePanelGuide);
 document.addEventListener('DOMContentLoaded', updatePanelGuide);
@@ -1437,14 +1513,16 @@ function guessNextTurn() {
   const categorySelect = document.getElementById('thisTurnCategory');
   categorySelect.value = category;
   categorySelect.disabled = Boolean(visibleSchedule);
+  document.getElementById('categoryHint').hidden=!visibleSchedule;
   categorySelect.title = visibleSchedule
     ? '발표 종류는 스터디 일정에서 변경할 수 있습니다.'
     : '일정이 등록되기 전 사용할 발표 종류입니다.';
+  document.getElementById('roundTopic').hidden=category!=='industry';
   onTurnCategoryChange();
 
   document.getElementById('turnTitle').textContent = focusedItem
-    ? '선택한 일정 발표자'
-    : '다음 발표자';
+    ? '선택한 스터디 준비 현황'
+    : '다음 스터디 준비 현황';
   const nextMembers = visibleItem?.members || plan.nextMembers;
   const nextNames = nextMembers.map(member => member.name);
   const when = visibleSchedule
@@ -1457,7 +1535,7 @@ function guessNextTurn() {
       '<span>발표자 <strong>' + nextNames.map(escapeHtml).join(' → ') + '</strong></span>' +
       (nextNames.length < PRESENTATION_GROUP_SIZE ? ' · 이번 발표 순서의 마지막 회차' : '')
     : '활성 발표자가 없습니다.';
-  guide.innerHTML = visibleSchedule ? (nextNames.length && nextNames.length < PRESENTATION_GROUP_SIZE ? '이번 사이클 마지막' : '') : guideHtml;
+  guide.innerHTML = visibleSchedule ? '' : guideHtml;
   loadIndustryNameForContext(plan, category);
 }
 
@@ -1504,6 +1582,9 @@ async function init() {
   guessNextTurn();
   renderMemberPresPanel();
   document.getElementById('editOrder').hidden = !adminUser;
+  const settings=document.getElementById('prepSettings');
+  settings.hidden=!adminUser;
+  settings.ontoggle=()=>{if(!settings.open && orderEditing)toggleOrderEdit()};
   updatePanelGuide();
   const focus = new URLSearchParams(location.search).get('focus');
   if (focus === 'order') document.querySelector('.pres-member-row')?.scrollIntoView({block:'center'});

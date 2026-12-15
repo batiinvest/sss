@@ -683,7 +683,10 @@ test('presentation preparation preserves pending input and uses each automatic s
   assert.match(memberPanel, /getCurrentCycleCompletedPresentations\(/);
   assert.match(memberPanel, /const displayRow = draft \|\| completed/);
   assert.match(memberPanel, /chip\.onclick = isCompleted[\s\S]*?presentations\?view=history&id=/);
-  assert.match(memberPanel, /if \(adminUser && !isCompleted\)/);
+  assert.doesNotMatch(memberPanel, /clearBtn|\.delete\(/);
+  assert.match(order, /id="deletePresDraftBtn".*clearPresEditStock/);
+  assert.match(order, /settings.hidden=!adminUser/);
+  assert.match(memberPanel, /group.className='finished-group'/);
   assert.match(memberPanel, /: \(\) => openPresEditModal\(m, draft\)/);
   assert.match(entryBuilder, /const category = autoItem\?\.schedule\.category \|\| fallbackCategory/);
   assert.match(entryBuilder, /matchesVisibleContext/);

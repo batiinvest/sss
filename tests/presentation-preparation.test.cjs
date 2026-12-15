@@ -119,8 +119,8 @@ test('unassigned draft appears only in its next round, not every future round', 
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/utils/presentation.js'), 'utf8'), context);
   vm.runInContext(section('function getPresentationReadiness', 'function renderMyPresentationCard'), context);
   context.renderRoundReadiness({ items });
-  assert.match(container.children[0].children[0].textContent, /삼성전자 · 준비 완료/);
-  assert.match(container.children[1].children[0].textContent, /주제 미정 · 미등록/);
+  assert.match(container.children[0].children[0].innerHTML, /삼성전자.*data-state="준비 완료"/);
+  assert.match(container.children[1].children[0].innerHTML, /주제 미정.*data-state="미등록"/);
 });
 
 test('an industry stock switches to free topic atomically and reopens with its contents', async () => {

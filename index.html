@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 홈</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261213.12">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261216.1">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
 <link rel="stylesheet" id="appearance" href="appearance.css?v=20261213.14a">
 <script>
@@ -177,7 +177,7 @@ body #myStocks .own-name small span{display:inline-block;white-space:nowrap}
 }
 </style>
 <style>
-#myStocks #myTrend .trend-plot svg{height:38px}
+#myStocks #myTrend .trend-plot svg{height:56px}
 #myStocks #myTrend{margin-top:8px;padding-top:6px}
 #myStocks #myTrend .trend-plot{margin:3px 0}
 body #myStocks header{padding-block:12px}
@@ -185,7 +185,7 @@ body #myStocks .asset-facts{padding-top:8px;margin-top:7px}
 #myStocks .quote-time{grid-column:1/-1;font-size:12px;color:#c4d2e7}
 .home-summary{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:17px;margin:16px 0;grid-column:1/-1;color:var(--text)}
 .home-summary h2{font-size:17px;margin:0;font-weight:700}
-.home-summary .score-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#homeScore .score-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #homeRank{color:var(--accent);font-size:15px;font-weight:700}
 #homeRates{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:16px 0 0;font-size:12px;color:var(--muted)}
 #homeRates div+div{border-left:1px solid var(--border);padding-left:10px}
@@ -201,7 +201,26 @@ body #portfolioOverview #portfolioDonut{width:76px}
 body #portfolioOverview .fund-summary-grid{margin:10px 0}
 #portfolioOverview .fund-row{flex-wrap:wrap}
 </style>
-</head>
+<style>
+#homeScore{border-top:1px solid var(--border);padding-top:13px;margin-top:12px}
+#homeScore h2{font-size:15px;margin:0}
+#homeScore #homeRates{margin-top:10px}
+#homeActivity{padding:0 16px}
+#homeActivity summary{cursor:pointer;padding:16px 0;font-size:16px;font-weight:650}
+#homeActivity[open]{padding-bottom:16px}
+#myStocks #myTrend .trend-plot{margin:7px 0;background:repeating-linear-gradient(to bottom,#afc8e82b 0px,#afc8e82b 1px,transparent 1px,transparent 18px)}
+#myStocks #myTrend svg{overflow:visible}
+@media(max-width:768px){
+body #myStocks,body #portfolioOverview.fund,#mobileActionHome .home-block,#homeActivity{border-radius:16px;margin-bottom:12px}
+body #portfolioOverview.fund{padding:16px;margin-top:12px}
+#mobileActionHome .home-priority-grid{gap:12px}
+#mobileActionHome .home-block{margin:0;padding:16px}
+body #portfolioOverview #fundHeading{font-size:16px}
+#myStocks .own-total>span{font-size:28px}
+#myStocks .own-list button,body #portfolioOverview .fund-links button{min-height:44px}
+#homeActivity li{word-break:keep-all}
+}
+</style></head>
 <body>
 <div class="layout layout-page"><main class="main">
   <div id="db-banner" class="db-banner pending">DB 연결 확인 중...</div>
@@ -215,7 +234,7 @@ body #portfolioOverview .fund-summary-grid{margin:10px 0}
     <div class="btn-row topbar-actions">
       <a href="members.html?desk=1&amp;side=sell" class="btn">매도 요청</a>
       <button class="btn" onclick="navigateToAppRoute('presentations?view=prepare')" style="font-size:13px;">발표 준비</button>
-      <button class="btn btn-primary" onclick="openPickModal()">아이디어 등록</button>
+      <button class="btn btn-primary" onclick="openPickModal()">탑픽 등록</button>
     </div>
   </div>
 
@@ -248,12 +267,12 @@ body #portfolioOverview .fund-summary-grid{margin:10px 0}
         <button type="button" class="home-action" onclick="navigateToAppRoute('presentations?view=prepare')">발표 준비 <span aria-hidden="true">→</span></button>
       </article>
       </section>
-      <section class="home-block idea-block" aria-label="이달의 투자 아이디어">
+      <section class="home-block idea-block" aria-label="이달의 탑픽">
       <article class="home-entry" data-home-action="monthly-idea">
-        <h3><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9H9Zm0 3h6m-4 2h2"/></svg>이달의 아이디어<span class="home-status" id="homeMonthlyIdeaState">확인 중</span></h3>
-        <strong id="homeMonthlyIdeaTitle">아이디어 상태를 불러오는 중...</strong>
+        <h3><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9H9Zm0 3h6m-4 2h2"/></svg>이달의 탑픽<span class="home-status" id="homeMonthlyIdeaState">확인 중</span></h3>
+        <strong id="homeMonthlyIdeaTitle">탑픽 상태를 불러오는 중...</strong>
         <p id="homeMonthlyIdeaMeta">직접 등록 또는 자동 연장 상태를 확인합니다.</p>
-        <button id="homeMonthlyIdeaLink" type="button" class="home-action" onclick="navigateToAppRoute('top-picks')">아이디어 보기 <span aria-hidden="true">→</span></button>
+        <button id="homeMonthlyIdeaLink" type="button" class="home-action" onclick="navigateToAppRoute('top-picks')">탑픽 보기 <span aria-hidden="true">→</span></button>
       </article>
       </section>
 
@@ -261,7 +280,7 @@ body #portfolioOverview .fund-summary-grid{margin:10px 0}
 
     <div class="home-quick-actions" aria-label="빠른 메뉴">
       <button type="button" onclick="navigateToAppRoute('presentations?view=prepare')"><span aria-hidden="true">▤</span> 발표 준비</button>
-      <button type="button" onclick="navigateToAppRoute('top-picks')"><span aria-hidden="true">◇</span> 투자 아이디어</button>
+      <button type="button" onclick="navigateToAppRoute('top-picks')"><span aria-hidden="true">◇</span> 탑픽</button>
       <button type="button" onclick="window.parent.openQuickAdd()"><span aria-hidden="true">＋</span> 새로 등록</button>
     </div>
 
@@ -270,7 +289,7 @@ body #portfolioOverview .fund-summary-grid{margin:10px 0}
   </section>
 
   <details class="home-secondary-details desktop-home-dashboard">
-    <summary><span>내 발표·아이디어</span><small>발표 순서, 개인 기록, 참여 현황</small></summary>
+    <summary><span>내 발표·탑픽</span><small>발표 순서, 개인 기록, 참여 현황</small></summary>
   <section class="presentation-order-summary dashboard-presentation-order desktop-home-dashboard" aria-labelledby="desktopPresentationOrderTitle">
     <div class="presentation-order-summary-head">
       <div>
@@ -283,13 +302,13 @@ body #portfolioOverview .fund-summary-grid{margin:10px 0}
     <ol class="presentation-order-list" aria-label="발표자 순서"></ol>
   </section>
 
-  <!-- ── 내 투자 아이디어 + 내 발표종목 ── -->
+  <!-- ── 내 탑픽 + 내 발표종목 ── -->
   <div id="mySection" class="dashboard-my-grid desktop-home-dashboard" style="display:none;">
 
-    <!-- 내 투자 아이디어 -->
+    <!-- 내 탑픽 -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title">내 투자 아이디어</div>
+        <div class="card-title">내 탑픽</div>
         <a href="picks.html?view=ideas" style="font-size:12px;color:#185fa5;text-decoration:none;">전체 →</a>
       </div>
 
@@ -322,11 +341,11 @@ body #portfolioOverview .fund-summary-grid{margin:10px 0}
 
   <!-- 로그인 멤버 없을 때 안내 -->
   <div id="myMemberNotice" style="display:none;" class="info-banner mb-card desktop-home-dashboard">
-    멤버 정보와 연동되지 않은 계정입니다. 관리자에게 이메일 등록을 요청하면 내 투자 아이디어와 발표종목이 표시됩니다.
+    멤버 정보와 연동되지 않은 계정입니다. 관리자에게 이메일 등록을 요청하면 내 탑픽과 발표종목이 표시됩니다.
   </div>
 
   <div class="metric-grid metric-grid-dashboard desktop-home-dashboard">
-    <div class="metric"><div class="metric-label">이번 달 아이디어</div><div class="metric-value" id="pickStatus">—</div><div class="metric-sub" id="pickMissing">—</div></div>
+    <div class="metric"><div class="metric-label">이번 달 탑픽</div><div class="metric-value" id="pickStatus">—</div><div class="metric-sub" id="pickMissing">—</div></div>
     <div class="metric"><div class="metric-label">참여자 수</div><div class="metric-value" id="memberCount">—</div><div class="metric-sub">활성 참여자</div></div>
   </div>
 
@@ -334,14 +353,14 @@ body #portfolioOverview .fund-summary-grid{margin:10px 0}
 
   <div class="card top-picks-card desktop-home-dashboard">
     <div class="card-head">
-      <div class="card-title">이번 달 아이디어 <span id="priceUpdated" style="font-size:11px;color:var(--muted);font-weight:400;"></span></div>
+      <div class="card-title">이번 달 탑픽 <span id="priceUpdated" style="font-size:11px;color:var(--muted);font-weight:400;"></span></div>
       <div style="display:flex;align-items:center;gap:8px;">
         <a href="picks.html?view=ideas" style="font-size:12px;color:#185fa5;text-decoration:none;">전체 →</a>
       </div>
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>추천자</th><th>종목</th><th>아이디어 기준가</th><th>현재가</th><th class="col-hide-mobile">등락</th><th>기준가 대비 수익률<br><span style="font-size:10px;font-weight:400;color:var(--muted);">(실제 매수가 대비)</span></th><th class="col-hide-mobile">목표가</th><th>상태</th></tr></thead>
+        <thead><tr><th>추천자</th><th>종목</th><th>탑픽 기준가</th><th>현재가</th><th class="col-hide-mobile">등락</th><th>기준가 대비 수익률<br><span style="font-size:10px;font-weight:400;color:var(--muted);">(실제 매수가 대비)</span></th><th class="col-hide-mobile">목표가</th><th>상태</th></tr></thead>
         <tbody id="picksTbody"><tr><td colspan="8" class="empty-cell">불러오는 중...</td></tr></tbody>
       </table>
     </div>
@@ -389,10 +408,6 @@ body #portfolioOverview .fund-summary-grid{margin:10px 0}
     </div>
   </div>
   </details>
-  <section class="home-summary" id="homeScore" hidden>
-    <div class="score-head"><h2>나의 투자 성적</h2><span id="homeRank"></span></div>
-    <dl id="homeRates"></dl>
-  </section>
   <section data-home-action="fund-summary" id="portfolioOverview" class="fund" aria-labelledby="fundHeading">
     <div class="fund-row">
       <h2 id="fundHeading">스터디 전체 자산</h2>
@@ -407,22 +422,26 @@ body #portfolioOverview .fund-summary-grid{margin:10px 0}
     </div>
     <span id="portfolioHoldingCount"></span>
       <p class="portfolio-price-note" id="portfolioPriceCoverage">가격 기준 시각 확인 중</p>
+  <section class="rank-summary" id="homeScore" hidden>
+    <div class="score-head"><h2>내 수익률 순위</h2><span id="homeRank"></span></div>
+    <dl id="homeRates"></dl>
   </section>
-  <section class="home-summary" id="homeActivity">
-    <h2>최근 스터디 활동</h2>
+  </section>
+  <details class="home-summary" id="homeActivity">
+    <summary>최근 스터디 활동</summary>
     <ul id="activityList"></ul>
-  </section>
+  </details>
 </main></div>
 
 
 <!-- ════════════════════════════════════════
-     투자 아이디어 등록 팝업
+     탑픽 등록 팝업
      ════════════════════════════════════════ -->
 <div id="pickModal" role="dialog" aria-modal="true" aria-labelledby="pick-modal-title" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:600;align-items:flex-start;justify-content:center;overflow-y:auto;padding:2rem 1rem;">
   <div style="background:var(--surface);border-radius:var(--r-lg);padding:1.5rem;width:100%;max-width:520px;border:0.5px solid var(--border);margin:auto;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
       <div>
-        <div id="pick-modal-title" style="font-size:15px;font-weight:500;">투자 아이디어 등록</div>
+        <div id="pick-modal-title" style="font-size:15px;font-weight:500;">탑픽 등록</div>
         <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="pick-my-name">핵심 정보부터 먼저 저장하세요.</div>
       </div>
       <button class="btn" onclick="closePickModal()" style="font-size:12px;">닫기</button>
@@ -477,11 +496,11 @@ body #portfolioOverview .fund-summary-grid{margin:10px 0}
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
 <script src="invest.js?v=18"></script>
-<script src="asset-history.js?v=20261215.4"></script>
+<script src="asset-history.js?v=20261216.1"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
 <script src="js/db.js?v=20261127.1"></script>
 <script src="js/schedule-shared.js?v=20261127.1"></script>
-<script src="js/modal-pick.js?v=20261127.1"></script>
+<script src="js/modal-pick.js?v=20261216.1"></script>
 <script src="js/modal-pres.js?v=20261127.1"></script>
 <script>
 let currentPicks   = [];
@@ -698,7 +717,7 @@ function renderMobileActiveInvestments(items) {
     const current = globalPriceMap[item.stock_code]?.price || null;
     const buyPrice = Number(item.buy_price || item.price_at || 0) || null;
     const rate = buyPrice && current ? (current - buyPrice) / buyPrice * 100 : null;
-    const state = Number(item.buy_quantity) > 0 || Number(item.buy_price) > 0 ? '보유 중' : '아이디어';
+    const state = Number(item.buy_quantity) > 0 || Number(item.buy_price) > 0 ? '보유 중' : '탑픽';
     const detailRoute = `picks?id=${encodeURIComponent(item.pick_id || item.id)}${item._isCarryFallback ? `&month=${encodeURIComponent(item.month)}` : ''}`;
     return `<button type="button" class="mobile-stock-card" onclick="navigateToAppRoute('${detailRoute}')">
       <span class="mobile-stock-card-head"><strong>${escapeHtml(item.stock_name || '종목 미입력')}</strong><span class="badge ${state === '보유 중' ? 'b-buy' : 'b-warn'}">${state}</span></span>
@@ -920,9 +939,9 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
   box.innerHTML='<header><h2 id="ownTitle">'+escapeHtml(me.name||'회원')+'님의 투자 자산</h2><button type="button">내 거래 내역 ›</button>' +
     '<div class="own-total"><span>'+(priced?won(account.totalAsset):'평가 대기')+'</span><button type="button" data-mask class="eye-toggle" aria-label="홈 금액 숨기기"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3L21 21"/></svg></button></div><div class="own-result'+tone+'">'+result+'</div>'+
     (positions.length?'<small class="quote-time">'+escapeHtml(portfolioPriceAsOf(positions,globalPriceMap||{}))+'</small>':'')+
-    '<dl class="asset-facts"><div><dt>원금</dt><dd>'+won(account.initialAmount)+'</dd></div>' +
-    '<div><dt>장부 현금</dt><dd>'+(owner.base_amount==null?'—':won(account.cash))+'</dd></div>' +
-    '<div><dt>매수 원금</dt><dd>'+won(account.totalCost)+'</dd></div></dl><div id="myTrend" class="asset-trend"></div></header>' +
+    '<dl class="asset-facts"><div><dt>투자 원금</dt><dd>'+won(account.initialAmount)+'</dd></div>' +
+    '<div><dt>배정 예수금</dt><dd>'+(owner.base_amount==null?'—':won(account.cash))+'</dd></div>' +
+    '<div><dt>매수 금액</dt><dd>'+won(account.totalCost)+'</dd></div></dl><div id="myTrend" class="asset-trend"></div></header>' +
     '<div class="own-list"><div class="own-title"><span>내 보유 종목 '+positions.length+'</span></div></div>';
   const ownList=box.querySelector('.own-list');
   box.querySelector('button').onclick=()=>navigateToAppRoute('members?member='+encodeURIComponent(me.id));
@@ -1021,7 +1040,7 @@ function renderHomePriorities(dashboardData, myData) {
     });
     setHomePriorityCard('monthly-idea', {
       state: '연동 필요',
-      title: '내 아이디어 상태를 확인할 수 없습니다',
+      title: '내 탑픽 상태를 확인할 수 없습니다',
       meta: '멤버 연결 후 직접 등록·자동 연장 상태가 표시됩니다.',
       tone: 'attention',
     });
@@ -1030,7 +1049,7 @@ function renderHomePriorities(dashboardData, myData) {
       state: '확인 중', title: '내 발표 상태를 불러오는 중...', meta: '잠시만 기다려 주세요.',
     });
     setHomePriorityCard('monthly-idea', {
-      state: '확인 중', title: '내 아이디어 상태를 불러오는 중...', meta: '잠시만 기다려 주세요.',
+      state: '확인 중', title: '내 탑픽 상태를 불러오는 중...', meta: '잠시만 기다려 주세요.',
     });
   } else {
     const mySchedule = getNextPresentationInputPlanItem(
@@ -1078,29 +1097,29 @@ function renderHomePriorities(dashboardData, myData) {
     if (directPick) {
       setHomePriorityCard('monthly-idea', {
         state: '직접 등록',
-        title: directPick.stock_name || '이번 달 아이디어 등록 완료',
-        meta: `${month.replace('-', '년 ')}월 아이디어를 직접 등록했습니다.`,
+        title: directPick.stock_name || '이번 달 탑픽 등록 완료',
+        meta: `${month.replace('-', '년 ')}월 탑픽을 직접 등록했습니다.`,
         tone: 'ready',
       });
-      ideaLink.textContent = '아이디어 변경 →';
+      ideaLink.textContent = '탑픽 변경 →';
       ideaLink.onclick = () => navigateToAppRoute('top-picks?action=new&view=ideas');
     } else if (effectivePick?._isCarryFallback) {
       setHomePriorityCard('monthly-idea', {
         state: '자동 연장',
-        title: effectivePick.stock_name || '이전 아이디어 유지 중',
-        meta: `${automaticPickLabel(effectivePick)} · 변경이 있을 때만 새로 등록하세요.`,
+        title: effectivePick.stock_name || '이전 탑픽 유지 중',
+        meta: `${automaticPickLabel(effectivePick)}`,
         tone: 'ready',
       });
-      ideaLink.textContent = '아이디어 변경 →';
+      ideaLink.textContent = '탑픽 변경 →';
       ideaLink.onclick = () => navigateToAppRoute('top-picks?action=new&view=ideas');
     } else {
       setHomePriorityCard('monthly-idea', {
         state: '등록 필요',
-        title: '이번 달 투자 아이디어가 없습니다',
-        meta: '새 아이디어를 등록하면 이번 달 기준으로 저장됩니다.',
+        title: '이번 달 탑픽이 없습니다',
+        meta: '새 탑픽을 등록하면 이번 달 기준으로 저장됩니다.',
         tone: 'attention',
       });
-      ideaLink.textContent = '아이디어 등록 →';
+      ideaLink.textContent = '탑픽 등록 →';
       ideaLink.onclick = () => navigateToAppRoute('top-picks?action=new&view=ideas');
     }
   }
@@ -1209,7 +1228,7 @@ _shimmerStyle.textContent = '@keyframes shimmer{0%{background-position:200% 0}10
 document.head.appendChild(_shimmerStyle);
 
 // ════════════════════════════════════════
-// 내 투자 아이디어 + 내 발표종목 (데이터 주입 방식)
+// 내 탑픽 + 내 발표종목 (데이터 주입 방식)
 // ════════════════════════════════════════
 
 // 외부에서도 호출 가능하도록 유지 (팝업 갱신 등)
@@ -1235,14 +1254,14 @@ function renderMyPicksData(me, picks) {
   const banner = document.getElementById('myPickBanner');
   banner.style.display = 'block';
   banner.innerHTML = effectivePick
-    ? `<p>${escapeHtml(month)} · ${effectivePick?._isCarryFallback ? '아이디어 자동 연장' : '탑픽 직접 등록'} — ${escapeHtml(effectivePick.stock_name)}</p>`
+    ? `<p>${escapeHtml(month)} · ${effectivePick?._isCarryFallback ? '탑픽 자동 연장' : '탑픽 직접 등록'} — ${escapeHtml(effectivePick.stock_name)}</p>`
     : '<p>이번 달 탑픽을 등록해 주세요.</p>';
   const cards = document.getElementById('myPickCards');
   if (!effectivePick) { cards.innerHTML = ''; return; }
   const p = effectivePick;
   cards.innerHTML = `<div class="card" style="padding:14px">
     <strong>${escapeHtml(p.stock_name)}</strong> <span class="badge">탑픽</span>
-    <p>아이디어 기준가 ${p.price_at ? Number(p.price_at).toLocaleString('ko-KR') + '원' : '—'} · 목표가 ${p.target_price ? Number(p.target_price).toLocaleString('ko-KR') + '원' : '—'}</p>
+    <p>탑픽 기준가 ${p.price_at ? Number(p.price_at).toLocaleString('ko-KR') + '원' : '—'} · 목표가 ${p.target_price ? Number(p.target_price).toLocaleString('ko-KR') + '원' : '—'}</p>
     <p style="white-space:pre-wrap">${escapeHtml(p.reason || '')}</p>
     <button class="btn" onclick="navigateToAppRoute('top-picks')">탑픽 보기·수정</button>
   </div>`;
@@ -1498,7 +1517,7 @@ function renderMetrics(members, picks, holdings = [], allTrades = []) {
 function renderPicksTable(picks, prices) {
   const tbody = document.getElementById('picksTbody');
   if (!picks.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center;padding:1.5rem;">이번 달 투자 아이디어가 없습니다</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center;padding:1.5rem;">이번 달 탑픽이 없습니다</td></tr>';
     return;
   }
 
@@ -1623,8 +1642,8 @@ function renderNotices(members, picks) {
   const automaticMembers = members.filter(m =>
     picks.some(p => p.member_id === m.id && p._isCarryFallback)
   );
-  if (missing.length) items.push(`<div class="notice"><div class="nd nd-warn"></div>${missing.map(m=>m.name).join(', ')}님 아이디어 등록 필요</div>`);
-  if (automaticMembers.length) items.push(`<div class="notice"><div class="nd nd-info"></div>${automaticMembers.map(m=>m.name).join(', ')}님 아이디어 자동 연장 중</div>`);
+  if (missing.length) items.push(`<div class="notice"><div class="nd nd-warn"></div>${missing.map(m=>m.name).join(', ')}님 탑픽 등록 필요</div>`);
+  if (automaticMembers.length) items.push(`<div class="notice"><div class="nd nd-info"></div>${automaticMembers.map(m=>m.name).join(', ')}님 탑픽 자동 연장 중</div>`);
   members.filter(m => m.return_rate < 0).forEach(m =>
     items.push(`<div class="notice"><div class="nd nd-info"></div>${m.name}님 누적 ${pct(m.return_rate)} · 손실 중</div>`)
   );

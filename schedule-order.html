@@ -25,7 +25,7 @@
   </style>
 <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 
-  <link rel="stylesheet" href="study.css?v=20261215.1">
+  <link rel="stylesheet" href="study.css?v=20261216.1">
 <style>
 #tabPresOrderContent{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 #tabPresOrderContent>.card,#myPresentationCard{margin:0;border:1px solid var(--border);border-radius:18px;background:var(--surface);min-width:0}
@@ -56,7 +56,9 @@
 #prepSettings #industryNameWrap{flex-direction:column;align-items:stretch;gap:6px}
 #tabPresOrderContent #prepRoster{padding:16px!important;overflow:visible}
 #prepRoster .presentation-members-head{padding:0 0 10px}
-#prepRoster h2{font-size:17px;margin:0}
+#prepRoster>summary{cursor:pointer;font-size:16px;font-weight:650;line-height:44px}
+#tabPresOrderContent #prepRoster{padding-block:5px!important}
+#panelGuide:empty{display:none}
 #panelGuide{font-size:12px;color:var(--muted);margin-top:5px}
 #prepRoster #memberPresPanel{padding:0}
 #memberPresPanel .pres-member-row{display:grid;grid-template-columns:21px minmax(0,1fr) auto;gap:4px 9px;align-items:center;border:0;border-top:1px solid var(--border);padding:12px 0}
@@ -99,7 +101,7 @@
       <div class="presentation-turn-panel">
         <div class="presentation-turn-copy">
 
-          <h2 id="turnTitle">다음 스터디 준비 현황</h2>
+          <h2 id="turnTitle">다음 스터디</h2>
           <div id="turnGuide" class="presentation-turn-guide" aria-live="polite"></div>
           <div id="roundTopic"></div>
       <div id="roundReadiness" aria-live="polite">준비 현황을 불러오는 중...</div>
@@ -135,18 +137,13 @@
         <button class="btn" type="button" id="editOrder" aria-pressed="false" hidden onclick="toggleOrderEdit()">순서 편집</button>
       </div>
     </details>
-    <section id="prepRoster" class="card">
+    <details id="prepRoster" class="card">
+      <summary>전체 발표 순서</summary>
+      <div id="panelGuide"></div>
       <div id="legacyDraftNotice" class="presentation-legacy-draft-notice" hidden></div>
 
-      <div class="presentation-members-head">
-        <div>
-          <h2>전체 발표 순서</h2>
-          <div id="panelGuide">내 순서와 주제를 확인하세요.</div>
-        </div>
-
-      </div>
       <div id="memberPresPanel" class="presentation-member-list"></div>
-    </section>
+    </details>
 
   </div>
 
@@ -1335,6 +1332,8 @@ function renderMyPresentationCard(plan) {
     if (draft?.topic) { openPresEditModal(member, draft); return; }
     const row = [...document.querySelectorAll('.pres-member-row')].find(el => String(el.dataset.memberId) === String(member.id));
     const entry=row?.querySelector('.topic-entry');
+    const roster=document.getElementById('prepRoster');
+    if(roster)roster.open=true;
     if(entry)entry.open=true;
     row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     row?.querySelector('input')?.focus({ preventScroll: true });
@@ -1371,6 +1370,7 @@ async function showMyCommonTopic(schedule) {
 function toggleOrderEdit() {
   if (!adminUser || !presentationSetupReady || presentationOrderSaving) return;
   orderEditing = !orderEditing;
+  if(orderEditing)document.getElementById('prepRoster').open=true;
   document.getElementById('memberPresPanel').classList.toggle('editing', orderEditing);
   const button = document.getElementById('editOrder');
   button.textContent = orderEditing ? '편집 종료' : '순서 편집';
@@ -1391,7 +1391,7 @@ document.addEventListener('click', e => {
 // 발표 일정은 순서와 등록된 스터디 날짜를 기준으로 자동 연결된다.
 function updatePanelGuide() {
   const guide = document.getElementById('panelGuide');
-  if (guide) guide.textContent = orderEditing ? '화살표로 순서를, 날짜 선택으로 개인 일정을 변경합니다. 변경 즉시 저장됩니다.' : '번호는 기본 발표 순서입니다.';
+  if (guide) guide.textContent = orderEditing ? '화살표로 순서를, 날짜 선택으로 개인 일정을 변경합니다. 변경 즉시 저장됩니다.' : '';
 }
 window.addEventListener('resize', updatePanelGuide);
 document.addEventListener('DOMContentLoaded', updatePanelGuide);
@@ -1522,7 +1522,7 @@ function guessNextTurn() {
 
   document.getElementById('turnTitle').textContent = focusedItem
     ? '선택한 스터디 준비 현황'
-    : '다음 스터디 준비 현황';
+    : '다음 스터디';
   const nextMembers = visibleItem?.members || plan.nextMembers;
   const nextNames = nextMembers.map(member => member.name);
   const when = visibleSchedule
@@ -1587,6 +1587,7 @@ async function init() {
   settings.ontoggle=()=>{if(!settings.open && orderEditing)toggleOrderEdit()};
   updatePanelGuide();
   const focus = new URLSearchParams(location.search).get('focus');
+  if (focus === 'order') document.getElementById('prepRoster').open=true;
   if (focus === 'order') document.querySelector('.pres-member-row')?.scrollIntoView({block:'center'});
   if (focus === 'mine' && presentationCurrentMember) {
     const plan = getAutomaticPresentationPlan();

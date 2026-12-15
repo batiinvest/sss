@@ -25,7 +25,7 @@
 .history-quick button:disabled {opacity:.5}
 .presentation-topic-summary {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 </style>
-  <link rel="stylesheet" href="study.css?v=20261215.1">
+  <link rel="stylesheet" href="study.css?v=20261216.1">
 </head>
 <body>
 
@@ -440,7 +440,7 @@ function renderPresentationCards(data) {
     const memberName = item.members?.name || '발표자 미정';
     const status = item.status === 'planned' ? '발표 예정' : '발표 완료';
     return `<button type="button" class="mobile-stock-card" onclick="openPresentationDetail('${escapeHtml(item.id)}')">
-      <span class="mobile-stock-card-head"><strong>${escapeHtml(stockName)}</strong><span class="badge ${item.status === 'planned' ? 'b-warn' : 'b-sold'}">${status}</span></span>
+      <span class="mobile-stock-card-head"><strong>${escapeHtml(stockName)}</strong>${item.status==='planned'?'<span class="badge b-warn">'+status+'</span>':'<span aria-hidden="true" class="recordArrow">›</span>'}</span>
       <span class="mobile-stock-card-meta">${escapeHtml(memberName)} · ${escapeHtml(item.presented_at || '날짜 미정')} ${item.stock_code ? '· ' + escapeHtml(item.stock_code) : ''}</span>
       <span class="mobile-stock-card-meta presentation-topic-summary">${item.category === 'industry' ? '산업 분석' : '기업 분석'} · ${escapeHtml(item.reason || '요약 미등록')}</span>
       ${isFreePresentation(item) ? '' : `<span class="mobile-stock-card-metrics">
@@ -641,7 +641,7 @@ async function openPresentationDetail(id) {
     <section class="detail-section"><h3>발표 내용</h3><p>${escapeHtml(item.topic || parseStockName(item))}</p></section>
     <section class="detail-section"><h3>핵심 투자 의견</h3><p class="${opinion ? '' : 'muted-copy'}">${escapeHtml(opinion || '아직 등록된 투자 의견이 없습니다.')}</p></section>
     <section class="detail-section"><h3>주요 리스크</h3><p class="${risk ? '' : 'muted-copy'}">${escapeHtml(risk || '등록된 리스크가 없습니다.')}</p></section>
-    <section class="detail-section"><h3>투자 연결 상태</h3><p>${linkedPick ? (isInvesting ? '현재 투자 진행 중인 종목입니다.' : '투자 아이디어가 등록되어 있으며 매수 대기 중입니다.') : '아직 투자종목으로 전환되지 않았습니다.'}${targetCap ? ` 목표 시가총액 ${Number(targetCap).toLocaleString('ko-KR')}억원` : ''}</p></section>`;
+    <section class="detail-section"><h3>투자 연결 상태</h3><p>${linkedPick ? (isInvesting ? '현재 투자 진행 중인 종목입니다.' : '탑픽이 등록되어 있으며 매수 대기 중입니다.') : '아직 투자종목으로 전환되지 않았습니다.'}${targetCap ? ` 목표 시가총액 ${Number(targetCap).toLocaleString('ko-KR')}억원` : ''}</p></section>`;
 
   document.getElementById('presentationShareBtn').onclick = () => copyShareLink(`presentations?view=history&id=${encodeURIComponent(item.id)}`);
   const convertButton = document.getElementById('presentationConvertBtn');

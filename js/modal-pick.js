@@ -127,10 +127,10 @@ const ModalPick = (() => {
       '<div id="pick-badge" style="display:none;align-items:center;gap:8px;padding:8px 12px;background:var(--greenbg);border:0.5px solid #9fe1cb;border-radius:var(--r-md);font-size:13px;color:var(--green);margin-bottom:10px;">' +
         '<button onclick="ModalPick.clearStock()" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;margin-left:auto;">✕ 다시 선택</button>' +
       '</div>' +
-      // 아이디어 기준가 (실제 매수 체결가와 별도)
+      // 탑픽 기준가 (실제 매수 체결가와 별도)
       '<div style="margin-bottom:8px;">' +
         '<label for="pick-buy-price" style="font-size:12px;color:var(--muted);font-weight:500;display:block;margin-bottom:4px;">' +
-          '아이디어 기준가 (원) <span style="font-weight:400;color:var(--muted);">— 선택</span>' +
+          '탑픽 기준가 (원) <span style="font-weight:400;color:var(--muted);">— 선택</span>' +
         '</label>' +
         '<input type="number" id="pick-buy-price" inputmode="numeric" min="1" placeholder="예: 75,500" style="font-size:13px;padding:7px 10px;width:100%;">' +
       '</div>' +
@@ -227,7 +227,7 @@ const ModalPick = (() => {
       if (prefill.target_cap) document.getElementById('pick-tgt-cap').value = prefill.target_cap;
       if (prefill.reason) document.getElementById('pick-reason').value = prefill.reason;
       if (prefill.source_presentation_id) {
-        panel.insertAdjacentHTML('afterbegin', '<div class="info-banner" style="margin-bottom:10px;">발표종목 정보를 불러왔습니다. 아이디어 기준가와 목표가를 확인한 뒤 저장하세요.</div>');
+        panel.insertAdjacentHTML('afterbegin', '<div class="info-banner" style="margin-bottom:10px;">발표종목 정보를 불러왔습니다. 탑픽 기준가와 목표가를 확인한 뒤 저장하세요.</div>');
       }
       document.getElementById('pick-cur-price').dispatchEvent(new Event('input'));
       document.getElementById('pick-tgt-cap').dispatchEvent(new Event('input'));

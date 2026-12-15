@@ -8,7 +8,7 @@
 html:root{
   --navy:#081a3d; --gold:#f5c451; --bg:#f4f6fa; --accent:#102852;
   --text:#101e38; --muted:#586780; --border:#e1e6ef;
-  --r-lg:20px; --r-md:12px; --space:16px;
+  --r-lg:16px; --r-md:12px; --space:16px;
   --panel-shadow:0 3px 12px rgba(8,26,61,.045);
   --sss-font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
 }
@@ -36,7 +36,23 @@ body .schedule-view-tabs button.active,body .history-quick button[aria-pressed=t
 @media(max-width:768px){
   body .btn:not(.btn-sm):not(.btn-xs){min-height:44px}
   body .card{padding:var(--space)}
-  body .mobile-page-title{font-size:17px}
+  body .mobile-page-title{font-size:18px}
   body .mobile-stock-card{padding:var(--space)}
 }
 @media(max-width:359px){body .mobile-bottom-nav button{font-size:11px}}
+
+@media(max-width:768px){
+ body .main{font-size:14px}
+ body :is(.card-title,.card-head h2,.presentation-members-head h2,.mobile-stock-card-head strong){font-size:16px}
+ body :is(.card,.mobile-stock-card,.home-block,.fund-hero,.fund-box,.iv-idea,.iv-hero,.iv-position){border-radius:16px}
+ body .mb-card{margin-bottom:12px}
+ body .mobile-appbar .mobile-appbar-actions :is(.mobile-icon-btn,.noticeBell){min-width:44px;min-height:44px}
+ body :is(.iv-actions button,.iv-switch button,.fund-nav button,.schedule-view-tabs button,.home-action,.btn:not(.btn-xs)){min-height:44px}
+ body :is(.mobile-stock-card-meta,.mobile-stock-card-sub,.fund-note,.prep-status){font-size:13px}
+ body .mobile-stock-card{padding:16px}
+ body .iv-position [data-desk-route]{justify-content:center;text-align:center;min-height:44px!important}
+ body :is(.mobile-stock-card,.card,.home-block) :is(h2,h3,strong){word-break:keep-all;overflow-wrap:anywhere}
+}
+
+body #db-banner:is(.ok,.pending){display:none!important}
+body.menu-page button[data-action=refresh]::after{display:none}

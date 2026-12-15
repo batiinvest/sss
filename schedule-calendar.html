@@ -9,7 +9,7 @@
   <!-- 스타일: css/style.css 참조 -->
 <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 <style>html:not(.can-schedule) :is(button[onclick*="openForm("],button[onclick*="editSchedule("],button[onclick*="confirmDelete("],#detailEditBtn,#detailDeleteBtn){display:none!important}</style>
-  <link rel="stylesheet" href="study.css?v=20261215.5">
+  <link rel="stylesheet" href="study.css?v=20261216.1">
 </head>
 <body>
 <div class="layout" style="display:block;"><main class="main">
@@ -510,8 +510,9 @@ function renderStudyTurn(plan, today) {
   card.hidden = !studyMember || !scheduleDataReady;
   if (card.hidden) return;
   const turn = getNextPresentationInputPlanItem(plan,studyMember.id,schedules,presentations);
+  card.classList.toggle("waiting",!turn);
   if (!turn) {
-    card.innerHTML = '<div><strong>내 다음 발표</strong><p>아직 배정된 일정이 없습니다. 배정 후 주제를 등록할 수 있습니다.</p></div><button type="button">전체 발표 순서 보기</button>';
+    card.innerHTML = '<div><strong>내 다음 발표</strong><p>배정 대기</p></div><button type="button">발표 순서 보기</button>';
     card.querySelector('button').onclick = () => goToSchedulePage('presentations?view=prepare&focus=order');
     return;
   }

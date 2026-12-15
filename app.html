@@ -31,7 +31,7 @@
     }
     ensureSSSTheme(document);
   </script>
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261213.12">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261216.1">
   <script>
     function attachSSSVisual(doc) {
       if (!doc?.head || doc.getElementById('sssVisual')) return;
@@ -117,8 +117,6 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 </style>
 <style>
 #refreshStatus{position:fixed;z-index:100000;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;text-align:center;padding:11px 17px;color:white;background:#134e86;font-size:13px;font-weight:600;line-height:1.45;pointer-events:none;border-radius:24px;box-shadow:0 5px 18px #09244225}
-#refreshScreen{font-size:23px;line-height:1;flex-shrink:0}
-#refreshScreen:disabled{opacity:.55}
 @media(max-width:380px){.mobile-appbar .mobile-appbar-actions{gap:3px}.mobile-appbar .mobile-icon-btn{width:38px}.mobile-appbar .mobile-add-btn{padding:0 9px}}
 </style>
 <style>
@@ -261,7 +259,6 @@ window.addEventListener('appinstalled',()=>{
     </div>
     <div class="mobile-appbar-actions">
       <button type="button" class="noticeBell" aria-label="일정·매매 알림" onclick="openNotices()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a3 3 0 0 0 4 0"/></svg><b hidden></b></button>
-      <button type="button" class="mobile-icon-btn" id="refreshScreen" title="화면 새로고침" aria-label="화면 새로고침"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-6v6h6"/></svg></button>
       <button type="button" class="mobile-icon-btn" onclick="openGlobalSearch()" aria-label="전체 종목 검색">
         <span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 17l4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg></span>
       </button>
@@ -315,7 +312,7 @@ window.addEventListener('appinstalled',()=>{
 
     <div class="nav-section-label">투자</div>
     <a href="#" onclick="loadPage('members');return false;"   class="nav-item" data-page="members"><div class="nav-dot"></div>투자 현황</a>
-    <a href="#" onclick="loadPage('top-picks');return false;" class="nav-item" data-page="top-picks"><div class="nav-dot"></div>투자 아이디어 (탑픽)</a>
+    <a href="#" onclick="loadPage('top-picks');return false;" class="nav-item" data-page="top-picks"><div class="nav-dot"></div>탑픽</a>
     <a href="#" onclick="loadPage('members?desk=1&view=manage');return false;" class="nav-item"><div class="nav-dot"></div>매매 관리</a>
     <a href="#" onclick="loadPage('settle');return false;"  class="nav-item" data-page="settle"><div class="nav-dot a"></div>결산 내역</a>
 
@@ -377,7 +374,7 @@ window.addEventListener('appinstalled',()=>{
     <div class="sheet-action-list">
       <button type="button" data-admin-only hidden onclick="runQuickRoute('schedule-calendar?action=new')"><strong>스터디 일정 등록</strong><span>정기·추가 스터디, 회식, 기타 일정을 등록합니다.</span></button>
       <button type="button" onclick="runQuickRoute('presentations?view=prepare&focus=mine')"><strong>내 발표 준비</strong><span>배정된 발표의 주제를 등록하거나 수정합니다.</span></button>
-      <button type="button" onclick="runQuickRoute('top-picks?action=new')"><strong>탑픽 등록</strong><span>투자 아이디어와 목표가를 등록합니다.</span></button>
+      <button type="button" onclick="runQuickRoute('top-picks?action=new')"><strong>탑픽 등록</strong><span>탑픽과 목표가를 등록합니다.</span></button>
       <button type="button" onclick="runQuickRoute('members?desk=1&side=buy')"><strong>매수 주문</strong><span>배정 예수금 내에서 지정가로 주문합니다.</span></button>
       <button type="button" onclick="runQuickRoute('members?desk=1&side=sell')"><strong>매도 주문</strong><span>보유 종목에서 매도할 수량을 선택합니다.</span></button>
     </div>
@@ -473,13 +470,11 @@ function routeFrameSrc(route, freshToken) {
   const parsed = normalizeRoute(route);
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
-  if (['schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261215.6');
-  if (['more','mypage'].includes(parsed.page)) params.set('v','20261215.10');
-  if (parsed.page==='schedule-calendar') params.set('v','20261215.7');
+  if (['more','mypage','fees','settle','index','members','picks','top-picks','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261216.1');
   if (freshToken) params.set('v', freshToken);
-  if (parsed.page === 'index') params.set('homeVersion','20261215.4');
+  if (parsed.page === 'index') params.set('homeVersion','20261216.1');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
-  if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261215.8');
+  if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261216.1');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
     ? 'schedule-order'
     : parsed.page;
@@ -707,7 +702,7 @@ function renderRecentSearches() {
   const results = document.getElementById('globalSearchResults');
   const saved = recentSearches();
   if (!saved.length) {
-    results.innerHTML = '<div class="search-empty"><strong>종목을 빠르게 찾아보세요.</strong><span>발표종목과 투자 아이디어를 한 번에 검색할 수 있습니다.</span></div>';
+    results.innerHTML = '<div class="search-empty"><strong>종목을 빠르게 찾아보세요.</strong><span>발표종목과 탑픽을 한 번에 검색할 수 있습니다.</span></div>';
     return;
   }
   results.innerHTML = '<div class="search-section-title">최근 본 종목</div>' + saved.map(item =>
@@ -719,7 +714,7 @@ function renderRecentSearches() {
 function investmentStateLabel(pick) {
   if (pick.status === 'sold') return '완료';
   if (Number(pick.buy_quantity) > 0 || Number(pick.buy_price) > 0) return '보유 중';
-  return '아이디어';
+  return '탑픽';
 }
 
 async function runGlobalSearch(rawQuery) {
@@ -792,10 +787,10 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.15.10';
+const screenBuild='2026.12.16.1';
 const refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
-const refreshButton=document.getElementById('refreshScreen');
+
 const refreshURL=new URL(location.href);
 const refreshToken=refreshURL.searchParams.get('_fresh');
 let refreshPending=/^\d{13}$/.test(refreshToken)&&Math.abs(Date.now()-Number(refreshToken))<120000;
@@ -815,7 +810,7 @@ async function refreshScreenNow(){
   if(edited&&!confirm('작성 중인 내용이 사라질 수 있습니다. 새로고침할까요?')){showRefresh('');return}
   const revision=edited,page=refreshFrame.contentDocument,route=location.href;
   const target=new URL(route);target.searchParams.set('_fresh',Date.now());
-  refreshBusy=true;refreshButton.disabled=true;showRefresh('화면을 새로고치는 중…');
+  refreshBusy=true;showRefresh('화면을 새로고치는 중…');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
   try{
     const res=await fetch(target.href,{cache:'no-store',signal:controller.signal});
@@ -824,9 +819,9 @@ async function refreshScreenNow(){
     if(edited!==revision){showRefresh('내용이 바뀌어 새로고침을 취소했습니다',3000);return}
     location.replace(target.href);
   }catch{showRefresh('새로고침 실패 · 연결 상태를 확인하세요',3500)}
-  finally{clearTimeout(timer);refreshBusy=false;refreshButton.disabled=false}
+  finally{clearTimeout(timer);refreshBusy=false;}
 }
-refreshButton.onclick=refreshScreenNow;
+
 function attachPull(doc){
   let start=null,dragging=false,ready=false;
   const top=()=>doc.body.scrollTop<=0&&doc.documentElement.scrollTop<=0;
@@ -878,7 +873,7 @@ refreshFrame.addEventListener('load',()=>{
   else if(matchMedia('(max-width:768px)').matches){
     try{if(localStorage.getItem('sss-refresh-tip')!==screenBuild){
       localStorage.setItem('sss-refresh-tip',screenBuild);
-      showRefresh('설정에서 내 정보와 알림을 확인하세요',1500);
+      showRefresh('화면 맨 위에서 아래로 당겨 새로고침하세요',1500);
     }}catch{}
   }
 });

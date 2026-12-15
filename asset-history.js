@@ -26,7 +26,7 @@
     ).join(' ');
     const dots = coords.map(({x,y},i)=> !i || i===coords.length-1 || coords.length<10 ||
       Date.parse(points[i+1].day)-Date.parse(points[i-1].day)>172800000 ?
-      '<circle cx="'+x+'" cy="'+y+'" r="1.6" fill="currentColor"/>' : '').join('');
+      '<circle cx="'+x+'" cy="'+y+'" r="2" fill="currentColor"/>' : '').join('');
     return {coords,svg:'<svg viewBox="0 0 300 '+height+'" preserveAspectRatio="none" aria-hidden="true">'+
       '<path d="'+path+'" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>'+dots+'</svg>'};
   }
@@ -53,7 +53,7 @@
       box.insertAdjacentHTML('beforeend','<span>'+stamp(points[0].recorded_at)+' 기록 · '+money(points[0].v)+' · 기록 1건</span>');
     }
     if (points.length>1) {
-      const {coords,svg} = plot(points,key==='mine'?38:76);
+      const {coords,svg} = plot(points,key==='mine'?56:76);
       box.insertAdjacentHTML('beforeend','<div class="trend-line" aria-live="polite"><span></span><b></b></div>'+
         '<div class="trend-plot">'+svg+'<i></i><input type="range" aria-label="'+title+' 날짜 선택" min="0" max="'+(points.length-1)+'"></div>'+
         '<div class="trend-line"><span>'+date(points[0].day)+'</span><span>'+date(points.at(-1).day)+'</span></div>');
@@ -64,7 +64,7 @@
         input.value = i;
         input.setAttribute('aria-valuetext',label);
         box.querySelector('[aria-live] span').textContent = label;
-        box.querySelector('b').textContent = '시작 대비 '+(diff>0?'+':'')+money(diff);
+        box.querySelector('b').textContent = '기간 변동 '+(diff>0?'+':'')+money(diff);
         box.querySelector('i').style.left = coords[i].x/3+'%';
       }
       input.oninput = () => select(+input.value);

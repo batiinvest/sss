@@ -9,7 +9,7 @@ const adminMenu = new URLSearchParams(location.search).get('section') === 'admin
 if(window===window.parent)location.replace('app.html#more'+(adminMenu?'?section=admin':''));
 </script>
 <link rel="stylesheet" href="css/style.css?v=20261127.1">
-<link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261213.12">
+<link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261216.1">
 <link id="appearance" rel="stylesheet" href="appearance.css?v=20261213.14a">
 <style>
 body.menu-page{display:block;overflow:auto;background:var(--bg);color:var(--text);height:auto}
@@ -75,6 +75,7 @@ body.menu-page{display:block;overflow:auto;background:var(--bg);color:var(--text
   </div></section>
   <section><h2>앱 정보</h2><div class="links">
     <button type="button" data-action="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M4 12v9h16v-9"/></svg><span>앱 설치 및 공유</span></button>
+    <button type="button" data-action="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-6v6h6"/></svg><span>앱 새로고침</span></button>
     <div class="build">앱 버전<span id="refreshInfo"></span></div>
   </div></section>
   <button type="button" data-action="logout">로그아웃</button>
@@ -94,6 +95,7 @@ document.querySelectorAll('[data-action]').forEach(button=>{
     if(adminMenu && !parent.canShowAdminMenu())return;
     const action=button.dataset.action;
     if(action==='notices')return parent.openNotices();
+    if(action==='refresh')return parent.refreshScreenNow();
     if(action==='install')return parent.openInstallGuide();
     if(action==='logout')return parent.doLogout();
     parent.loadPage(action);

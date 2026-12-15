@@ -489,7 +489,7 @@ test('study summary follows the next unfinished assignment and carries its id to
   const readiness = src => sourceSection(src,'function getPresentationReadiness','\n}');
   assert.equal(readiness(calendar),readiness(order));
   const button = {};
-  const card = { querySelector: () => button };
+  const card = { classList: {toggle(key,value){card[key]=value}}, querySelector: () => button };
   let route;
   const ctx = {
     document: {getElementById:()=>card}, schedules:[], presentations:[], presentationDraftEpoch:null,
@@ -501,8 +501,12 @@ test('study summary follows the next unfinished assignment and carries its id to
   };
   vm.runInNewContext(sourceSection(calendar,'function renderStudyTurn','function toggleStudyCalendar'),ctx);
   ctx.renderStudyTurn({},'2026-12-13');
-  assert.match(card.innerHTML,/배정된 일정이 없습니다/);
+  assert.match(card.innerHTML,/배정 대기/);
+  assert.equal(card.waiting,true);
+  button.onclick();
+  assert.equal(route,'presentations?view=prepare&focus=order');
   ctx.renderStudyTurn({next:{schedule:{id:'round-3',event_date:'2026-12-16',category:'stock'}}},'2026-12-13');
+  assert.equal(card.waiting,false);
   assert.match(card.innerHTML,/D-3/);
   button.onclick();
   assert.equal(route,'presentations?view=prepare&schedule=round-3&focus=mine');

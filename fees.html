@@ -8,7 +8,28 @@
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 
-</head>
+<style>
+#automationRulesTitle{cursor:pointer;font-size:16px;font-weight:650;line-height:44px}
+body .fund-rules-card{padding-block:5px}
+
+@media(max-width:768px){
+.fund-page-header>div:first-child{display:none}
+body .fund-page-header{margin:0}
+#adminBtns:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin:0 0 12px}
+body .fund-hero{display:block;padding:16px;border-radius:16px;margin-bottom:12px;background:linear-gradient(115deg,#102746,#1c4271)!important;color:white}
+#fundBalanceLabel{margin:0;display:flex;align-items:center;justify-content:space-between;color:#d6e4fc;font-size:14px}
+#updatedAt{font-size:12px}
+#totalBalance{font-size:28px;margin:4px 0 12px;color:white;line-height:1.3}
+.fund-hero .balance-sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-top:1px solid #ffffff38;padding:12px 0 0;margin:0}
+.fund-hero .balance-sub .balance-sub-item{display:block;min-width:0;padding:0;border:none;background:transparent;box-shadow:none}
+.fund-hero .balance-sub .balance-sub-item:nth-child(2){text-align:right}
+.fund-hero .balance-sub .balance-sub-item:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+.fund-hero .balance-sub-item .sub-label{font-size:12px;color:#c9dcf5}
+.fund-hero .balance-sub-item .sub-value{font-size:15px;color:white;overflow-wrap:anywhere}
+body .fund-month-head{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+body .fund-month-head .fund-month-controls{width:auto;margin-left:auto}
+}
+</style></head>
 <body class="fees-page">
 <div class="layout layout-page">
 <main class="main">
@@ -16,9 +37,8 @@
 
   <div class="topbar fund-page-header">
     <div>
-      <div class="fund-eyebrow">STUDY FUND</div>
-      <h1 class="page-title">회비는 자동으로, 확인은 한눈에</h1>
-      <div class="updated" id="updatedAt">활성 회원의 정기 회비와 스터디룸 고정비를 매달 자동 반영합니다.</div>
+      <h1 class="page-title">스터디 회비</h1>
+
     </div>
     <div class="btn-row topbar-actions" id="adminBtns" hidden>
       <button class="btn" onclick="openFeeModal()">일회성 회비</button>
@@ -28,14 +48,12 @@
 
   <section class="fund-hero mb-card" aria-labelledby="fundBalanceLabel">
     <div class="fund-hero-main">
-      <div class="fund-status"><span aria-hidden="true"></span> 자동 운영 중</div>
-      <div class="label" id="fundBalanceLabel">현재 기준 장부 잔액</div>
+      <div class="label" id="fundBalanceLabel">회비 잔액 <small id="updatedAt"></small></div>
       <div class="value" id="totalBalance">계산 중...</div>
-      <p class="fund-balance-copy">현재 활성 회원 기준으로 자동 계산한 회비에서 지금까지의 지출을 뺀 금액입니다.</p>
     </div>
     <div class="balance-sub" aria-label="회비 장부 요약">
       <div class="balance-sub-item">
-        <div class="sub-label">현재 기준 누적 회비</div>
+        <div class="sub-label">누적 회비</div>
         <div class="sub-value" id="totalFees">—</div>
       </div>
       <div class="balance-sub-item">
@@ -52,8 +70,7 @@
   <section class="card fund-month-card mb-card" aria-labelledby="monthOverviewTitle">
     <div class="card-head fund-month-head">
       <div>
-        <div class="fund-section-kicker">MONTHLY LEDGER</div>
-        <h2 class="card-title" id="monthOverviewTitle">월간 자동 장부</h2>
+        <h2 class="card-title" id="monthOverviewTitle">월간 장부</h2>
       </div>
       <div class="fund-month-controls">
         <button type="button" class="fund-month-today" id="monthTodayBtn" onclick="goToCurrentMonth()" hidden>이번 달</button>
@@ -98,27 +115,21 @@
       <div class="card-head fund-card-heading">
         <div>
           <h2 class="card-title" id="monthFlowTitle">선택 월 입출금</h2>
-          <p>자동 항목은 한 줄로 묶고, 변동이 있는 내역만 따로 보여줍니다.</p>
+
         </div>
       </div>
       <div id="monthFlowList" class="fund-ledger-list"></div>
     </section>
 
-    <section class="card fund-rules-card" aria-labelledby="automationRulesTitle">
-      <div class="card-head fund-card-heading">
-        <div>
-          <h2 class="card-title" id="automationRulesTitle">자동 반영 규칙</h2>
-          <p>매달 반복되는 기준을 확인하세요.</p>
-        </div>
-      </div>
+    <details class="card fund-rules-card">
+      <summary id="automationRulesTitle">자동 반영 규칙</summary>
       <div id="automationRules" class="fund-rule-list"></div>
-    </section>
+    </details>
   </div>
 
   <section class="card fund-exceptions-card mb-card" id="exceptionsCard" aria-labelledby="exceptionsTitle" hidden>
     <div class="card-head fund-card-heading">
       <div>
-        <div class="fund-section-kicker fund-section-kicker-amber">ADMIN CHECK</div>
         <h2 class="card-title" id="exceptionsTitle">직접 확인할 항목</h2>
         <p>자동 장부보다 우선하는 직접 기록과 일회성 회비입니다.</p>
       </div>
@@ -827,7 +838,7 @@ async function loadData() {
     });
 
     document.getElementById('updatedAt').textContent =
-      monthLabel(currentMonthKey()) + ' 장부 기준 · 정기 회비와 스터디룸 비용을 자동 반영합니다.';
+      monthLabel(currentMonthKey()) + ' 기준';
     renderAll();
   } catch(e) {
     console.error('loadData 오류:', e);

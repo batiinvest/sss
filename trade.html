@@ -128,7 +128,7 @@
       <div id="mobileTradeHistory" class="mobile-stock-list"></div>
       <div class="table-wrap desktop-table-on-mobile">
         <table>
-          <caption class="sr-only">전체 매수 및 매도 거래내역</caption>
+          <caption class="sr-only">전체 매수 및 매도 거래 내역</caption>
           <thead><tr>
             <th class="col-hide-mobile">일시</th><th class="col-hide-mobile">담당자</th><th>종목</th><th>구분</th>
             <th>체결가</th><th class="col-hide-mobile">수량</th><th>금액</th><th class="col-hide-mobile">메모</th>
@@ -175,7 +175,7 @@ async function init() {
   document.getElementById('buy-date').value = today;
   document.getElementById('sell-date').value = today;
 
-  // 멤버·탑픽·거래내역·본인정보 병렬 로드
+  // 멤버·탑픽·거래 내역·본인정보 병렬 로드
   try {
     [members, allPicks, allTrades, me, admin] = await Promise.all([
     fetchMembers({ strict: true }),
@@ -562,7 +562,7 @@ function renderTrades(trades) {
   const mobile = document.getElementById('mobileTradeHistory');
   if (!trades.length) {
     tbody.innerHTML = '<tr><td colspan="8" class="empty-cell">매매 내역이 없습니다</td></tr>';
-    mobile.innerHTML = '<div class="mobile-empty-state"><strong>아직 매매내역이 없습니다.</strong><span>첫 매수 또는 매도를 등록해 보세요.</span></div>';
+    mobile.innerHTML = '<div class="mobile-empty-state"><strong>아직 거래 내역이 없습니다.</strong><span>첫 매수 또는 매도를 등록해 보세요.</span></div>';
     return;
   }
   mobile.innerHTML = trades.map(t => {

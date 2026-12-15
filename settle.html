@@ -6,24 +6,44 @@
   <title>SSS · 결산 관리</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
-</head>
+<style>
+#closedTrades{display:none}
+#closedPanel{margin-bottom:12px}
+#settleCount,.settleGuide{color:var(--muted);font-size:13px}
+.settleGuide{padding:0 12px;line-height:1.65;background:var(--bg);border-radius:12px}
+.settleGuide[open]{padding-bottom:12px}
+#closedPanel summary{cursor:pointer;line-height:44px;font-weight:600;font-size:13px;color:var(--accent)}
+@media(max-width:768px){
+body .settlementHeading,#closedPanel>.table-wrap{display:none!important}
+#closedTrades{display:grid;gap:12px;margin-top:12px}
+#closedPanel.card{padding:0;border:0;box-shadow:none;background:transparent}
+#closedPanel .card-head{padding:0 2px;margin-bottom:10px}
+#closedPanel .settleGuide{background:var(--surface);border:1px solid var(--border)}
+.closedTrade{padding:16px 16px 0;border-radius:16px;background:var(--surface);border:1px solid var(--border);font-size:13px}
+.closeRow{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere;margin-bottom:6px}
+.closeRow span{color:var(--muted)}
+.closedTrade>.closeRow:first-child{font-size:17px}
+.closedTrade>.closeRow b{margin-left:auto}
+.closedTrade details{border-top:1px solid var(--border);margin-top:10px}
+.closedTrade details[open]{padding-bottom:10px}
+#annualSection :is(table,tbody,tr,td){display:block;min-width:0!important;width:100%;box-sizing:border-box}
+#annualSection thead{display:none}
+#annualSection tr{padding:8px 0;border-top:1px solid var(--border)}
+#annualSection td{display:flex;gap:8px;justify-content:space-between;align-items:baseline;flex-wrap:wrap;border:none!important;font-size:13px!important;padding:5px 0!important;overflow-wrap:anywhere}
+#annualSection td::before{content:attr(data-label);color:var(--muted)}
+}
+</style></head>
 <body>
 
 <div class="layout layout-page"><main class="main">
 
-    <div class="topbar">
+    <div class="topbar settlementHeading">
       <div>
         <div class="page-title">결산 관리</div>
-        <div class="updated">매도 입력 시 자동 결산 · 수익/손실 자동 계산</div>
+
       </div>
     </div>
 
-
-    <!-- 자동 결산 안내 -->
-    <div class="info-banner mb-card">
-      <strong>자동 결산</strong>: 매도 체결 내역이 반영되면 결산이 자동으로 생성됩니다.<br>
-      수수료는 거래금액의 0.3%로 자동 계산됩니다.
-    </div>
 
     <!-- 연말 결산 섹션 -->
     <div class="card mb-card" id="annualSection">
@@ -73,9 +93,10 @@
       </div>
     </div>
 
-    <!-- 결산 내역 테이블 -->
-    <div class="card">
-      <div class="card-head"><div class="card-title">결산 내역</div></div>
+    <div class="card" id="closedPanel">
+      <div class="card-head"><div class="card-title">종목별 결산</div><span id="settleCount"></span></div>
+      <details class="settleGuide"><summary>자동 결산 안내</summary>매도 체결 내역이 반영되면 자동으로 결산됩니다. 각 거래의 수수료와 결산 후 기준금액은 상세에서 확인하세요.</details>
+      <div id="closedTrades"></div>
       <div class="table-wrap">
         <table>
           <thead><tr>
@@ -103,6 +124,13 @@ let allSettles = [];
 let annualAdmin = false;
 let annualSettlementLocked = false;
 
+function labelAnnualRows(){
+  for(const table of document.querySelectorAll('#annualSection table')){
+    const labels=Array.from(table.querySelectorAll('thead th'),th=>th.textContent);
+    for(const row of table.querySelectorAll('tbody tr'))Array.from(row.cells).forEach((cell,i)=>cell.dataset.label=labels[i]||'');
+  }
+}
+new MutationObserver(labelAnnualRows).observe(document.getElementById('annualSection'),{subtree:true,childList:true});
 async function init() {
   await requireAuth();
   checkDBConnection();
@@ -110,6 +138,7 @@ async function init() {
   if(!annualAdmin) document.querySelector('.page-title').textContent='결산 내역';
   document.getElementById('annualOpenBtn').hidden = !annualAdmin;
 
+  if(!annualAdmin)document.getElementById("annualSection").before(document.getElementById("closedPanel"));
   // 멤버 & 결산 내역 병렬 로드
   [members, allSettles] = await Promise.all([
     fetchMembers(),
@@ -122,6 +151,22 @@ async function init() {
 
 function renderSettles(settles) {
   const tbody = document.getElementById('settleTbody');
+  document.getElementById('settleCount').textContent=settles.length+'건';
+  document.getElementById('closedTrades').innerHTML=settles.map(s=>{
+    const net=s.net_profit, rate=s.return_rate;
+    return `<article class="closedTrade">
+      <div class="closeRow"><strong>${escapeHtml(s.picks?.stock_name||'종목 미정')}</strong>
+        <b class="${rCls(net)}">${net==null?'—':(net>0?'+':'')+won(net)}</b></div>
+      <div class="closeRow"><span>${escapeHtml(s.members?.name||'—')} · ${escapeHtml(fmtDate(s.settled_at))}</span>
+        <b class="${rCls(rate)}">${rate==null?'—':pct(rate)}</b></div>
+      <details><summary>상세 보기</summary>
+        <div class="closeRow"><span>매수가</span><b>${won(s.buy_price)}</b></div>
+        <div class="closeRow"><span>매도가</span><b>${won(s.sell_price)}</b></div>
+        <div class="closeRow"><span>수수료</span><b>${won(s.tax_fee)}</b></div>
+        <div class="closeRow"><span>결산 후 기준금액</span><b>${won(s.new_base_amount)}</b></div>
+        ${s.corporate_note?'<p>'+escapeHtml(s.corporate_note)+'</p>':''}
+      </details></article>`;
+  }).join('')||'<p class="muted">아직 결산 내역이 없습니다.</p>';
   if (!settles.length) {
     tbody.innerHTML = '<tr><td colspan="9" class="empty-cell">결산 내역이 없습니다</td></tr>';
     return;

@@ -116,3 +116,28 @@ body .cal-day.scheduled:not(.selected){box-shadow:inset 0 -3px var(--accent)}
   body .schedule-list-head .schedule-list-controls select{min-width:0;font-size:13px;width:100%}
   html:not(.can-schedule) .schedule-mobile-card-actions{grid-template-columns:1fr 1fr}
 }
+
+@media(max-width:768px){
+body .card.schedule-upcoming-card{padding:16px!important;border-radius:16px;margin-bottom:12px}
+body .card.schedule-upcoming-card>.card-head{padding:0;margin:0 0 14px}
+#upcomingList .upcoming-item{border:0!important;box-shadow:none!important;background:transparent!important;padding:0}
+#upcomingList .upcoming-item+.upcoming-item{border-top:1px solid var(--border)!important;padding-top:14px;border-radius:0}
+#upcomingList .upcoming-actions{margin:14px 0 0}
+#upcomingList .upcoming-actions .btn{min-height:44px}
+#upcomingList .upcoming-presenters{margin-left:-62px}
+#upcomingList small,#roundReadiness .prep-status{font-size:12px}
+body #studyTurn:not([hidden]){margin:12px 0;padding:16px;border-radius:16px}
+body #studyTurn.waiting{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);color:var(--text);border:1px solid var(--border)}
+body #studyTurn.waiting strong{color:var(--text);font-size:15px}
+body #studyTurn.waiting p{margin:3px 0 0;color:var(--muted);font-size:13px}
+body #studyTurn.waiting button{width:auto;margin:0;color:var(--accent);background:transparent;border:1px solid var(--border);font-size:13px;min-height:44px}
+#tabPresOrderContent .card.presentation-setup-card{padding:0!important;overflow:hidden}
+#tabPresOrderContent .presentation-turn-panel{display:block!important;width:100%;box-sizing:border-box}
+#tabPresOrderContent .presentation-turn-copy,#roundReadiness{width:100%;max-width:none}
+#tabPresOrderContent>.card,#tabPresOrderContent #myPresentationCard{border-radius:16px}
+#tabPresOrderContent{gap:12px}
+#roundReadiness .person{padding:9px 0}
+#roundReadiness .person+.person{border-top:1px solid var(--border)}
+#roundReadiness h3{font-size:14px}
+.recordArrow{font-size:20px;line-height:1;color:var(--muted)}
+}

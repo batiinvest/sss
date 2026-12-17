@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 홈</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261217.3">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261217.4">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
 <link rel="stylesheet" id="appearance" href="appearance.css?v=20261213.14a">
 <script>
@@ -955,7 +955,7 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
     const code=String(p.stock_code||'');
     const qty=Number(p.quantity).toLocaleString('ko-KR',{maximumFractionDigits:6});
     const trend=p.returnRate>0?'own-up':p.returnRate<0?'own-down':'';
-    row.innerHTML='<div class="own-name"><strong>'+escapeHtml(name)+'</strong><small>'+qty+'주 · <span>평균 '+won(p.buyPrice)+'</span></small></div>' +
+    row.innerHTML='<div class="own-name"><strong>'+escapeHtml(name)+'</strong><small>'+qty+'주 <span>평균 '+won(p.buyPrice)+'</span></small></div>' +
       '<div class="own-price"><strong class="'+trend+'">'+(p.returnRate==null?'—':pct(p.returnRate))+'</strong><small>'+(p.hasLivePrice?'현재 '+won(p.currentPrice):'시세 대기')+'</small></div>';
     if(/^[A-Z0-9]{6}$/.test(code) && positions.filter(x=>x.stock_code===p.stock_code).length===1){
       const sell=document.createElement('button');sell.type='button';sell.textContent='매도 주문';

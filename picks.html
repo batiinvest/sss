@@ -9,6 +9,8 @@
 
   <link rel="stylesheet" href="css/fund.css?v=20261212.2">
   <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261217.4">
+<link rel="stylesheet" href="study-charts.css?v=20261217.5">
+<script src="study-charts.js?v=20261217.5"></script>
 </head>
 <body>
 
@@ -59,6 +61,7 @@
 
       <section id="investmentPanelHolding" class="investment-view-panel" role="tabpanel" aria-labelledby="investmentTabHolding" hidden>
         <div id="investmentFundSummary" aria-label="전체 펀드 현황" aria-live="polite"></div>
+        <details class="viz-box"><summary>종목별 손익 기여도 · 보유 비중</summary><div id="holdingGraph" class="viz"></div></details>
         <div id="investmentHoldingList" class="investment-card-grid" aria-live="polite"></div>
         <div class="desktop-holdings-table table-wrap">
           <table>
@@ -472,6 +475,7 @@ function renderInvestmentWorkspace() {
   const snapshot = buildPortfolioSnapshot(members, allPicks, investmentTrades, investmentPriceMap);
   partition.holding = portfolioHoldingRows(snapshot, members);
   renderInvestmentFundSummary(snapshot);
+  globalThis.SssCharts?.portfolio(snapshot,members);
   const visible = {
     ideas: partition.ideas.filter(matchesInvestmentFilters),
     holding: partition.holding.filter(matchesInvestmentFilters),

@@ -220,7 +220,9 @@ body #portfolioOverview #fundHeading{font-size:16px}
 #myStocks .own-list button,body #portfolioOverview .fund-links button{min-height:44px}
 #homeActivity li{word-break:keep-all}
 }
-</style></head>
+</style><link rel="stylesheet" href="study-charts.css?v=20261217.5">
+<script src="study-charts.js?v=20261217.5"></script>
+</head>
 <body>
 <div class="layout layout-page"><main class="main">
   <div id="db-banner" class="db-banner pending">DB 연결 확인 중...</div>
@@ -422,6 +424,7 @@ body #portfolioOverview #fundHeading{font-size:16px}
     </div>
     <span id="portfolioHoldingCount"></span>
       <p class="portfolio-price-note" id="portfolioPriceCoverage">가격 기준 시각 확인 중</p>
+  <section id="studyGraph" class="viz" aria-label="스터디 자산과 수익률">자산 기록 불러오는 중…</section>
   <section class="rank-summary" id="homeScore" hidden>
     <div class="score-head"><h2>내 수익률 순위</h2><span id="homeRank"></span></div>
     <dl id="homeRates"></dl>
@@ -496,7 +499,7 @@ body #portfolioOverview #fundHeading{font-size:16px}
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
 <script src="invest.js?v=18"></script>
-<script src="asset-history.js?v=20261217.1"></script>
+<script src="asset-history.js?v=20261217.5"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
 <script src="js/db.js?v=20261127.1"></script>
 <script src="js/schedule-shared.js?v=20261127.1"></script>
@@ -1172,6 +1175,7 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
   const fundAssetEl = document.getElementById('totalAsset');
   const fundProfitEl = document.getElementById('totalProfit');
   const initialFund = (context?.members || []).length * BASE_AMOUNT;
+  globalThis.SssCharts?.principal(initialFund);
   if (fundAssetEl && fundProfitEl) {
     if (snapshot.totalAsset === null) {
       fundAssetEl.textContent = '평가 대기';

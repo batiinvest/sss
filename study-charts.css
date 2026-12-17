@@ -1,0 +1,60 @@
+/* SSS performance views */
+.viz, .viz-box {--viz-blue:#1267b5;--viz-gold:#925900;--viz-line:#9cadc633;color:var(--text);font-size:max(14px,.875rem);line-height:1.5;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.sss-dark :is(.viz,.viz-box){--viz-blue:#72c5ff;--viz-gold:#ffda81}
+.viz-box{background:var(--surface);border-radius:16px;border:1px solid var(--border);margin:12px 0}
+.viz-box>summary{font-weight:650;cursor:pointer;padding:13px 14px;font-size:max(15px,.9375rem)}
+.viz-box>.viz{margin:0 14px 14px}
+.viz-box[hidden],html.mask-home #studyGraph{display:none!important}
+#studyGraph{border-top:1px solid var(--border);padding-top:14px;margin-top:12px}
+.viz button{cursor:pointer;font:inherit;color:inherit;background:none;border:none;min-height:44px;border-radius:10px;min-width:0;padding:4px}
+.viz-tabs,.viz-period{display:flex;align-items:stretch;gap:3px}
+.viz-tabs{padding:4px;border-radius:14px;background:var(--bg)}
+.viz-tabs button,.viz-period button{flex:1;font-weight:600;white-space:normal}
+.viz-tabs button[aria-pressed=true]{background:#254572;color:white}
+.viz-period button{color:var(--muted);font-size:max(13px,.8125rem);padding-inline:1px}
+.viz-period button[aria-pressed=true]{color:var(--viz-blue);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+.viz-read{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:3px 6px}
+.viz-read>*:nth-child(even){text-align:right}
+.viz-read span,.viz-dates,.viz small,.viz .viz-note{font-size:max(13px,.8125rem);color:var(--muted);line-height:1.55}
+.viz-read strong{font-size:max(15px,.9375rem);font-weight:600}
+.viz-read strong:last-child{grid-column:1/-1}
+.viz-read b{font-size:max(17px,1.0625rem)}
+.viz-all,.viz-chart{color:var(--viz-blue)}
+.viz-mine{color:var(--viz-gold)}
+.viz-chart{margin:8px 0 4px;position:relative}
+.viz-chart svg{width:100%;height:clamp(108px,30vw,172px);display:block}
+.viz-chart i{position:absolute;top:0;bottom:0;border-left:1px dashed var(--muted)}
+.viz-chart input[type=range]{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.viz-chart:focus-within{outline:2px solid var(--viz-blue)}
+.viz-dates,.viz-row>div{display:flex;justify-content:space-between;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
+.viz .viz-note{margin:8px 0 0;word-break:keep-all}
+.viz-row{padding:12px 0}
+.viz-row+.viz-row{border-top:1px solid var(--border)}
+.viz-row>div>span{font-weight:600}
+.viz-row b{font-size:max(16px,1rem);margin-left:auto}
+.viz-row .positive{color:var(--up)}
+.viz-row .negative{color:var(--dn)}
+.viz-bar{display:block;position:relative;height:7px;border-radius:5px;background:#8196b62e;margin:9px 0 2px;width:100%}
+.viz-bar:after{content:"";position:absolute;left:50%;inset-block:-3px;border-left:1px solid var(--muted)}
+.viz-bar i{display:block;position:absolute;height:100%;border-radius:5px}
+.viz-bar.positive i{background:#ed6071}
+.viz-bar.negative i{background:#498ceb}
+#fundPanel .iv-rank .viz-bar{min-width:80px}
+#fundPanel .iv-rank .iv-me .viz-bar{background:#dfaf4138}
+.viz-allocation{display:flex;align-items:center;gap:16px;margin:16px 0;flex-wrap:wrap}
+.viz-wheel{position:relative;cursor:pointer;display:grid;place-items:center;isolation:isolate;width:clamp(106px,31vw,146px);aspect-ratio:1;border-radius:50%;font-size:max(16px,1rem);font-weight:700}
+.viz-wheel:before{position:absolute;content:"";inset:19%;border-radius:50%;background:var(--surface);box-shadow:0 0 0 3px var(--slice);z-index:-1}
+.viz-focus{flex:1 1 108px;min-width:0}
+.viz-focus strong,.viz-focus small{display:block}
+.viz-focus strong{font-size:max(17px,1.0625rem);margin:4px 0}
+.viz-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:3px}
+.viz-choices button{display:flex;align-items:center;gap:9px;text-align:left;padding:8px}
+.viz-choices i{width:10px;height:10px;border-radius:3px;flex:none}
+.viz-choices b{margin-left:auto;white-space:nowrap}
+.viz-choices button[aria-pressed=true]{background:var(--viz-line);box-shadow:inset 0 0 0 1px var(--viz-blue)}
+@media(max-width:768px){
+ #fundPanel table.iv-rank tr[data-person]{position:relative;padding-bottom:22px}
+ #fundPanel table.iv-rank .viz-bar{position:absolute;left:12px;bottom:9px;width:calc(100% - 24px);margin:0}
+}
+@media(min-width:769px){.iv-rank .viz-bar{width:96px;margin-left:auto}}
+@media(max-width:355px){.viz-read{display:flex;flex-wrap:wrap;justify-content:space-between}}

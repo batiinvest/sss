@@ -112,6 +112,7 @@
   }
 
   function render() {
+    globalThis.SssCharts?.update(records,failed);
     paint('myTrend','mine');
     paint('fundTrend','fund');
     sparks();

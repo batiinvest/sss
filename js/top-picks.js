@@ -49,6 +49,7 @@ function renderIdeas() {
   document.getElementById('ideaMember').disabled=ideaMode==='mine';
   document.getElementById('ideaSearch').disabled=ideaMode==='missing';
   if(ideaMode==='missing'){
+    globalThis.SssCharts?.picks([],ideaPrices);
     document.getElementById('ideaNotice').textContent=month?(missing.some(m=>!member||m.id===member)?'':'해당하는 미등록 회원이 없습니다.'):'추천 월을 선택하세요.';
     document.getElementById('ideaList').innerHTML=month?missing.filter(m=>!member||m.id===member).map(m=>'<div class="card iv-missing">'+escapeHtml(m.name)+' · 미등록</div>').join(''):'';
     return;
@@ -58,6 +59,7 @@ function renderIdeas() {
   document.getElementById('ideaNotice').textContent = rows.length
     ? (member||query||ideaMode==='mine'?rows.length+'건':'')
     : '조건에 맞는 탑픽이 없습니다. 추천 월이나 담당자를 변경하거나 탑픽을 등록하세요.';
+  globalThis.SssCharts?.picks(rows,ideaPrices);
   document.getElementById('ideaList').innerHTML = rows.map(row => {
     const price=ideaPrices[row.stock_code]?.price;
     return `<article class="card iv-idea" id="idea-${escapeHtml(row.pick_id || row.id)}">

@@ -5,6 +5,8 @@
   <title>SSS · 탑픽</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <script>if(window!==window.parent){document.documentElement.classList.add('in-iframe');}</script>
+<link rel="stylesheet" href="study-charts.css?v=20261217.5">
+<script src="study-charts.js?v=20261217.5"></script>
 </head>
 <body>
 <div class="layout layout-page"><main class="main">
@@ -25,6 +27,7 @@
     <div class="form-group"><label for="ideaSearch">종목·투자 의견 검색</label><input id="ideaSearch" type="search" oninput="renderIdeas()" placeholder="종목명, 코드 또는 투자 의견"></div>
   </div></div>
   <p id="ideaNotice" role="status">탑픽을 불러오는 중...</p>
+  <details class="viz-box" hidden><summary>탑픽 수익률 순위</summary><div id="pickGraph" class="viz"></div></details>
   <div id="ideaList" class="investment-card-grid"></div>
 <p class="fund-note">탑픽 등록은 보유 수량에 영향을 주지 않습니다. 본인 배정 한도 내에서 직접 매수할 수 있습니다.</p>
 </main></div>
@@ -36,5 +39,5 @@
 <script src="js/db.js?v=20261127.1"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/modal-pick.js?v=20261216.1"></script>
-<script src="js/top-picks.js?v=20261217.1"></script>
+<script src="js/top-picks.js?v=20261217.5"></script>
 </body></html>

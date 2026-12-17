@@ -20,6 +20,14 @@ async function reloadIdeas() {
   try{ideaPrices=await investmentQuotes(codes,fetchCurrentPrices(codes))}catch{ideaPrices={}}
   renderIdeas();
 }
+function stepIdeaMonth(delta) {
+  const input=document.getElementById('ideaMonth');
+  const [y,m]=(input.value||currentMonth()).split('-').map(Number);
+  const index=y*12+m-1+delta;
+  if(index<12 || index>=120000)return;
+  input.value=String(Math.floor(index/12)).padStart(4,'0')+'-'+String(index%12+1).padStart(2,'0');
+  renderIdeas();
+}
 function renderIdeas() {
   const month = document.getElementById('ideaMonth').value;
   const member = document.getElementById('ideaMember').value;
@@ -29,7 +37,8 @@ function renderIdeas() {
   const registered=new Set(effective.map(r=>r.member_id));
   const missing=ideaMembers.filter(m=>!registered.has(m.id));
   const carried=ideaMembers.filter(m=>effective.some(r=>r.member_id===m.id&&r._isCarryFallback)).length;
-  document.getElementById('ideaTotal').textContent=month?'등록 '+(ideaMembers.length-missing.length)+'/'+ideaMembers.length+'명':'전체 기간';
+  document.getElementById('ideaTotal').textContent=month?'등록 '+(ideaMembers.length-missing.length)+'/'+ideaMembers.length+'명 · 자동 연장 '+carried+'명':'전체 기간';
+  document.querySelector('[data-idea-mode="missing"]').textContent=month?'미등록 '+missing.length:'미등록';
   const filter=document.getElementById('filterIdeas');
   filter.textContent=member||query?'필터 적용 중':'필터';
   const action=document.getElementById('newIdea');
@@ -47,7 +56,7 @@ function renderIdeas() {
   const rows = effective.filter(row => (ideaMode!=='mine'||row.member_id===ideaMe?.id)&&(!member || row.member_id === member) &&
     (!query || [row.stock_name, row.stock_code, row.reason, row.member_name].join(' ').toLowerCase().includes(query)));
   document.getElementById('ideaNotice').textContent = rows.length
-    ? (member||query||ideaMode==='mine'?rows.length+'건':month?'자동 연장 '+carried+'명 · 미등록 '+missing.length+'명':'')
+    ? (member||query||ideaMode==='mine'?rows.length+'건':'')
     : '조건에 맞는 탑픽이 없습니다. 추천 월이나 담당자를 변경하거나 탑픽을 등록하세요.';
   document.getElementById('ideaList').innerHTML = rows.map(row => {
     const price=ideaPrices[row.stock_code]?.price;
@@ -57,11 +66,12 @@ function renderIdeas() {
     <div class="iv-metrics"><div>추천 기준가<b>${row.price_at>0?won(row.price_at):'—'}</b></div><div>현재가<b>${price?won(price):'—'}</b></div>${row.target_price>0?`<div>목표가<b>${won(row.target_price)}</b></div>`:''}</div>
     ${row.target_price>0&&price>0?`<div class="iv-line">목표가까지 ${ideaRate(row.target_price,price)}</div>`:''}
     <div class="idea-foot"><details><summary>추천 이유</summary><p>${escapeHtml(row.reason||'투자 의견 없음')}</p>${row.target_cap?'목표 시가총액 '+Number(row.target_cap).toLocaleString('ko-KR')+'억원':''}</details>
-    <div class="iv-line">${(ideaAdmin || ideaMe?.id === row.member_id) ? `<button class="btn" data-edit-idea="${escapeHtml(row.pick_id || row.id)}">수정</button>` : ''}
+    <div class="iv-line">${(ideaAdmin || ideaMe?.id === row.member_id) ? `<details class="idea-more" name="idea-actions"><summary aria-label="${escapeHtml(row.stock_name)} 더보기">•••</summary><button class="btn" data-edit-idea="${escapeHtml(row.pick_id || row.id)}">탑픽 수정</button></details>` : ''}
     ${/^[0-9A-Z]{6}$/.test(row.stock_code||'')?`<button class="btn iv-buy" onclick="navigateToAppRoute('members?desk=1&side=buy&ideaCode=${row.stock_code}')">매수 주문</button>`:''}</div></div>
     </article>`;
   }).join('');
   document.querySelectorAll('[data-edit-idea]').forEach(button => button.addEventListener('click', () => {
+    button.closest("details").open=false;
     const row = ideas.find(item => String(item.pick_id || item.id) === button.dataset.editIdea);
     if (row) openPickForm({ month: document.getElementById('ideaMonth').value || row.month, member: ideaMembers.find(m => m.id === row.member_id) });
   }));

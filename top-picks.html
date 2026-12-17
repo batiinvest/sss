@@ -18,7 +18,7 @@
 <div class="iv-line"><strong id="ideaTotal">월별 탑픽</strong><button class="btn btn-primary" id="newIdea" onclick="openPickForm()">탑픽 등록·수정</button></div>
 <div class="iv-switch" id="ideaMode"><button aria-pressed="true" data-idea-mode="all">전체</button><button data-idea-mode="mine" aria-pressed="false">내 탑픽</button><button data-idea-mode="missing" aria-pressed="false">미등록</button></div>
 <div id="ideaFilters"><div class="iv-line">
-    <div class="form-group"><label class="sr-only" for="ideaMonth">추천 월</label><input id="ideaMonth" type="month" onchange="renderIdeas()"></div>
+    <div class="form-group month-step"><button type="button" aria-label="이전 달" onclick="stepIdeaMonth(-1)">‹</button><label class="sr-only" for="ideaMonth">추천 월</label><input id="ideaMonth" type="month" onchange="renderIdeas()"><button type="button" aria-label="다음 달" onclick="stepIdeaMonth(1)">›</button></div>
 <button class="btn" id="filterIdeas" aria-controls="ideaExtra" aria-expanded="false" onclick="const extra=document.getElementById('ideaExtra');extra.hidden=!extra.hidden;this.setAttribute('aria-expanded',String(!extra.hidden))">필터</button></div>
 <div id="ideaExtra" hidden>
     <div class="form-group"><label for="ideaMember">담당자</label><select id="ideaMember" onchange="renderIdeas()"><option value="">전체 담당자</option></select></div>
@@ -36,5 +36,5 @@
 <script src="js/db.js?v=20261127.1"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/modal-pick.js?v=20261216.1"></script>
-<script src="js/top-picks.js?v=20261215.8"></script>
+<script src="js/top-picks.js?v=20261217.1"></script>
 </body></html>

@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="invest.css?v=20261215.8">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
 <style>#ivTotals #fundTrend{color:var(--muted);--plot:var(--accent);padding:12px}#ivTotals #fundTrend strong{color:var(--text)}</style>
-<script src="asset-history.js?v=20261216.1"></script>
+<script src="asset-history.js?v=20261217.1"></script>
 <script src="invest.js?v=19"></script>
 <nav class="fund-nav sss-invest" aria-label="투자 메뉴">
 <button data-fund="members"  onclick="navigateToAppRoute('members')">투자 현황</button>
@@ -191,7 +191,7 @@ function renderFund(valuations){
     const stock=escapeHtml(v.positions.map(p=>p.stock_name).join(' · ')||'보유 없음');
     const fixed=v.baseAmount-v.initialAmount;
     const rank=v.totalReturnRate==null?'–':1+rows.filter(r=>r.v.totalReturnRate!=null&&r.v.totalReturnRate>v.totalReturnRate).length;
-    const mine=m.id===deskAccess?.me;
+    const mine=deskAccess?.me!=null && String(m.id)===String(deskAccess.me);
     return `<tr data-person="${i}" class="${mine?'iv-me':''} ${selected?'chosen':''}" onclick="showPerson(${i})">
     <td class="left"><button id="person-${i}" class="fund-link" aria-expanded="${selected}" aria-controls="memberCards"><span class="iv-no">${rank}</span> ${escapeHtml(m.name)}${mine?' · 나':''} ${selected?'⌃':'›'}</button><small class="mobile-stock" title="${stock}">${stock}</small></td>
     <td class="left medium stock">${stock}</td><td class="wide ${tone(fixed)}">${delta(fixed)}</td>

@@ -177,7 +177,7 @@ body #myStocks .own-name small span{display:inline-block;white-space:nowrap}
 }
 </style>
 <style>
-#myStocks #myTrend .trend-plot svg{height:56px}
+#myStocks #myTrend .trend-plot svg{height:90px}
 #myStocks #myTrend{margin-top:8px;padding-top:6px}
 #myStocks #myTrend .trend-plot{margin:3px 0}
 body #myStocks header{padding-block:12px}
@@ -208,7 +208,7 @@ body #portfolioOverview .fund-summary-grid{margin:10px 0}
 #homeActivity{padding:0 16px}
 #homeActivity summary{cursor:pointer;padding:16px 0;font-size:16px;font-weight:650}
 #homeActivity[open]{padding-bottom:16px}
-#myStocks #myTrend .trend-plot{margin:7px 0;background:repeating-linear-gradient(to bottom,#afc8e82b 0px,#afc8e82b 1px,transparent 1px,transparent 18px)}
+#myStocks #myTrend .trend-plot{margin:7px 0;background:repeating-linear-gradient(to bottom,#afc8e82b 0px,#afc8e82b 1px,transparent 1px,transparent 23px)}
 #myStocks #myTrend svg{overflow:visible}
 @media(max-width:768px){
 body #myStocks,body #portfolioOverview.fund,#mobileActionHome .home-block,#homeActivity{border-radius:16px;margin-bottom:12px}
@@ -412,7 +412,7 @@ body #portfolioOverview #fundHeading{font-size:16px}
     <div class="fund-row">
       <h2 id="fundHeading">스터디 전체 자산</h2>
       <div class="fund-links">
-        <button class="btn" type="button" id="priceRefreshBtn" onclick="triggerAndRefresh()">현재가 갱신</button>
+        <button class="btn" type="button" id="priceRefreshBtn" aria-label="현재가 갱신" title="현재가 갱신" onclick="triggerAndRefresh()">현재가 갱신</button>
         <button class="btn" type="button" onclick="navigateToAppRoute('picks?view=holding')">종목별 보기 →</button>
       </div>
     </div>
@@ -496,7 +496,7 @@ body #portfolioOverview #fundHeading{font-size:16px}
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
 <script src="invest.js?v=18"></script>
-<script src="asset-history.js?v=20261216.1"></script>
+<script src="asset-history.js?v=20261217.1"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
 <script src="js/db.js?v=20261127.1"></script>
 <script src="js/schedule-shared.js?v=20261127.1"></script>
@@ -1059,8 +1059,8 @@ function renderHomePriorities(dashboardData, myData) {
     if (!mySchedule) {
       setHomePriorityCard('next-presentation', {
         state: '예정 없음',
-        title: '배정된 발표 일정이 없습니다',
-        meta: '다음 발표가 배정되면 날짜와 주제가 표시됩니다.',
+        title: '',
+        meta: '',
         tone: 'neutral',
       });
     } else {
@@ -1348,7 +1348,7 @@ async function triggerAndRefresh() {
   const btn = document.getElementById('priceRefreshBtn');
   if (!btn) return;
   btn.disabled = true;
-  btn.textContent = '조회 중...';
+  btn.setAttribute('aria-busy','true');
   try {
     await refreshPrices();
     toast('저장된 최신 현재가를 불러왔습니다.', 1800);
@@ -1356,7 +1356,7 @@ async function triggerAndRefresh() {
     toast('현재가를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
   } finally {
     btn.disabled = false;
-    btn.textContent = '현재가 갱신';
+    btn.removeAttribute('aria-busy');
   }
 }
 

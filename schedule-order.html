@@ -101,7 +101,7 @@
       <div class="presentation-turn-panel">
         <div class="presentation-turn-copy">
 
-          <h2 id="turnTitle">다음 스터디</h2>
+          <h2 id="turnTitle">발표 준비 현황</h2>
           <div id="turnGuide" class="presentation-turn-guide" aria-live="polite"></div>
           <div id="roundTopic"></div>
       <div id="roundReadiness" aria-live="polite">준비 현황을 불러오는 중...</div>
@@ -1279,8 +1279,8 @@ function renderRoundReadiness(plan) {
     const complete = entries.filter(entry => entry.state.endsWith('완료')).length;
     const tag = current ? 'h3' : 'summary';
     section.innerHTML = '<' + tag + '>' + escapeHtml(prepDate(item.schedule.event_date) + ' · ' + (CAT_LABEL[item.schedule.category] || '발표')) + '</' + tag + '>' +
-      '<p class="muted">' + escapeHtml([item.schedule.event_time?.slice(0, 5), item.schedule.location].filter(Boolean).join(' · ') || '시간·장소 미정') +
-      ' · 준비 완료 ' + complete + '/' + entries.length + '명</p>';
+      '<p class="muted">준비 완료 ' + complete + '/' + entries.length + '명</p>' +
+      (entries.length ? '<progress aria-label="발표 준비 완료" value="'+complete+'" max="'+entries.length+'"></progress>' : '');
     for (const entry of entries) {
       const row = document.createElement('p');
       const topic=(entry.draft?.topic || '주제 미정').replace('[자유 주제]', '[기타]');
@@ -1328,6 +1328,12 @@ function renderMyPresentationCard(plan) {
   button.type = 'button';
   button.className = 'btn btn-primary';
   button.textContent = draft?.topic ? (getPresentationReadiness(draft)==='준비 완료' ? '내 발표 수정' : '발표 내용 작성') : '발표 주제 등록';
+  if(draft?.topic && getPresentationReadiness(draft)==='주제 등록'){
+    const todo=document.createElement('p');
+    todo.className='prep-todo';
+    todo.textContent='작성할 항목 · '+[!draft.reason?.trim() && (isFreePresentation(draft)?'발표 내용':'추천 이유'),!isFreePresentation(draft)&&!draft.risk?.trim()&&'리스크'].filter(Boolean).join(' · ');
+    card.firstElementChild.append(todo);
+  }
   button.onclick = () => {
     if (draft?.topic) { openPresEditModal(member, draft); return; }
     const row = [...document.querySelectorAll('.pres-member-row')].find(el => String(el.dataset.memberId) === String(member.id));
@@ -1522,7 +1528,7 @@ function guessNextTurn() {
 
   document.getElementById('turnTitle').textContent = focusedItem
     ? '선택한 스터디 준비 현황'
-    : '다음 스터디';
+    : '발표 준비 현황';
   const nextMembers = visibleItem?.members || plan.nextMembers;
   const nextNames = nextMembers.map(member => member.name);
   const when = visibleSchedule

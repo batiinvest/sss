@@ -819,11 +819,11 @@ function renderUpcoming() {
       return {...p, topic:draft.topic, progress:p.status==='done'?'발표 완료':getPresentationReadiness(draft)};
     });
     const pres = progress.filter(p => p.status === 'planned' || p.status === 'done');
-    const ready = pres.filter(p=>p.progress.endsWith('완료')).length;
+
 
     const presHtml = pres.length
-      ? `<div class="upcoming-presenters">
-          <div class="study-progress">준비 완료 ${ready}/${pres.length}명</div>
+      ? `<div class="upcoming-presenters agenda-topics">
+
           ${pres.map((p, i) => {
             const name  = p.members?.name || '—';
             const topic = p.topic ? getPresentationTopicLabel(p) : '주제 미정';
@@ -831,7 +831,7 @@ function renderUpcoming() {
 
               <strong>${escapeHtml(name)}</strong>
               <span>${escapeHtml(topic)}</span>
-              <small data-progress="${p.progress}">${p.progress}</small>
+
             </div>`;
           }).join('')}
         </div>`

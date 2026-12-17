@@ -6,12 +6,13 @@ test('more uses the page router, including back navigation without a second ifra
   assert.match(app,/data-more-nav data-page="more" onclick="loadPage\('more'\)"/);
   const stack=[],targets=[];
   const frame={classList:{add(){}},contentWindow:{location:{replace:url=>targets.push(url)}}};
-  const ctx={URLSearchParams,URL,location:{href:'https://example.org/sss/app.html'},document:{getElementById:()=>frame},
+  const ctx={URLSearchParams,URL,location:{href:'https://example.org/sss/app.html'},document:{getElementById:id=>id==='pendingTabs'?{replaceChildren(...items){ctx.labels=items}}:frame,createElement:()=>({})},
     history:{pushState:s=>stack.push(s.route)},refreshPending:false,updateActiveNavigation(){},closeAllSheets(){}};
   vm.runInNewContext(app.slice(app.indexOf('const APP_PAGES'),app.indexOf('function updateActiveNavigation'))+
     app.slice(app.indexOf('function loadPage('),app.indexOf('function replaceRouteState(')),ctx);
   ctx.loadPage('more');ctx.loadPage('fees');ctx.loadPage('more',{historyMode:'none',force:true});
   assert.deepEqual(stack,['more','fees']);
+  assert.deepEqual(ctx.labels,[]);
   assert.deepEqual(targets.map(s=>new URL(s).pathname),['/sss/more.html','/sss/fees.html','/sss/more.html']);
 });
 test('all menu actions and both display preferences remain available',()=>{
@@ -46,4 +47,20 @@ test('profile masks contacts, separates realized results and waits for missing q
   assert.equal(fields.myRealized.textContent,'+1000원');
   assert.equal(fields.myMarket.textContent,'450000원');
   assert.match(fields.myReturnRate.textContent,/-1.8%/);
+});
+
+test('mobile top picks month navigation rolls between years',()=>{
+  const src=read('js/top-picks.js');
+  const input={value:'2026-12'};
+  let renders=0;
+  const ctx={document:{getElementById:()=>input},renderIdeas(){renders++}};
+  vm.runInNewContext(src.slice(src.indexOf('function stepIdeaMonth'),src.indexOf('function renderIdeas')),ctx);
+  ctx.stepIdeaMonth(1);
+  assert.equal(input.value,'2027-01');
+  ctx.stepIdeaMonth(-1);
+  assert.equal(input.value,'2026-12');
+  assert.equal(renders,2);
+});
+test('investment rates never animate through intermediate prices',()=>{
+  assert.doesNotMatch(read('appearance.js'),/data-rolling|dataset\.rolling/);
 });

@@ -50,7 +50,7 @@ body .settlementHeading,#closedPanel>.table-wrap{display:none!important}
       <div class="card-head">
         <div>
           <div class="card-title">연말 결산</div>
-          <div class="fs-12 color-muted mt-4">1등 시상 후 나머지 균등 재배분</div>
+          <div class="fs-12 color-muted mt-4">기준금액 1위 시상 후 균등 재배분 · 미실현 평가손익 제외</div>
         </div>
         <button class="btn btn-primary" id="annualOpenBtn" onclick="openAnnualForm()" hidden>+ 연말 결산 실행</button>
       </div>
@@ -117,8 +117,8 @@ body .settlementHeading,#closedPanel>.table-wrap{display:none!important}
 <div id="toast" class="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=20261127.1"></script>
-<script src="js/db.js?v=20261127.1"></script>
+<script src="js/config.js?v=cd704884c21f"></script>
+<script src="js/db.js?v=2fba109d6be2"></script>
 <script>
 let allSettles = [];
 let annualAdmin = false;
@@ -261,7 +261,7 @@ async function calcAnnualPreview() {
 
   const remStr = remainder > 0
     ? '<div style="font-size:12px;color:var(--muted);margin-top:8px;text-align:right;">' +
-      '※ 나머지 ' + won(remainder) + ' 는 버림 처리</div>'
+      '※ 나머지 ' + won(remainder) + '은 미배분 금액입니다. 회원별 기준금액에서 제외됩니다.</div>'
     : '';
 
   previewEl.innerHTML =
@@ -367,7 +367,7 @@ async function loadAnnualHistory() {
       if (error.code === '42P01' || error.message?.includes('does not exist')) {
         histEl.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:0.5rem 0;">SQL Editor에서 <code>supabase_annual_settlement.sql</code>을 실행하면 연말 결산 기능이 활성화됩니다.</div>';
       } else {
-        histEl.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:0.5rem 0;">연말 결산 내역 없음</div>';
+        histEl.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:0.5rem 0;">결산 내역 조회 실패 · 다시 확인해 주세요.</div>';
         console.error('annual_settlements 오류:', error.message);
       }
       return;
@@ -399,7 +399,7 @@ async function loadAnnualHistory() {
               <td style="padding:9px 8px;border-bottom:0.5px solid var(--border);">🏆 ${escapeHtml(a.members?.name || '—')}</td>
               <td style="padding:9px 8px;border-bottom:0.5px solid var(--border);text-align:right;color:var(--amber);font-weight:500;">${won(a.prize_amount)}</td>
               <td style="padding:9px 8px;border-bottom:0.5px solid var(--border);text-align:right;">${won(a.total_before)}</td>
-              <td style="padding:9px 8px;border-bottom:0.5px solid var(--border);text-align:right;font-weight:500;color:var(--green);">${won(a.new_base_amount)}</td>
+              <td style="padding:9px 8px;border-bottom:0.5px solid var(--border);text-align:right;font-weight:500;color:var(--green);">${won(a.new_base_amount)}<small style="display:block">미배분 ${won(a.total_after-a.new_base_amount*a.member_count)}</small></td>
               <td style="padding:9px 8px;border-bottom:0.5px solid var(--border);color:var(--muted);font-size:12px;">${escapeHtml(a.note || '')}</td>
             </tr>
           `).join('')}

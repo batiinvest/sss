@@ -3558,6 +3558,14 @@ button:disabled { cursor: wait; opacity: 0.62; }
   .trade-page .trade-save { grid-row: 8; }
 }
 
+/* Trade quantity shortcut and history filters stay usable on small screens. */
+.trade-sell-all { float: right; padding: 3px 8px; font-size: 12px; }
+.trade-history-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.trade-history-filters label { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.trade-history-filters input { width: 140px; padding: 4px 6px; }
+.trade-history-pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin: 12px 0; font-size: 12px; }
+.trade-page .card-head:has(.trade-history-filters) { flex-wrap: wrap; gap: 12px; }
+
 /* SSS • navy and gold */
 :root {
   --navy: #0c1933;

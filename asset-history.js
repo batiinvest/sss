@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  let records, failed = false, busy = false;
+  let records, loadedAt=0, epoch, failed = false, busy = false;
   const periods = {mine:30, fund:30};
   const date = d => d.slice(5).replace('-', '.');
   const money = v => v.toLocaleString('ko-KR') + '원';
@@ -119,12 +119,23 @@
   }
   async function refresh() {
     if (busy) return;
-    if (records) return render();
+    const version=typeof sharedRuntime==='undefined'?0:sharedRuntime?.epoch;
+    if (!failed && records && epoch===version && Date.now()-loadedAt<1800000) return render();
     busy=true;
     try {
-      const {data,error}=await sb.rpc('sss_daily_assets');
+      const load=()=>sb.rpc('sss_daily_assets');
+      const {data,error}=await (!failed&&typeof sharedRead==='function'?sharedRead('history',1800000,load):load());
       if (error || !Array.isArray(data)) throw Error();
-      records=data;
+      const seen=new Set();
+      for(const row of data){
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(row.day)||!Number.isFinite(Date.parse(row.day))||
+          seen.has(row.day)||[row.mine,row.fund].some(v=>v!=null&&!Number.isFinite(v)))throw Error('자산 기록 오류');
+        seen.add(row.day);
+      }
+      if(typeof sharedRuntime!=='undefined' && version!==sharedRuntime?.epoch)throw Error('자료 변경');
+      records=data.slice().sort((a,b)=>a.day.localeCompare(b.day));
+      loadedAt=Date.now();
+      epoch=version;
       failed=false;
     } catch { failed=true; }
     finally { busy=false; }

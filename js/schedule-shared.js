@@ -2008,14 +2008,8 @@ async function syncLoadedPastPresentations(orderedMembers) {
 }
 
 async function reloadPresentations(opts = {}) {
-  const { data, error } = await sb.from('presentations')
-    .select('*, members(name)')
-    .order('created_at');
-  if (error) {
-    if (opts.strict) throw error;
-    console.error('reloadPresentations:', error);
-    return [];
-  }
+  const data=await readAllRows(()=>sb.from('presentations')
+    .select('*, members(name)',{count:'exact'}).order('created_at'));
   presentations = data || [];
   return presentations;
 }

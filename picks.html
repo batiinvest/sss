@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/fund.css?v=20261212.2">
   <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261217.4">
 <link rel="stylesheet" href="study-charts.css?v=20261217.5">
-<script src="study-charts.js?v=20261217.5"></script>
+<script src="study-charts.js?v=20261217.6"></script>
 </head>
 <body>
 
@@ -52,6 +52,7 @@
         <button type="button" class="btn" onclick="resetInvestmentFilters()">필터 초기화</button>
       </div>
 
+      <div class="sss-loading-card" role="status" aria-label="불러오는 중"></div>
       <section id="investmentPanelIdeas" class="investment-view-panel" role="tabpanel" aria-labelledby="investmentTabIdeas">
         <div class="investment-panel-head">
           <div><h3>이번 달 탑픽</h3><p>아직 매수하지 않은 직접 등록·자동 연장 탑픽입니다.</p></div>
@@ -139,11 +140,14 @@
   </section>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=20261127.1"></script>
+<script>
+try { window.supabase=window.parent.supabase; } catch {}
+if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
+</script>
+<script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=20261127.1"></script>
-<script src="js/db.js?v=20261127.1"></script>
+<script src="js/db.js?v=2fba109d6be2"></script>
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/modal-pick.js?v=20261216.1"></script>
@@ -174,9 +178,9 @@ function recentMonthsFrom(month, count = 8) {
 }
 
 async function reloadPicksData() {
-  [allPicks, investmentTrades, members] = await Promise.all([fetchTradePositions(), fetchAllTrades(), fetchMembers()]);
+  [allPicks, investmentTrades, members] = await Promise.all([fetchTradePositions(), fetchAllTrades(), fetchMembers({strict:true})]);
   const codes = [...new Set(allPicks.map(p => p.stock_code).filter(Boolean))];
-  investmentPriceMap = await investmentQuotes(codes,fetchCurrentPrices(codes));
+  investmentPriceMap = await investmentQuotes(codes,displayPrices(codes,()=>fetchCurrentPrices(codes)));
 }
 
 let holdingDeskAccess=null;
@@ -197,21 +201,25 @@ async function init() {
   if (legacyParams.get('view') === 'ideas' || legacyParams.get('action') === 'new') {
     navigateToAppRoute('top-picks?' + legacyParams.toString()); return;
   }
-  checkDBConnection();
-  try{
+  document.getElementById('db-banner')?.remove();
+  const access=(async()=>{try{
     const {data}=await sb.rpc('sss_trade_desk',{p:{}});
     if(data)holdingDeskAccess={admin:data.admin,me:data.me};
     investBadge(data);
-  }catch{}
+  }catch{}})();
 
   // 조회 화면은 DB를 변경하지 않는다. 이월 항목은 화면에서만 합성한다.
   [members, allPicks, investmentTrades] = await Promise.all([
-    fetchMembers(),
+    fetchMembers({strict:true}),
     fetchTradePositions(),
     fetchAllTrades(),
   ]);
   const quoteCodes=[...new Set(allPicks.map(p=>p.stock_code).filter(Boolean))];
-  investmentPriceMap = await investmentQuotes(quoteCodes,fetchCurrentPrices(quoteCodes));
+  [investmentPriceMap] = await Promise.all([investmentQuotes(quoteCodes,displayPrices(quoteCodes,()=>fetchCurrentPrices(quoteCodes))),access]);
+  window.sssResume=async()=>{
+    await reloadPicksData();
+    applyFilter();
+  };
 
   const flt = document.getElementById('filterMember');
   members.forEach(m => {
@@ -869,7 +877,9 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && document.getElementById('investmentDetailModal').classList.contains('open')) closeInvestmentDetail();
 });
 
-init();
+init().catch(()=>{
+  toast('보유 종목을 불러오지 못했습니다. 새로고침해 주세요.');
+}).finally(()=>document.querySelector('.sss-loading-card')?.remove());
 </script>
 </body>
 </html>

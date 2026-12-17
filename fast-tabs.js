@@ -1,0 +1,102 @@
+// Scoped to this app instance. Never persist private results in HTTP or disk caches.
+(() => {
+  let owner, generation=0;
+  const reads=new Map(), frames=new Map();
+  function clear(){
+    generation++;
+    reads.clear();
+    for(const frame of frames.values()) frame.remove();
+    frames.clear();
+  }
+  function identify(id){
+    if(owner===id)return;
+    const changed=!!owner;
+    owner=id;
+    clear();
+    if(changed){
+      document.getElementById('page-frame')?.remove();
+      location.reload();
+    }
+  }
+  async function read(key,ttl,load){
+    if(!owner)return load();
+    if(reads.size>64)reads.clear();
+    let slot=reads.get(key);
+    if(!slot || slot.until<=Date.now()){
+      slot={until:Infinity,task:Promise.resolve().then(load)};
+      reads.set(key,slot);
+      slot.task.then(value=>{
+        slot.until=Date.now()+ttl;
+        if((!ttl||value==null||value.error)&&reads.get(key)===slot)reads.delete(key);
+      },()=>{if(reads.get(key)===slot)reads.delete(key)});
+    }
+    const id=owner;
+    const data=await slot.task;
+    if(owner!==id)throw Error('Session changed');
+    return structuredClone(data);
+  }
+  let channel;
+  try{channel=new BroadcastChannel('sss-data-changed')}catch{}
+  if(channel)channel.onmessage=clear;
+  async function request(input,init){
+    const path=new URL(input.url||input,location.href).pathname;
+    const method=init?.method||input.method||'GET';
+    const write=!['GET','HEAD'].includes(method) &&
+      (/^\/rest\/v1\/(?!rpc\/)/.test(path)||path.startsWith('/functions/v1/')||
+      (path.startsWith('/rest/v1/rpc/')&&!/\/(sss_toss_money|sss_daily_assets|sss_recent_changes|sss_free_budget|sss_inbox|sss_notices)$/.test(path)));
+    let body;
+    try{if(write&&typeof init?.body==='string')body=JSON.parse(init.body)}catch{}
+    const deskRead=path.endsWith('/sss_trade_desk')&&body?.p&&!Object.keys(body.p).length;
+    const status=path.endsWith('/sss-limit-order')&&body?.command==='status';
+    const result=await fetch(input,init);
+    if(write&&!deskRead&&!status&&result.ok){
+      clear();
+      try{channel?.postMessage('reset')}catch{}
+    }
+    return result;
+  }
+  const routes=new Set(['index','schedule-calendar','members','picks','picks?view=holding','top-picks']);
+  function swap(frame,from,to,src,forced){
+    if(!owner||forced||!routes.has(to)){
+      if(frames.size||reads.size)clear();
+      return null;
+    }
+    const now=Date.now();
+    for(const [route,item] of frames){
+      if(now>=item.validUntil||item.contentWindow.location.href!==item.savedUrl){
+        frames.delete(route);item.remove();
+      }
+    }
+    const saved=frames.get(to);
+    frames.delete(to);
+    const doc=frame.contentDocument;
+    if(!doc){saved?.remove();return null}
+    const keep=routes.has(from)&&from!==to&&frame.contentWindow.sssResume&&frame.epoch===generation&&
+      frame.validUntil>now&&!frame.classList.contains('switching')&&
+      !Array.from(doc.querySelectorAll('dialog[open],[aria-modal=true],.modal-overlay,.detail-overlay')).some(el=>el.getClientRects().length)&&
+      !doc.body.classList.contains('modal-open');
+    if(!keep&&!saved)return null;
+    const next=saved||frame.cloneNode(false);
+    if(!saved)next.removeAttribute('aria-busy');
+    if(keep){
+      frame.removeAttribute('id');
+      frame.style.display='none';
+      frame.savedUrl=frame.contentWindow.location.href;
+      frames.set(from,frame);
+      if(frames.size>3){
+        const first=frames.keys().next().value;
+        frames.get(first).remove();frames.delete(first);
+      }
+    }else frame.remove();
+    next.id='page-frame';
+    next.style.display='';
+    if(!saved){
+      next.classList.add('switching');
+      next.src=src;
+      next.epoch=generation;
+      next.validUntil=now+300000;
+    }
+    return {next,saved:!!saved};
+  }
+  window.SssRuntime={read,clear,identify,request,swap,get epoch(){return generation}};
+})();

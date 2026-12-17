@@ -1,5 +1,5 @@
 const APP_VERSION = '20261127.1';
-const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-ui36";
+const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-uif2d08e562687";
 const STYLE_URL = `./css/style.css?v=${APP_VERSION}`;
 
 const APP_SHELL = [
@@ -76,6 +76,19 @@ self.addEventListener('fetch', (event) => {
 
   if (!['style','script','image','font','manifest'].includes(request.destination)) return;
   if (url.search && !/^\?v=[a-z0-9.-]+$/i.test(url.search)) return;
+  if(request.destination==='script' && url.search && request.cache!=='reload' && request.cache!=='no-store'){
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE_NAME);
+      const hit=await cache.match(request);
+      if(hit)return hit;
+      const response=await fetch(request);
+      if(response.ok && /javascript/i.test(response.headers.get('content-type')||'')){
+        await cache.put(request,response.clone()).catch(()=>{});
+      }
+      return response;
+    })());
+    return;
+  }
   if (request.destination==='manifest'||request.destination==='script') {
     event.respondWith(fetch(request).then(response=>{
       if(response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(request,copy)).catch(()=>{});}

@@ -18,13 +18,54 @@
         <div class="updated">참여자 추가 · 정보 수정 · 탈퇴 처리 &nbsp;·&nbsp; 수익률 현황은 <a href="members.html" style="color:var(--accent);">참여자 현황</a>에서 확인</div>
       </div>
       <div class="flex-wrap gap-8">
+        <button class="btn" id="toss-toggle" hidden>토스증권 연동</button>
         <a class="btn" href="corporate-actions.html">무상증자 관리</a>
         <button class="btn btn-primary" id="addMemberBtn" onclick="openForm()">+ 참여자 추가</button>
       </div>
     </div>
 
     <!-- 관리자 전용 안내 배너 (비관리자에게만 표시) -->
+    <details class="card mb-card" id="ops" hidden>
+      <summary>운영 상태 및 변경 이력</summary>
+      <button type="button" class="btn" id="opsRefresh">다시 확인</button>
+      <p role="status" id="opsStatus"></p>
+      <p id="opsAudit"></p><ol id="opsEvents"></ol>
+    </details>
     <div id="adminBanner" class="warn-banner mb-card flex-wrap gap-8" style="display:none;"></div>
+    <style>
+      #toss-toggle[hidden], #toss-panel [hidden], #toss-panel[hidden]{display:none}
+      #toss-panel{padding:20px;line-height:1.65}
+      #toss-panel .toss-scroll{overflow:auto;max-height:340px;margin:10px 0 18px}
+      #toss-panel table{white-space:nowrap;width:100%;font-variant-numeric:tabular-nums}
+      #toss-panel th,#toss-panel td{text-align:right;padding:9px}
+      #toss-panel th:first-child,#toss-panel td:first-child{text-align:left}
+      #toss-panel p{font-size:13px;margin:8px 0}
+      #toss-panel button:disabled{opacity:.5}
+    </style>
+    <section class="card mb-card" id="toss-panel" hidden>
+      <div class="flex-wrap gap-8">
+        <strong>토스증권 계좌 대조</strong>
+        <button class="btn" id="toss-open">조회 파일 열기</button>
+        <input type="file" accept=".json" id="toss-file" hidden>
+      </div>
+      <p id="toss-live" role="status">서버 동기화 상태 확인 중</p>
+      <div class="toss-scroll" id="toss-queue" hidden><table id="toss-review" aria-label="서버 자동 등록 보류 내역"></table></div>
+      <p id="toss-status" role="status">PC에서 scripts 폴더의 toss-check.cmd를 실행하고 저장한 sss-toss.json을 선택하세요.</p>
+      <div id="toss-result" hidden>
+        <strong id="toss-summary"></strong>
+        <div class="toss-scroll"><table aria-label="보유종목 대조" id="toss-assets"></table></div>
+        <section id="toss-switches" hidden>
+          <strong>종목 교체 후보</strong>
+          <p>전량 매도한 회원의 신규 매수로 추정한 거래입니다. 당일 거래를 우선하고 최대 7일까지 대조합니다. 이미 등록된 매도는 유지하고 매수만 등록합니다. 월별 추천 기록은 바뀌지 않습니다.</p>
+          <div class="toss-scroll"><table id="toss-pairs" aria-label="회원별 교체 후보"></table></div>
+        </section>
+        <strong>종료 주문별 체결 내역</strong>
+        <p>국내는 원, 미국은 달러 기준입니다. 주문별 평균 체결가를 표시합니다. 수수료와 세금은 참고용이며 정산에는 기존 SSS 기준을 적용합니다.</p>
+        <div class="toss-scroll"><table aria-label="체결 대조" id="toss-orders"></table></div>
+        <p>국내 전량 체결 중 담당자와 수량이 확인된 건만 등록합니다. 검토 대상은 매매관리에서 확인하세요. 증권사로 주문을 보내지 않습니다.</p>
+        <button class="btn btn-primary" id="toss-save" disabled>확인 후 등록</button>
+      </div>
+    </section>
 
     <!-- 추가/수정 폼 -->
     <div id="memberForm" class="card" style="display:none;margin-bottom:1.25rem;">
@@ -106,10 +147,12 @@
 <div id="toast" class="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=20261127.1"></script>
+<script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=20261127.1"></script>
-<script src="js/db.js?v=20261127.1"></script>
+<script src="js/db.js?v=2fba109d6be2"></script>
+<script src="js/toss-sync.js?v=20261212.3"></script>
+<script src="js/toss-admin.js?v=20261212.5"></script>
 <script>
 // 현재 수정 중인 멤버 ID를 전역 변수로 관리 (hidden input 대신)
 let editingMemberId = null;
@@ -124,10 +167,46 @@ async function init() {
   await requireAuth();
   checkDBConnection();
   currentUserIsAdmin = await isAdmin();
-  await loadData();
+  if (currentUserIsAdmin) {
+    setupTossAdmin();
+    const box=document.getElementById('ops');
+    box.hidden=false;
+    box.ontoggle=()=>{if(box.open)checkOperations()};
+    document.getElementById('opsRefresh').onclick=checkOperations;
+  }
   applyAdminUI();
+  await loadData();
 }
 
+async function checkOperations(){
+  const button=document.getElementById('opsRefresh');
+  if(button.disabled||!currentUserIsAdmin)return;
+  const status=document.getElementById('opsStatus'),audit=document.getElementById('opsAudit');
+  const list=document.getElementById('opsEvents');
+  button.disabled=true;status.textContent='확인 중…';audit.textContent='';list.replaceChildren();
+  try{
+    const [ledger,account,history]=await Promise.allSettled([
+      fetchAllTrades(),sb.rpc('sss_toss_money'),sb.rpc('sss_recent_changes')
+    ]);
+    const money=account.value?.data;
+    const checked=Date.parse(money?.checked);
+    status.textContent=[
+      navigator.onLine?'온라인':'오프라인',
+      ledger.status==='fulfilled'?'거래 '+ledger.value.length+'건':'거래 조회 실패',
+      account.status==='rejected'||account.value.error?'토스 조회 실패':Number.isFinite(checked)?
+        '토스 기준 '+new Date(checked).toLocaleString('ko-KR'):'토스 자료 없음',
+      typeof Notification==='undefined'?'알림 미지원':({granted:'알림 허용',denied:'알림 차단',default:'알림 미설정'})[Notification.permission]
+    ].join(' · ');
+    const events=history.value?.data;
+    audit.textContent=Array.isArray(events)?'최근 변경 '+events.length+'건':'변경 이력 조회 불가 · DB 설치 및 권한을 확인하세요.';
+    for(const event of Array.isArray(events)?events:[]){
+      const li=document.createElement('li');
+      li.textContent=[new Date(event.changed_at).toLocaleString('ko-KR'),event.source_table,event.operation,
+        event.row_id,event.actor||'시스템'].join(' · ');
+      list.append(li);
+    }
+  }finally{button.disabled=false}
+}
 function applyAdminUI() {
   // 비관리자면 추가 버튼 숨김 + 안내 배너 표시
   const addBtn = document.getElementById('addMemberBtn');
@@ -164,19 +243,19 @@ function renderMembers() {
     return `<tr>
       <td>
         <div class="flex">
-          <div class="avatar ${avCls[i%6]}" style="width:30px;height:30px;font-size:11px;">${m.name.slice(0,2)}</div>
-          <div style="font-weight:500;">${m.name}</div>
+          <div class="avatar ${avCls[i%6]}" style="width:30px;height:30px;font-size:11px;">${escapeHtml(m.name.slice(0,2))}</div>
+          <div style="font-weight:500;">${escapeHtml(m.name)}</div>
         </div>
       </td>
-      <td class="muted">${m.email || '-'}</td>
+      <td class="muted">${escapeHtml(m.email || '-')}</td>
       <td class="muted">${m.joined_at}</td>
       <td style="font-weight:500;">${(m.base_amount/10000).toFixed(1)}만원</td>
       <td>${pickCount}건</td>
-      <td class="muted" style="font-size:12px;">${m.note || '-'}</td>
+      <td class="muted" style="font-size:12px;">${escapeHtml(m.note || '-')}</td>
       <td>
         <div style="display:flex;gap:6px;">
           ${currentUserIsAdmin ? `<button class="btn" style="font-size:11px;padding:3px 10px;" onclick="editMember('${m.id}')">수정</button>` : ''}
-          ${currentUserIsAdmin ? `<button class="btn" style="font-size:11px;padding:3px 10px;color:var(--up);border-color:var(--up);" onclick="confirmDeactivate('${m.id}','${m.name}')">탈퇴</button>` : ''}
+          ${currentUserIsAdmin ? `<button class="btn" style="font-size:11px;padding:3px 10px;color:var(--up);border-color:var(--up);" onclick="confirmDeactivate('${m.id}',this.dataset.name)" data-name="${escapeHtml(m.name)}">탈퇴</button>` : ''}
         </div>
       </td>
     </tr>`;
@@ -307,7 +386,12 @@ function closeModal() {
   document.getElementById('confirmModal').style.display = 'none';
 }
 
-init();
+init().catch(()=>{
+  const banner=document.getElementById('adminBanner');
+  banner.style.display='block';
+  banner.textContent='회원 자료 조회 실패 · 새로고침 후 다시 확인하세요.';
+  document.getElementById('addMemberBtn').disabled=true;
+});
 </script>
 </body>
 </html>

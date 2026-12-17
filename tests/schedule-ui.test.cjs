@@ -783,8 +783,10 @@ test('schedule UI cache versions stay aligned', () => {
     assert.equal(matches.length, 1, `${file}: stylesheet link`);
     assert.equal(matches[0][1], canonical, `${file}: CSS cache key`);
   }
+  const scheduleVersion = require('node:crypto').createHash('sha256')
+    .update(read('js/schedule-shared.js').replaceAll('\r\n','\n')).digest('hex').slice(0,12);
   for (const file of ['index.html', 'schedule-calendar.html', 'schedule-order.html']) {
-    assert.match(read(file), /js\/schedule-shared\.js\?v=20261127\.1/);
+    assert.equal(read(file).match(/js\/schedule-shared\.js\?v=([^"]+)"/)?.[1], scheduleVersion);
   }
   assert.doesNotMatch(read('app.html'), /js\/schedule-shared\.js/);
   const serviceWorker = read('sw.js');

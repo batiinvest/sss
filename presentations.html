@@ -148,11 +148,11 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=20261127.1"></script>
+<script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
-<script src="js/db.js?v=20261127.1"></script>
+<script src="js/db.js?v=2fba109d6be2"></script>
 <script>
 let allData  = [];
 let members  = [];
@@ -222,12 +222,8 @@ async function init() {
 }
 
 async function loadPresentationPageData() {
-  const [{ data: presentations }, memberData] = await Promise.all([
-    sb.from('presentations')
-      .select('*, members(name)')
-      .order('presented_at', { ascending: false })
-      .order('created_at',   { ascending: true }),
-    fetchMembers()
+  const [presentations,memberData]=await Promise.all([
+    fetchPresentations(),fetchMembers({strict:true})
   ]);
   return { presentations, members: memberData || [] };
 }

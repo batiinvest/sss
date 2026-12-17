@@ -5,9 +5,10 @@
   <link rel="icon" type="image/png" href="assets/sss-navy-180.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#081a3d">
+  <link rel="preconnect" href="https://xqqrxmxjvvzxcfxmqfks.supabase.co" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" as="script">
-  <link rel="stylesheet" id="appearance" href="appearance.css?v=20261213.14a">
+  <link rel="stylesheet" id="appearance" href="appearance.css?v=20261217.6">
   <script src="appearance.js?v=20261217.1"></script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -388,11 +389,12 @@ window.addEventListener('appinstalled',()=>{
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
-<script src="js/config.js?v=20261127.1"></script>
+<script src="fast-tabs.js?v=11e674808dbb"></script>
+<script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=20261127.1"></script>
-<script src="js/db.js?v=20261127.1"></script>
+<script src="js/db.js?v=2fba109d6be2"></script>
   <script src="js/pwa.js?v=20261127.1"></script>
 <script>
 (function reloadAfterServiceWorkerUpgrade() {
@@ -473,9 +475,9 @@ function routeFrameSrc(route, freshToken) {
   const parsed = normalizeRoute(route);
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
-  if (['more','mypage','fees','settle','index','members','picks','top-picks','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261217.5');
+  if (['more','mypage','fees','settle','index','members','picks','top-picks','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261217.6');
   if (freshToken) params.set('v', freshToken);
-  if (parsed.page === 'index') params.set('homeVersion','20261217.5');
+  if (parsed.page === 'index') params.set('homeVersion','20261217.6');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
   if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261217.1');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
@@ -527,6 +529,7 @@ function loadPage(route, options = {}) {
     return;
   }
 
+  const previousRoute=currentRoute;
   const menuNavigation = currentPage === 'more' || parsed.page === 'more';
   currentPage = parsed.page;
   currentRoute = parsed.route;
@@ -551,6 +554,26 @@ function loadPage(route, options = {}) {
     if(i===active)item.className='active';
     return item;
   }));
+  const change=globalThis.SssRuntime?.swap(frame,previousRoute,parsed.route,nextFrameSrc,options.force||refreshPending);
+  if(change){
+    const next=refreshFrame=change.next;
+    edited=0;
+    if(change.saved){
+      next.contentWindow.focus();
+      syncRouteFromFrame();
+      updateActiveNavigation(parsed.page);
+      refreshVisibleTab(next);
+    }else{
+      next.addEventListener('load',syncRouteFromFrame);
+      next.addEventListener('load',onFrameReady);
+      document.getElementById('pageWait').before(next);
+    }
+    return;
+  }
+  try{frame.contentWindow.sssResume=null}catch{}
+  frame.removeAttribute?.('aria-busy');
+  frame.epoch=globalThis.SssRuntime?.epoch;
+  frame.validUntil=Date.now()+300000;
   frame.classList.add('switching');
   // The parent has already recorded the menu transition.
   if (menuNavigation) frame.contentWindow.location.replace(nextFrameUrl);
@@ -567,7 +590,8 @@ function replaceRouteState(route) {
   history.replaceState({ page: parsed.page, route: parsed.route }, '', '#' + parsed.route);
 }
 
-function syncRouteFromFrame() {
+function syncRouteFromFrame(event) {
+  if(event&&event.target!==refreshFrame)return;
   const frame = document.getElementById('page-frame');
   if (frame.contentDocument?.URL === 'about:blank' && frame.src !== 'about:blank') return;
   frame.classList.remove('switching');
@@ -634,10 +658,13 @@ async function initApp() {
   }
   const session = await requireAuth();
   if (!session) return;
-  currentUserIsAdmin = await isAdmin();
+  globalThis.SssRuntime?.identify(session.user.id);
+  currentUserIsAdmin = ADMIN_EMAILS.includes(session.user.email);
   document.querySelectorAll('[data-admin-only]').forEach(el=>el.hidden=!currentUserIsAdmin);
   startNotices(session.user.id);
-  initSidebarAuth();
+  const wide=matchMedia('(min-width:769px)');
+  if(wide.matches)initSidebarAuth();
+  else wide.addEventListener('change',()=>initSidebarAuth(),{once:true});
 
   // 인증 완료 표시 (iframe에서 세션 공유 확인용)
   sessionStorage.setItem('app_authenticated', '1');
@@ -805,8 +832,8 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.16.1';
-const refreshFrame=document.getElementById('page-frame');
+const screenBuild='2026.12.18.1';
+let refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 
 const refreshURL=new URL(location.href);
@@ -817,6 +844,39 @@ if(refreshToken!==null){
   refreshURL.searchParams.delete('_fresh');
   history.replaceState(history.state,'',refreshURL.href);
 }
+async function refreshVisibleTab(frame){
+  const page=frame.contentWindow, doc=frame.contentDocument;
+  const resume=page?.sssResume;
+  if(!resume || frame!==refreshFrame || frame.hasAttribute('aria-busy'))return;
+  frame.setAttribute('aria-busy','true');
+  page.sssResume=null;
+  try{
+    await resume();
+    doc.getElementById('tabRetry')?.remove();
+  }catch{
+    if(frame.contentDocument!==doc)return;
+    const warning=doc.getElementById('tabRetry')||doc.createElement('div');
+    warning.id='tabRetry';
+    warning.setAttribute('role','alert');
+    warning.style.cssText='position:sticky;top:0;z-index:1000;background:#fff2cf;color:#633b00;padding:12px;text-align:center';
+    warning.textContent='최근 조회 실패 · 이전 자료가 포함될 수 있습니다. ';
+    const button=doc.createElement('button');
+    button.textContent='다시 조회';
+    button.onclick=()=>refreshVisibleTab(frame);
+    warning.append(button);doc.body.prepend(warning);
+  }finally{
+    if(frame.isConnected&&frame.contentDocument===doc){
+      page.sssResume=resume;
+      frame.removeAttribute('aria-busy');
+    }
+  }
+}
+window.addEventListener('online',()=>{
+  const doc=refreshFrame.contentDocument;
+  if(edited||!doc||doc.querySelector('dialog[open],.modal-overlay.active,input:focus,textarea:focus'))return;
+  globalThis.SssRuntime?.clear();
+  refreshVisibleTab(refreshFrame);
+});
 function showRefresh(message,ms=0){
   clearTimeout(refreshTimer);
   refreshStatus.textContent=message;refreshStatus.hidden=!message;
@@ -867,7 +927,9 @@ function attachPull(doc){
     const run=ready&&top()&&!e.touches.length;stop();if(run)refreshScreenNow();
   },{passive:true});
 }
-refreshFrame.addEventListener('load',()=>{
+refreshFrame.addEventListener('load',onFrameReady);
+function onFrameReady(event){
+  if(event.target!==refreshFrame)return;
   const doc=refreshFrame.contentDocument;
   if(!doc?.body||doc.URL==='about:blank'||!doc.querySelector('.main,main,.layout'))return;
   edited=0;
@@ -894,7 +956,7 @@ refreshFrame.addEventListener('load',()=>{
       showRefresh('화면 맨 위에서 아래로 당겨 새로고침하세요',1500);
     }}catch{}
   }
-});
+}
 if(refreshPending){
   showRefresh('화면을 새로고치는 중…');
   setTimeout(()=>{if(refreshPending){refreshPending=false;showRefresh('화면을 확인하지 못했습니다. 다시 시도하세요.',3500)}},15000);

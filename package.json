@@ -4,6 +4,8 @@
   "private": true,
   "description": "SSS study fund web app packaged with Capacitor",
   "scripts": {
+    "version:web": "node scripts/version-web.mjs",
+    "precap:prepare": "npm run version:web",
     "test": "node --test tests/*.test.cjs",
     "cap:prepare": "node scripts/prepare-capacitor-web.mjs",
     "cap:sync": "npm run cap:prepare && cap sync ios",

@@ -8,7 +8,7 @@
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
   <link rel="stylesheet" href="css/fund.css?v=20261212.2">
 <link rel="stylesheet" href="study-charts.css?v=20261217.5">
-<script src="study-charts.js?v=20261217.5"></script>
+<script src="study-charts.js?v=20261217.6"></script>
 </head>
 <body>
 <div class="layout layout-page"><main class="main">
@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="invest.css?v=20261215.8">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
 <style>#ivTotals #fundTrend{color:var(--muted);--plot:var(--accent);padding:12px}#ivTotals #fundTrend strong{color:var(--text)}</style>
-<script src="asset-history.js?v=20261217.5"></script>
+<script src="asset-history.js?v=acd0d5fb04e7"></script>
 <script src="invest.js?v=19"></script>
 <nav class="fund-nav sss-invest" aria-label="투자 메뉴">
 <button data-fund="members"  onclick="navigateToAppRoute('members')">투자 현황</button>
@@ -53,7 +53,7 @@
 <div class="order-msg" role="status" id="deskMsg"></div>
 <div id="deskForm"></div><div class="iv-switch" id="deskViews" aria-label="매매 내역 구분"><button data-view="active" aria-pressed="true">진행 중</button><button data-view="past" aria-pressed="false">주문 내역</button><button data-view="fills" aria-pressed="false">체결 내역</button></div><div id="deskList"></div>
 </div></details>
-  <div id="fundPanel" role="region" aria-label="투자 현황">장부를 불러오는 중입니다.</div>
+  <div id="fundPanel" role="region" aria-label="투자 현황"><div class="sss-loading-card" role="status" aria-label="불러오는 중"></div></div>
 <details class="iv-help" id="deskHelp" hidden><summary>주문 유의사항</summary><p>본인 배정 예수금과 매도 가능 수량 내에서 주문하세요. 최종 확인하면 관리자 승인 없이 공용 토스증권 계좌로 지정가 주문이 전송됩니다. 주문 접수 후 체결 여부를 확인하세요.</p><div class="note">토스 동기화 후 주문 처리 시점부터 7일 이내의 동일 참여자·종목·방향·수량 및 지정가 조건에 맞는 체결 한 건을 대조합니다. 부분 체결이나 연결되지 않은 거래는 관리자가 확인하세요. SSS에서 종료해도 토스 주문은 취소되지 않습니다.</div></details>
 <details class="iv-help" id="deskAdmin" hidden><summary>관리자 · 사용량 및 계좌 연결</summary><div class="note" hidden id="deskBudget" role="status"></div>
 <button type="button" hidden id="deskCheck">주문 없이 계좌 연결 확인</button></details>
@@ -63,13 +63,16 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=20261127.1"></script>
+<script>
+try { window.supabase=window.parent.supabase; } catch {}
+if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
+</script>
+<script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=20261127.1"></script>
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
 <script src="js/services/price-service.js?v=20260811.1"></script>
-<script src="js/db.js?v=20261127.1"></script>
+<script src="js/db.js?v=2fba109d6be2"></script>
 <script>
 let members = [];
 let allTrades = [];
@@ -78,6 +81,7 @@ let settlements = [];
 let memberPriceMap = {};
 let money = {};
 function cashPanel(cash,valuations){
+  if(money.unavailable)return '<p role="alert" class="fund-note">토스 조회 실패 · '+(money.checked?'이전 조회 자료 사용 중 ('+new Date(money.checked).toLocaleString('ko-KR')+')':'SSS 장부 기준')+' · 새로고침해 주세요.</p>';
   if(!money.checked)return '<p class="fund-note">토스 금액 대조 자료가 없습니다. SSS 장부 기준입니다.</p>';
   const stamp=new Date(money.checked).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
   const totals=new Map();
@@ -230,16 +234,6 @@ function showPerson(i){
   renderMemberCards();
   if(expandedId)focusPerson();
   else document.getElementById('person-'+i)?.focus();
-}
-
-async function readLedgerRows(table, columns, date) {
-  const rows=[];
-  for(let start=0;;start+=500){
-    const {data,error}=await sb.from(table).select(columns).order(date,{ascending:false}).order('id').range(start,start+499);
-    if(error)throw error;
-    rows.push(...data);
-    if(data.length<500)return rows;
-  }
 }
 
 let deskAccess=null;
@@ -492,6 +486,10 @@ function setupTradeDesk(){
    msg(feedback[status]||feedback.offline);busy=false;
  };
  el('Reload').onclick=()=>load();
+ // Reconcile after connectivity returns. Never replay a submit or approval.
+ window.addEventListener('online',()=>{
+   if(requestView&&!busy&&!root.querySelector('input:focus,textarea:focus'))load();
+ });
  if(requestView){skipToggle=true;root.open=true}
  root.ontoggle=()=>{if(skipToggle){skipToggle=false;return}if(root.open)load()};
  document.getElementById('memberCards').addEventListener('click',e=>{
@@ -500,7 +498,7 @@ function setupTradeDesk(){
  });
  let refreshing=false;
  async function refreshBadge(){
-   if(!data?.admin||busy||refreshing||document.hidden)return;
+   if(!data?.admin||busy||refreshing||document.hidden||window.frameElement?.style.display==='none')return;
    refreshing=true;const version=revision;
    try{
      const fresh=await call({});
@@ -512,18 +510,27 @@ function setupTradeDesk(){
  setInterval(refreshBadge,60000);
  document.addEventListener('visibilitychange',refreshBadge);
  load();
+ return load;
+}
+function updateMoney(snapshot){
+  if(snapshot.error)money={...money,unavailable:true};
+  else money=snapshot.data||{};
+}
+async function loadLedger() {
+  const [snapshot,owners,positions,paid,traded]=await Promise.all([
+    sb.rpc('sss_toss_money'),
+    fetchMembers({strict:true}),
+    fetchTradePositions(),
+    fetchSettlements(),
+    fetchAllTrades(),
+  ]);
+  updateMoney(snapshot);
+  [members,allPicks,settlements,allTrades]=[owners,positions,paid,traded];
 }
 async function init() {
   await requireAuth();
-  const snapshot=await sb.rpc('sss_toss_money');
-  money=snapshot.data||{};
   document.querySelector('[data-fund="'+(requestView?'manage':'members')+'"]').setAttribute('aria-current','page');
-  [members, allPicks, settlements, allTrades] = await Promise.all([
-    fetchMembers({strict:true}),
-    fetchTradePositions(),
-    readLedgerRows("settlements","*, picks:trade_accounts(stock_name)","settled_at"),
-    readLedgerRows("trades","*, members(name)","traded_at"),
-  ]);
+  await loadLedger();
   document.querySelector('.member-price-actions').hidden=requestView;
   document.getElementById('desk').hidden=!requestView;
   document.getElementById('ivManage').hidden=!requestView;
@@ -532,11 +539,15 @@ async function init() {
   document.getElementById('deskHelp').hidden=!requestView;
   document.getElementById('deskWarning').hidden=document.getElementById('deskForm').hidden;
   document.getElementById('memberCards').hidden=requestView;
-  setupTradeDesk();
+  const reloadDesk=setupTradeDesk();
   expandedId=fundParams.get('member');
   renderMemberCards();
   if(tradeView)document.getElementById('fundPanel').scrollIntoView();
   else await refreshMemberPrices();
+  if(!requestView)window.sssResume=async()=>{
+    await loadLedger();
+    await Promise.all([reloadDesk(),refreshMemberPrices()]);
+  };
   if(fundParams.get('reconcile')==='1') Array.from(document.querySelectorAll('.fund-box h2')).find(h=>h.textContent.includes('토스 대조'))?.scrollIntoView({block:'start'});
   if(expandedId&&!document.getElementById('desk').open)focusPerson();
 }
@@ -776,8 +787,8 @@ async function refreshMemberPrices(options = {}) {
   status.textContent = codes.length ? '현재가 조회 중…' : '현재가 조회 대상이 없습니다.';
 
   try {
-    if(announce){const fresh=await sb.rpc('sss_toss_money');if(fresh.data)money=fresh.data;}
-    memberPriceMap=codes.length?await investmentQuotes(codes,fetchPriceMapByCodes(codes),money):{};
+    if(announce){const fresh=await sb.rpc('sss_toss_money');updateMoney(fresh);}
+    memberPriceMap=codes.length?await investmentQuotes(codes,announce||requestView?fetchPriceMapByCodes(codes):displayPrices(codes,()=>fetchPriceMapByCodes(codes)),money):{};
     const valuations = renderMemberCards();
     const holdingCount = valuations.reduce((sum, valuation) => sum + valuation.holdingCount, 0);
     const matchedCount = valuations.reduce((sum, valuation) => sum + valuation.priceMatchedCount, 0);

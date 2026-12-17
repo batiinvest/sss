@@ -22,7 +22,20 @@ window.APP_PUBLIC_URL = '';
 
 // ── Supabase 클라이언트 초기화
 const { createClient } = supabase;
-const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
+const sharedRuntime = (()=>{try{return window.parent?.SssRuntime}catch{return null}})();
+const sb = sharedRuntime?.client || createClient(SUPABASE_URL, SUPABASE_ANON,
+  sharedRuntime ? {global:{fetch:sharedRuntime.request}} : undefined);
+if(sharedRuntime && window===window.parent)sharedRuntime.client=sb;
+function sharedRead(key,ms,load){
+  return sharedRuntime ? sharedRuntime.read(key,ms,load) : load();
+}
+function displayPrices(codes,load){
+  return sharedRead('prices:'+Array.from(new Set(codes)).sort().join(','),30000,async()=>{
+    const rows=await load();
+    if(codes.length&&!Object.keys(rows).length)return null;
+    return rows;
+  }).then(value=>value||{});
+}
 
 // ── 공통 유틸리티
 const won  = (n) => n != null ? Number(n).toLocaleString('ko-KR') + '원' : '-';
@@ -270,18 +283,23 @@ async function isAdmin() {
 let _currentMember = undefined;
 
 async function getCurrentMember() {
-  if (_currentMember !== undefined) return _currentMember;
+  if (_currentMember !== undefined && !sharedRuntime) return _currentMember;
+  return sharedRead('profile',600000,lookupMember);
+}
+async function lookupMember(){
   const { data } = await sb.auth.getSession();
   const email = data?.session?.user?.email;
   if (!email) { _currentMember = null; return null; }
 
   // 1차: 이메일 직접 조회
-  let { data: member } = await sb.from('members').select('*').eq('email', email).maybeSingle();
+  let { data: member,error } = await sb.from('members').select('*').eq('email', email).maybeSingle();
+  if(error)throw error;
 
   // 2차: @study.local 형식 처리
   if (!member && email.endsWith('@study.local')) {
     const userId = email.replace('@study.local', '');
-    const { data: m2 } = await sb.from('members').select('*').ilike('email', userId + '@%').maybeSingle();
+    const { data: m2,error:lookupError } = await sb.from('members').select('*').ilike('email', userId + '@%').maybeSingle();
+    if(lookupError)throw lookupError;
     member = m2;
   }
 
@@ -292,6 +310,7 @@ async function getCurrentMember() {
 // ── 사이드바 권한 제어 + 미니 프로필 카드
 async function initSidebarAuth() {
   try {
+    if(!document.getElementById('sideProfile'))return;
     const [admin, me] = await Promise.all([isAdmin(), getCurrentMember()]);
 
     // 관리자 메뉴 토글
@@ -366,10 +385,12 @@ async function initSidebarAuth() {
     setup();
   }
 
+  if(sharedRuntime && window!==window.parent)return;
   sb.auth.onAuthStateChange((event, session) => {
+    sharedRuntime?.identify(session?.user?.id);
     if (session) {
       _currentMember = undefined;
-      initSidebarAuth();
+      if(!sharedRuntime && document.getElementById('sideProfile'))initSidebarAuth();
     }
   });
 })();

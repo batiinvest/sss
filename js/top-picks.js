@@ -15,9 +15,16 @@ document.getElementById('ideaMode').onclick=e=>{
   renderIdeas();
 };
 async function reloadIdeas() {
-  ideas = await fetchAllPicks({}, { strict: true });
+  const select=document.getElementById('ideaMember');
+  const selected=select.value;
+  [ideas,ideaMembers]=await Promise.all([fetchAllPicks({},{strict:true}),fetchMembers({strict:true})]);
+  select.replaceChildren(new Option('전체 담당자',''),...ideaMembers.map(m=>new Option(m.name,m.id)));
+  select.value=ideaMembers.some(m=>String(m.id)===selected)?selected:'';
+  await priceIdeas();
+}
+async function priceIdeas() {
   const codes=[...new Set(ideas.map(x=>x.stock_code).filter(Boolean))];
-  try{ideaPrices=await investmentQuotes(codes,fetchCurrentPrices(codes))}catch{ideaPrices={}}
+  try{ideaPrices=await investmentQuotes(codes,displayPrices(codes,()=>fetchCurrentPrices(codes)))}catch{ideaPrices={}}
   renderIdeas();
 }
 function stepIdeaMonth(delta) {
@@ -86,7 +93,10 @@ function openPickForm(options = {}) {
 async function initIdeas() {
   if (!await requireAuth()) return;
   try {
-    [ideaMembers, ideaMe, ideaAdmin] = await Promise.all([fetchMembers({ strict: true }), getCurrentMember(), isAdmin()]);
+    [ideaMembers, ideaMe, ideaAdmin, ideas] = await Promise.all([
+      sharedRead('directory',0,()=>fetchMembers({ strict:true })), getCurrentMember(), isAdmin(),
+      sharedRead('ideas',0,()=>fetchAllPicks({}, { strict:true }))
+    ]);
     sb.rpc('sss_trade_desk',{p:{}}).then(r=>investBadge(r.data),()=>{});
     const params = new URLSearchParams(location.search);
     document.getElementById('ideaMonth').value = params.get('month') || currentMonth();
@@ -95,7 +105,8 @@ async function initIdeas() {
     document.getElementById('newIdea').disabled = !ideaMe && !ideaAdmin;
     ModalPick.mount();
     ModalPick._onSubmit = reloadIdeas;
-    await reloadIdeas();
+    await priceIdeas();
+    window.sssResume=reloadIdeas;
     const target = ideas.find(row => String(row.pick_id || row.id) === params.get('id'));
     if (target) {
       document.getElementById('ideaMonth').value = target.month;
@@ -107,6 +118,7 @@ async function initIdeas() {
       else await openPickForm();
     }
   } catch (error) {
+    document.getElementById('ideaList').replaceChildren();
     document.getElementById('ideaNotice').textContent = '탑픽을 불러오지 못했습니다. 새로고침해 주세요. ' + (error.message || '');
   }
 }

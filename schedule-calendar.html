@@ -139,7 +139,7 @@
     <div class="card schedule-upcoming-card">
       <div class="card-head"><div class="card-title" id="nextStudyTitle">다음 스터디</div><span class="schedule-card-hint">한국 시간</span></div>
       <div id="upcomingList">
-        <div class="muted" style="text-align:center;padding:1.5rem;">불러오는 중...</div>
+        <div class="sss-loading-card" role="status" aria-label="불러오는 중"></div>
       </div>
     </div>
   </div>
@@ -220,13 +220,16 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=20261127.1"></script>
+<script>
+try { window.supabase=window.parent.supabase; } catch {}
+if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
+</script>
+<script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
-<script src="js/db.js?v=20261127.1"></script>
-<script src="js/schedule-shared.js?v=20261127.1"></script>
+<script src="js/db.js?v=2fba109d6be2"></script>
+<script src="js/schedule-shared.js?v=d474d088faf0"></script>
 <script>
 // ← 공통 변수는 js/schedule-shared.js 참조
 
@@ -540,12 +543,11 @@ async function init() {
   await requireAuth();
   [scheduleAdmin, studyMember] = await Promise.all([isAdmin(),getCurrentMember().catch(()=>null)]);
   document.documentElement.classList.toggle('can-schedule',scheduleAdmin);
-  checkDBConnection();
+  document.getElementById('db-banner')?.remove();
   _loadCalState();   // 발표순서에서 이동한 달 상태 복원
 
   try {
-    await loadSharedData();   // js/schedule-shared.js
-    const savedOrder = await getConfigStrict('pres_order');
+    const [,savedOrder] = await Promise.all([loadSharedData(),getConfigStrict('pres_order')]);
     presOrder = normalizePresentationOrder(members, savedOrder).map(member => member.id);
     const orderedMembers = normalizePresentationOrder(members, presOrder);
     await syncLoadedPastPresentations(orderedMembers);
@@ -590,6 +592,16 @@ async function init() {
   renderScheduleList();
 
   const routeParams = new URLSearchParams(location.search);
+  if(scheduleDataReady)window.sssResume=async()=>{
+    const [dates,active,records,order]=await Promise.all([
+      fetchSchedules({strict:true}),fetchMembers({strict:true}),
+      readAllRows(()=>sb.from('presentations').select('*, members(name)',{count:'exact'}).order('created_at')),
+      getConfigStrict('pres_order'),loadPresentationManualRosters()
+    ]);
+    schedules=dates;members=active;presentations=records;
+    presOrder=normalizePresentationOrder(active,order).map(m=>m.id);
+    renderCalendar();renderUpcoming();renderScheduleList();
+  };
   const sharedScheduleId = routeParams.get('schedule');
   if (sharedScheduleId) {
     setTimeout(() => showDetail(sharedScheduleId), 0);

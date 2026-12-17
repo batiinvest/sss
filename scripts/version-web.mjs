@@ -1,0 +1,25 @@
+import {createHash} from 'node:crypto';
+import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {join} from 'node:path';
+
+const root=fileURLToPath(new URL('../',import.meta.url));
+const read=name=>readFileSync(join(root,name),'utf8');
+const hash=source=>createHash('sha256').update(source.replaceAll('\r\n','\n')).digest('hex').slice(0,12);
+const check=process.argv.includes('--check');
+function update(name,source){
+  if(source===read(name))return;
+  if(check)throw Error('Run npm run version:web to refresh '+name);
+  writeFileSync(join(root,name),source);
+}
+const pages=readdirSync(root).filter(name=>name.endsWith('.html')).sort();
+const digest=createHash('sha256');
+digest.update(read('sw.js').replace(/-notice5-ui[\da-f]+/,'-notice5-ui').replaceAll('\r\n','\n'));
+for(const page of pages){
+  const source=read(page).replace(/src="(js\/(?:config|db|schedule-shared|top-picks)\.js|asset-history\.js|fast-tabs\.js)\?v=[\w.-]+"/g,
+    (_,file)=>'src="'+file+'?v='+hash(read(file))+'"');
+  update(page,source);
+  digest.update(source.replaceAll('\r\n','\n'));
+}
+const build=digest.digest('hex').slice(0,12);
+update('sw.js',read('sw.js').replace(/-notice5-ui[\da-f]+/,'-notice5-ui'+build));

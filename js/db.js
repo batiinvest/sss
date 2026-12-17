@@ -1,3 +1,35 @@
+// Every page uses a fresh query. Reject partial ledgers before valuation.
+async function readAllRows(build) {
+  const rows=[], seen=new Set();
+  let total;
+  for (;;) {
+    const start=rows.length;
+    const query=build();
+    const paged=typeof query.range==='function';
+    const page=paged ? query.order('id').range(start,start+499) : query;
+    const {data,error,count}=await page;
+    if(error)throw error;
+    if(!Array.isArray(data))throw Error('목록 조회 실패');
+    if(count!=null){
+      if(total!=null && total!==count)throw Error('조회 중 자료가 변경됐습니다.');
+      total=count;
+    }
+    for(const row of data){
+      if(row.id!=null && seen.has(row.id))throw Error('중복된 자료가 감지됐습니다.');
+      seen.add(row.id);
+      rows.push(row);
+    }
+    if(total==null ? data.length<500 : rows.length===total)return rows;
+    if(!paged)throw Error('전체 범위 조회를 지원하지 않습니다.');
+    if(!data.length || rows.length>total)throw Error('전체 자료를 확인하지 못했습니다.');
+  }
+}
+
+function readLedgerRows(table, columns, date) {
+  const load=()=>readAllRows(()=>sb.from(table).select(columns,{count:'exact'}).order(date,{ascending:false}));
+  return typeof sharedRead==='function' ? sharedRead('ledger:'+table+':'+columns+':'+date,0,load) : load();
+}
+
 // ============================================================
 // js/db.js  v20260427
 // 현재가: stock_prices 테이블에서 읽기 (Edge Function 불필요)
@@ -17,7 +49,7 @@ async function fetchMembers(opts = {}) {
 }
 
 async function fetchMemberStats() {
-  const [members, settlements] = await Promise.all([fetchMembers(), fetchSettlements()]);
+  const [members, settlements] = await Promise.all([fetchMembers({strict:true}), fetchSettlements()]);
   const profitByMember = new Map();
   for (const s of settlements) {
     profitByMember.set(s.member_id, (profitByMember.get(s.member_id) || 0) + (s.net_profit || 0));
@@ -51,17 +83,17 @@ async function deactivateMember(id) {
 
 // ── 탑픽
 async function fetchPicksByMonth(month) {
-  const { data, error } = await sb.from('investment_ideas').select('*').eq('month', month).order('submitted_at');
-  if (error) { console.error('fetchPicksByMonth:', error); return []; }
+  const data=await readAllRows(()=>sb.from('investment_ideas').select('*',{count:'exact'}).eq('month',month).order('submitted_at'));
   return typeof attachCorporatePositions === 'function' ? attachCorporatePositions(data) : data;
 }
 
 async function fetchAllPicks(filters = {}, opts = {}) {
-  let q = sb.from('investment_ideas').select('*');
-  if (filters.member_id) q = q.eq('member_id', filters.member_id);
-  if (filters.status)    q = q.eq('status', filters.status);
-  const { data, error } = await q.order('month', { ascending: false });
-  if (error) { if (opts.strict) throw error; console.error('fetchAllPicks:', error); return []; }
+  const data=await readAllRows(()=>{
+    let q = sb.from('investment_ideas').select('*',{count:'exact'});
+    if (filters.member_id) q = q.eq('member_id', filters.member_id);
+    if (filters.status)    q = q.eq('status', filters.status);
+    return q.order('month', { ascending: false });
+  });
   return typeof attachCorporatePositions === 'function' ? attachCorporatePositions(data) : data;
 }
 
@@ -73,10 +105,11 @@ async function submitPick(payload) {
 
 // Actual positions are independent of monthly investment ideas.
 async function fetchTradePositions(filters = {}, opts = {}) {
-  let q = sb.from('trade_positions').select('*');
-  if (filters.member_id) q = q.eq('member_id', filters.member_id);
-  const { data, error } = await q.order('submitted_at', { ascending: false });
-  if (error) throw error; // Never present missing accounting data as an empty portfolio.
+  const data=await readAllRows(()=>{
+    let q = sb.from('trade_positions').select('*',{count:'exact'});
+    if (filters.member_id) q = q.eq('member_id', filters.member_id);
+    return q.order('submitted_at', { ascending: false });
+  });
   const rows = await attachCorporatePositions(data || []);
   return filters.status ? rows.filter(row => row.status === filters.status) : rows;
 }
@@ -105,14 +138,8 @@ async function fetchRawPriceMap(codes) {
 }
 
 async function fetchLatestPriorPicks(month, fields = '*') {
-  const { data, error } = await sb.from('investment_ideas')
-    .select(fields)
-    .lt('month', month)
-    .order('month', { ascending: false });
-  if (error) {
-    console.error('fetchLatestPriorPicks:', error);
-    return [];
-  }
+  const data=await readAllRows(()=>sb.from('investment_ideas')
+    .select(fields,{count:'exact'}).lt('month',month).order('month',{ascending:false}));
 
   const latestByMember = new Map();
   for (const pick of data || []) {
@@ -236,12 +263,28 @@ async function fetchTrades(limit = 30, opts = {}) {
   return data;
 }
 
+// Apply filters before pagination so older matching trades are never hidden.
+async function fetchTradeHistory({ memberId = '', type = '', from = '', to = '', page = 0 } = {}) {
+  if (!Number.isInteger(page) || page < 0) throw new Error('조회 페이지를 확인하세요.');
+  const dayStart = day => {
+    const time = new Date(day + 'T00:00:00+09:00');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(time.getTime()) || time.toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }) !== day) throw new Error('조회 날짜를 확인하세요.');
+    return time.getTime();
+  };
+  if (from && to && from > to) throw new Error('시작일은 종료일보다 늦을 수 없습니다.');
+  let query = sb.from('trades').select('*, members(name)', { count: 'exact' });
+  if (memberId) query = query.eq('member_id', memberId);
+  if (type) query = query.eq('trade_type', type);
+  if (from) query = query.gte('traded_at', new Date(dayStart(from)).toISOString());
+  if (to) query = query.lt('traded_at', new Date(dayStart(to) + 86400000).toISOString());
+  const { data, error, count } = await query.order('traded_at', { ascending: false })
+    .order('created_at', { ascending: false }).order('id', { ascending: false }).range(page * 50, page * 50 + 49);
+  if (error) throw error;
+  return { data: data || [], count: count || 0 };
+}
+
 async function fetchAllTrades() {
-  const { data, error } = await sb.from('trades')
-    .select('*, members(name)')
-    .order('traded_at', { ascending: false });
-  if (error) { console.error('fetchAllTrades:', error); return []; }
-  return data;
+  return readLedgerRows('trades','*, members(name)','traded_at');
 }
 
 async function submitTrade(payload) {
@@ -253,11 +296,7 @@ async function submitTrade(payload) {
 
 // ── 결산
 async function fetchSettlements() {
-  const { data, error } = await sb.from('settlements')
-    .select('*, members(name), picks:trade_accounts(stock_name)')
-    .order('settled_at', { ascending: false });
-  if (error) { console.error('fetchSettlements:', error); return []; }
-  return data;
+  return readLedgerRows('settlements','*, members(name), picks:trade_accounts(stock_name)','settled_at');
 }
 
 async function submitSettlement(payload) {
@@ -304,13 +343,7 @@ async function fetchStockPrices() {
 
 // ── 일정
 async function fetchSchedules(opts = {}) {
-  const { data, error } = await sb.from('schedules').select('*').order('event_date', { ascending: true });
-  if (error) {
-    if (opts.strict) throw error;
-    console.error('fetchSchedules:', error.message);
-    return [];
-  }
-  return data ?? [];
+  return readAllRows(()=>sb.from('schedules').select('*',{count:'exact'}).order('event_date',{ascending:true}));
 }
 
 async function submitSchedule(payload) {
@@ -427,14 +460,13 @@ async function fetchAnnualSettlements() {
 
 // ── 발표 히스토리 (전체 / 필터)
 async function fetchPresentations(filters = {}) {
-  let q = sb.from('presentations').select('*, members(name)');
-  if (filters.member_id) q = q.eq('member_id', filters.member_id);
-  if (filters.status)    q = q.eq('status', filters.status);
-  if (filters.category)  q = q.eq('category', filters.category);
-  const { data, error } = await q
-    .order('presented_at', { ascending: false })
-    .order('created_at',   { ascending: true });
-  if (error) { console.error('fetchPresentations:', error); return []; }
+  const data=await readAllRows(()=>{
+    let q = sb.from('presentations').select('*, members(name)',{count:'exact'});
+    if (filters.member_id) q = q.eq('member_id', filters.member_id);
+    if (filters.status)    q = q.eq('status', filters.status);
+    if (filters.category)  q = q.eq('category', filters.category);
+    return q.order('presented_at',{ascending:false}).order('created_at',{ascending:true});
+  });
   return data || [];
 }
 

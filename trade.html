@@ -90,6 +90,7 @@
             <div class="trade-section-label"><span>01</span> 종목 선택</div>
             <label class="sr-only" for="sell-pick">매도할 보유 종목</label>
             <select id="sell-pick"><option value="">담당자를 먼저 선택하세요</option></select>
+            <button type="button" class="btn trade-sell-all" id="sellAllBtn" onclick="fillAllSellQuantity()" disabled>전량 매도</button>
             <div id="sellAvailable" class="trade-available" role="status">매도 가능 수량: 종목을 선택하세요.</div>
             <p id="sellPickHelp" class="trade-help" role="status">선택한 매도일 기준으로 매도 가능 수량을 확인합니다.</p>
           </div>
@@ -100,6 +101,7 @@
               <div class="form-group"><label for="sell-qty">매도 수량 <span>(주)</span></label><input type="number" id="sell-qty" min="1" inputmode="numeric" placeholder="예: 5" oninput="calcSellReturn()"></div>
             </div>
           </div>
+          <div id="sellQuantityError" class="field-error" role="status"></div>
           <div class="trade-summary" aria-live="polite"><div class="trade-total-line"><span>매도 금액</span><strong id="sellAmount">—</strong></div>
             <div class="trade-estimate"><span>예상 손익 <strong id="sellProfit">—</strong></span><span>수익률 <strong id="sellReturn">—</strong></span></div>
             <p>수수료·세금 차감 전 예상 금액</p></div>
@@ -113,8 +115,8 @@
     <!-- 전체 매매 내역 -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title">최근 매매 내역 (최대 50건)</div>
-        <div class="desktop-filter-controls" style="display:flex;gap:6px;">
+        <div class="card-title">매매 내역</div>
+        <div class="trade-history-filters">
           <select id="tradeFilterMember" aria-label="매매 담당자 필터" onchange="filterTrades()" style="font-size:12px;padding:4px 8px;width:auto;">
             <option value="">전체 참여자</option>
           </select>
@@ -123,8 +125,11 @@
             <option value="buy">매수</option>
             <option value="sell">매도</option>
           </select>
+          <label>시작일 <input type="date" id="tradeFilterFrom" onchange="filterTrades()"></label>
+          <label>종료일 <input type="date" id="tradeFilterTo" onchange="filterTrades()"></label>
         </div>
       </div>
+      <div class="trade-history-pager"><button type="button" class="btn" id="historyPrev" onclick="filterTrades(historyPage - 1)" disabled>이전</button><span id="historyStatus" role="status"></span><button type="button" class="btn" id="historyNext" onclick="filterTrades(historyPage + 1)" disabled>다음</button></div>
       <div id="mobileTradeHistory" class="mobile-stock-list"></div>
       <div class="table-wrap desktop-table-on-mobile">
         <table>
@@ -146,10 +151,10 @@
 <div id="toast" class="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=20261127.1"></script>
+<script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=20261127.1"></script>
-<script src="js/db.js?v=20261127.1"></script>
+<script src="js/db.js?v=2fba109d6be2"></script>
 <script>
 let selectedBuyStock = null;
 let members  = [];
@@ -159,6 +164,9 @@ let me    = null;
 let admin = false;
 let availableSellQuantity = 0;
 let sellBalanceRequest = 0;
+let sellBalanceReady = false;
+let historyPage = 0;
+let historyRequest = 0;
 const tradeParams = new URLSearchParams(location.search);
 
 async function init() {
@@ -177,10 +185,9 @@ async function init() {
 
   // 멤버·탑픽·거래 내역·본인정보 병렬 로드
   try {
-    [members, allPicks, allTrades, me, admin] = await Promise.all([
+    [members, allPicks, me, admin] = await Promise.all([
     fetchMembers({ strict: true }),
     fetchTradePositions({}, { strict: true }),
-    fetchTrades(50, { strict: true }),
     getCurrentMember(),
     isAdmin(),
   ]);
@@ -208,7 +215,7 @@ async function init() {
   document.getElementById('sell-member').addEventListener('change', () => updatePickSelect('sell'));
   document.getElementById('sell-pick').addEventListener('change', loadAvailableSellQuantity);
 
-  renderTrades(allTrades);
+  await filterTrades();
 
   // 자동 선택 후 pick 목록 갱신
   if (me) {
@@ -330,6 +337,7 @@ function updatePickSelect(type) {
 
 function setBuyStockMode(mode) {
   const existing = mode === 'existing';
+  if (document.getElementById(existing ? 'buyExistingMode' : 'buySearchMode').getAttribute('aria-pressed') === 'true') return;
   document.getElementById('buySearchPanel').hidden = existing;
   document.getElementById('buyExistingPanel').hidden = !existing;
   document.getElementById('buySearchMode').setAttribute('aria-pressed', String(!existing));
@@ -371,6 +379,8 @@ async function loadAvailableSellQuantity() {
   const date = document.getElementById('sell-date').value;
   const message = document.getElementById('sellAvailable');
   availableSellQuantity = 0;
+  sellBalanceReady = false;
+  document.getElementById('sellAllBtn').disabled = true;
   document.getElementById('sell-qty').max = '0';
   const option = document.getElementById('sell-pick').selectedOptions[0];
   if (option) option.dataset.buy = '';
@@ -389,17 +399,25 @@ async function loadAvailableSellQuantity() {
       if (token !== sellBalanceRequest || document.getElementById('sell-pick').value !== pickId || document.getElementById('sell-date').value !== date) return;
       if (!Number.isFinite(Number(position.tradableQuantity)) || Number(position.tradableQuantity) < 0) throw new Error('매도 가능 수량이 올바르지 않습니다.');
       availableSellQuantity = Number(position.tradableQuantity);
+      sellBalanceReady = true;
+      document.getElementById('sellAllBtn').disabled = availableSellQuantity <= 0 || document.getElementById('sellSubmitBtn').disabled;
       document.getElementById('sell-qty').max = String(availableSellQuantity);
       document.getElementById('sell-pick').selectedOptions[0].dataset.buy = String(position.averagePrice);
       message.textContent = `매도 가능 ${availableSellQuantity.toLocaleString('ko-KR')}주 · 신주 미입고 ${Number(position.pendingQuantity).toLocaleString('ko-KR')}주`;
       calcSellReturn();
-      return;
+      return true;
     } catch (error) {
       if (token !== sellBalanceRequest) return;
       message.textContent = error.message;
       document.getElementById('sell-qty').max = '0';
       return;
     }
+}
+
+function fillAllSellQuantity() {
+  if (!sellBalanceReady || availableSellQuantity <= 0 || document.getElementById('sellAllBtn').disabled) return;
+  document.getElementById('sell-qty').value = String(availableSellQuantity);
+  calcSellReturn();
 }
 
 function calcBuyAmount() {
@@ -413,9 +431,11 @@ function calcSellReturn() {
   const sq = tradeInteger(document.getElementById('sell-qty').value) || 0;
   const pickOpt = document.getElementById('sell-pick').selectedOptions[0];
   const bp  = Number(pickOpt?.dataset?.buy) || 0;
-  document.getElementById('sellAmount').textContent = sp && sq ? won(sp * sq) : '—';
+  const valid = sellBalanceReady && sq <= availableSellQuantity;
+  document.getElementById('sellQuantityError').textContent = sellBalanceReady && sq > availableSellQuantity ? `매도 가능 수량 ${availableSellQuantity.toLocaleString('ko-KR')}주를 초과했습니다.` : '';
+  document.getElementById('sellAmount').textContent = valid && sp && sq ? won(sp * sq) : '—';
 
-  if (bp && sp && sq) {
+  if (valid && bp && sp && sq) {
     const r = ((sp - bp) / bp * 100).toFixed(2);
     const profit = (sp - bp) * sq;
     document.getElementById('sellReturn').innerHTML = `<span class="${rCls(r)}">${pct(r)}</span>`;
@@ -429,6 +449,7 @@ function calcSellReturn() {
 function setTradeFormBusy(type, busy) {
   document.querySelectorAll('#' + type + 'FormCard input, #' + type + 'FormCard select, #' + type + 'FormCard button')
     .forEach(element => { element.disabled = busy; });
+  if (type === 'sell') document.getElementById('sellAllBtn').disabled = busy || !sellBalanceReady || availableSellQuantity <= 0;
 }
 
 function tradeInteger(value) {
@@ -471,7 +492,7 @@ async function submitBuy() {
     await reloadTradeState('buy', memberId);
     toast('매수를 저장했습니다. 보유·완료 화면에서 확인할 수 있습니다.');
   } catch(e) {
-    setTradeError('buy', saved ? '매수는 저장됐지만 화면 갱신에 실패했습니다. 새로고침해 주세요.' : '매수 처리 결과를 확인하지 못했습니다. 같은 입력으로 재시도해 주세요. ' + (e.message || ''));
+    setTradeError('buy', saved ? '매수는 저장됐지만 화면 갱신에 실패했습니다. 새로고침해 주세요.' : await tradeFailureMessage(e));
   } finally {
     setTradeFormBusy('buy', false);
     button.disabled = false;
@@ -503,13 +524,10 @@ async function submitSell() {
   let saved = false;
 
   try {
-    // The transactional RPC validates quantity and resolves uncertain retries
-    // before checking the now-reduced balance. Only legacy writes precheck here.
-    if (!await corporateBackendAvailable()) {
-      await loadAvailableSellQuantity();
-      if (quantity > availableSellQuantity) {
-        return setTradeError('sell', `보유수량 ${availableSellQuantity.toLocaleString('ko-KR')}주를 초과해 매도할 수 없습니다.`);
-      }
+    // Resolve an uncertain original request before considering its reduced balance.
+    if (!await getPendingCorporateTrade()) {
+      if (!await loadAvailableSellQuantity()) return setTradeError('sell', '매도 가능 수량을 확인한 후 다시 시도하세요.');
+      if (quantity > availableSellQuantity) return setTradeError('sell', `매도 가능 수량 ${availableSellQuantity.toLocaleString('ko-KR')}주를 초과해 매도할 수 없습니다.`);
     }
     await submitTrade({ member_id: memberId, position_id: pickId, trade_type: 'sell',
       stock_name: pick.stock_name, price, quantity, note: note || null,
@@ -519,13 +537,20 @@ async function submitSell() {
     await reloadTradeState('sell', memberId);
     toast('매도를 저장했습니다. 남은 보유수량을 다시 계산했습니다.');
   } catch(e) {
-    setTradeError('sell', saved ? '매도는 저장됐지만 화면 갱신에 실패했습니다. 새로고침해 주세요.' : '매도 처리 결과를 확인하지 못했습니다. 같은 입력으로 재시도해 주세요. ' + (e.message || ''));
+    setTradeError('sell', saved ? '매도는 저장됐지만 화면 갱신에 실패했습니다. 새로고침해 주세요.' : await tradeFailureMessage(e));
   } finally {
     setTradeFormBusy('sell', false);
     button.disabled = false;
     button.textContent = '매도 저장';
     await showPendingTrade();
   }
+}
+
+async function tradeFailureMessage(error) {
+  try {
+    if (await getPendingCorporateTrade()) return '처리 결과를 확인하지 못했습니다. 위의 미확인 거래 결과 확인 버튼을 눌러 주세요. ' + (error.message || '');
+  } catch (_) { return '거래 복구 정보를 확인하지 못했습니다. 새로고침 후 확인해 주세요. ' + (error.message || ''); }
+  return error.message || '저장하지 못했습니다. 입력값을 확인해 주세요.';
 }
 
 function tradeDateTime(date) {
@@ -547,8 +572,8 @@ function clearTradeInputs(type) {
 }
 
 async function reloadTradeState(type, memberId) {
-  [allPicks, allTrades] = await Promise.all([fetchTradePositions({}, { strict: true }), fetchTrades(50, { strict: true })]);
-  filterTrades();
+  allPicks = await fetchTradePositions({}, { strict: true });
+  await filterTrades();
   document.getElementById(type + '-member').value = memberId;
   updatePickSelect('buy');
   updatePickSelect('sell');
@@ -596,14 +621,32 @@ function renderTrades(trades) {
   }).join('');
 }
 
-function filterTrades() {
-  const memberId = document.getElementById('tradeFilterMember').value;
-  const type     = document.getElementById('tradeFilterType').value;
-  const filtered = allTrades.filter(t =>
-    (!memberId || t.member_id === memberId) &&
-    (!type     || t.trade_type === type)
-  );
-  renderTrades(filtered);
+async function filterTrades(page = 0) {
+  const token = ++historyRequest;
+  const prev = document.getElementById('historyPrev'), next = document.getElementById('historyNext');
+  const status = document.getElementById('historyStatus');
+  prev.disabled = next.disabled = true;
+  status.textContent = '내역을 불러오는 중…';
+  renderTrades([]);
+  try {
+    const result = await fetchTradeHistory({
+      memberId: document.getElementById('tradeFilterMember').value,
+      type: document.getElementById('tradeFilterType').value,
+      from: document.getElementById('tradeFilterFrom').value,
+      to: document.getElementById('tradeFilterTo').value,
+      page,
+    });
+    if (token !== historyRequest) return;
+    historyPage = page;
+    allTrades = result.data;
+    renderTrades(allTrades);
+    status.textContent = `총 ${result.count.toLocaleString('ko-KR')}건 · ${page + 1}페이지`;
+    prev.disabled = page === 0;
+    next.disabled = (page + 1) * 50 >= result.count;
+  } catch (error) {
+    if (token !== historyRequest) return;
+    status.textContent = '내역 조회 실패: ' + error.message;
+  }
 }
 
 

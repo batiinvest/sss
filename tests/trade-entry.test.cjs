@@ -17,7 +17,7 @@ function fixture(extra = {}) {
     return nodes.get(id);
   };
   const ctx = vm.createContext({ console, document: { getElementById: el }, allPicks: [], allTrades: [], members: [], admin: true,
-    sellBalanceRequest: 0, availableSellQuantity: 0, escapeHtml: value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
+    sellBalanceRequest: 0, sellBalanceReady: false, availableSellQuantity: 0, escapeHtml: value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
     calcSellReturn() {}, loadAvailableSellQuantity() {}, toast() {}, ...extra });
   return { ctx, el };
 }
@@ -148,4 +148,53 @@ test('strict trade-page data loads report errors instead of disguising them as a
   vm.runInContext(read('js/db.js'), ctx);
   await assert.rejects(ctx.fetchAllPicks({}, { strict: true }), /permission denied/);
   await assert.rejects(ctx.fetchTrades(50, { strict: true }), /permission denied/);
+});
+
+
+test('overselling suppresses misleading profits and full-sale fills only verified tradable shares', () => {
+  const {ctx,el}=fixture({sellBalanceReady:true,availableSellQuantity:22,won:String,rCls:()=>'',pct:String});
+  vm.runInContext(section('function fillAllSellQuantity','function setTradeFormBusy'),ctx);
+  vm.runInContext(section('function tradeInteger','async function submitBuy'),ctx);
+  el('sell-price').value='25350';el('sell-qty').value='23';el('sell-pick').selectedOptions[0].dataset.buy='18030';
+  ctx.calcSellReturn();
+  assert.equal(el('sellProfit').textContent,'—');
+  assert.match(el('sellQuantityError').textContent,/22주/);
+  ctx.fillAllSellQuantity();
+  assert.equal(el('sell-qty').value,'22');
+  assert.equal(el('sellQuantityError').textContent,'');
+  ctx.sellBalanceReady=false;el('sell-qty').value='5';ctx.fillAllSellQuantity();
+  assert.equal(el('sell-qty').value,'5');
+});
+
+test('clicking the selected buy mode retains the selected stock and quantity',()=>{
+  const {ctx,el}=fixture();
+  el('buyExistingMode').getAttribute=()=> 'true';
+  el('buy-pick').value='position';el('buy-qty').value='22';
+  vm.runInContext(section('function setBuyStockMode','function setupTradeStockSearch'),ctx);
+  ctx.setBuyStockMode('existing');
+  assert.equal(el('buy-pick').value,'position');assert.equal(el('buy-qty').value,'22');
+});
+
+test('definite rejection and unresolved writes have different recovery messages',async()=>{
+  let pending=null;
+  const {ctx}=fixture({getPendingCorporateTrade:async()=>pending});
+  vm.runInContext(section('async function tradeFailureMessage','function tradeDateTime'),ctx);
+  assert.equal(await ctx.tradeFailureMessage(Error('수량 초과')),'수량 초과');
+  pending={id:'original'};
+  assert.match(await ctx.tradeFailureMessage(Error('timeout')),/미확인 거래 결과 확인 버튼/);
+});
+
+test('history applies owner, type and inclusive Korean dates before stable pagination',async()=>{
+  const calls=[];
+  const q={then(resolve){return Promise.resolve({data:[{id:'older'}],count:61}).then(resolve);}};
+  for(const method of ['select','eq','gte','lt','order','range']) q[method]=(...args)=>{calls.push([method,...args]);return q;};
+  const ctx=vm.createContext({sb:{from:()=>q}});vm.runInContext(read('js/db.js'),ctx);
+  const result=await ctx.fetchTradeHistory({memberId:'m',type:'sell',from:'2026-01-01',to:'2026-01-31',page:1});
+  assert.equal(result.count,61);
+  assert.deepEqual(calls.find(c=>c[0]==='gte'),['gte','traded_at','2025-12-31T15:00:00.000Z']);
+  assert.deepEqual(calls.find(c=>c[0]==='lt'),['lt','traded_at','2026-01-31T15:00:00.000Z']);
+  assert.deepEqual(calls.at(-1),['range',50,99]);
+  assert.ok(calls.findIndex(c=>c[0]==='eq')<calls.findIndex(c=>c[0]==='range'));
+  await assert.rejects(ctx.fetchTradeHistory({from:'2026-02-30'}));
+  await assert.rejects(ctx.fetchTradeHistory({from:'2026-02-01',to:'2026-01-01'}));
 });

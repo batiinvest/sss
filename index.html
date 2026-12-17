@@ -221,7 +221,7 @@ body #portfolioOverview #fundHeading{font-size:16px}
 #homeActivity li{word-break:keep-all}
 }
 </style><link rel="stylesheet" href="study-charts.css?v=20261217.5">
-<script src="study-charts.js?v=20261217.5"></script>
+<script src="study-charts.js?v=20261217.6"></script>
 </head>
 <body>
 <div class="layout layout-page"><main class="main">
@@ -289,6 +289,13 @@ body #portfolioOverview #fundHeading{font-size:16px}
     <div id="mobileRecentPresentations" hidden></div>
     <div id="mobileActiveInvestments" hidden></div>
   </section>
+
+  <div id="tossRefreshBar" hidden>
+    <div style="display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:8px 0 14px">
+      <span id="tossRefreshStatus" role="status" class="updated"></span>
+      <button class="btn" type="button" id="tossRefreshButton">매매내역 새로고침</button>
+    </div>
+  </div>
 
   <details class="home-secondary-details desktop-home-dashboard">
     <summary><span>내 발표·탑픽</span><small>발표 순서, 개인 기록, 참여 현황</small></summary>
@@ -491,20 +498,24 @@ body #portfolioOverview #fundHeading{font-size:16px}
 </div>
 <div id="toast" class="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=20261127.1"></script>
+<script>
+try { window.supabase=window.parent.supabase; } catch {}
+if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
+</script>
+<script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=20261127.1"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
 <script src="invest.js?v=18"></script>
-<script src="asset-history.js?v=20261217.5"></script>
+<script src="asset-history.js?v=acd0d5fb04e7"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
-<script src="js/db.js?v=20261127.1"></script>
-<script src="js/schedule-shared.js?v=20261127.1"></script>
+<script src="js/db.js?v=2fba109d6be2"></script>
+<script src="js/schedule-shared.js?v=d474d088faf0"></script>
 <script src="js/modal-pick.js?v=20261216.1"></script>
 <script src="js/modal-pres.js?v=20261127.1"></script>
+<script src="js/toss-refresh.js?v=20261212.1"></script>
 <script>
 let currentPicks   = [];
 let currentMembers = [];
@@ -540,8 +551,7 @@ document.addEventListener("DOMContentLoaded", () => {
 async function init() {
   const session = await requireAuth();
   if (!session) return;
-  checkDBConnection();
-  globalThis.SssHistory?.refresh();
+  document.getElementById('db-banner')?.remove();
 
   const now = new Date();
   document.getElementById('updatedAt').textContent =
@@ -549,52 +559,60 @@ async function init() {
 
   try { await reloadHomeDashboard({ showSkeleton: true }); }
   finally { document.getElementById('homeWait')?.remove(); }
+  if (typeof setupTossRefresh==='function') setupTossRefresh();
 }
 
-async function reloadHomeDashboard({ showSkeleton = false } = {}) {
+async function reloadHomeDashboard({showSkeleton=false,resuming=false}={}) {
+  const status=document.getElementById('updatedAt');
+  try {
+    await refreshHomeData(showSkeleton,resuming);
+    status.textContent='마지막 조회 '+new Date().toLocaleString('ko-KR');
+    if(!resuming)window.sssResume=()=>reloadHomeDashboard({resuming:true});
+  } catch(error) {
+    console.error(error);
+    status.textContent='갱신 실패 · 표시된 정보가 최신이 아닐 수 있습니다. ';
+    const retry=document.createElement('button');
+    retry.textContent='다시 조회';
+    retry.onclick=()=>{retry.disabled=true;reloadHomeDashboard()};
+    status.append(retry);
+    if(resuming)throw error;
+  }
+}
+async function refreshHomeData(showSkeleton,resuming) {
   if (showSkeleton) showMySectionSkeleton();
 
   let dashboardData;
   try {
-    dashboardData = await loadDashboardData();
+    dashboardData = await loadDashboardData(resuming);
   } catch (error) {
     console.error('대시보드 데이터 로드 오류:', formatDataLoadError(error), error);
-    toast('대시보드 데이터를 불러오지 못했습니다. 새로고침해 주세요.');
-    return;
+    throw error;
   }
   const { members, picks, allPicks, trades, allTradesData, me } = dashboardData;
-  try {
-    await activatePresentationDraftCycle(members, dashboardData.turnData);
-  } catch (error) {
-    console.error('발표 초안 사이클 확인 오류:', error);
-    toast('발표 사이클을 확인하지 못했습니다. 새로고침해 주세요.');
-    return;
-  }
-
-  currentMembers  = members;
-  currentPicks    = picks;
+  currentPicks = picks;
   allCurrentPicks = allPicks;
   currentHomeDashboardData = dashboardData;
-  currentHomeMyData = null;
+  renderStudyEvents(dashboardData);
+  try {
+    if(!resuming)await activatePresentationDraftCycle(members, dashboardData.turnData);
+  } catch (error) {
+    console.error('발표 초안 사이클 확인 오류:', error);
+    throw error;
+  }
 
   renderDashboard(dashboardData);
-  renderStudyEvents(dashboardData);
-  renderHomePriorities(dashboardData, null);
-
-  const pricesReady = refreshPrices(dashboardData.holdings);
+  renderHomePriorities(dashboardData, null, true);
+  currentHomeMyData = null;
   if (me) {
     const myData = await loadMyDashboardData(me.id);
     currentHomeMyData = myData;
     document.getElementById('mySection').style.display = 'grid';
     document.getElementById('myMemberNotice').style.display = 'none';
     renderMyPicksData(me, myData.picks);
-    renderHomePriorities(dashboardData, myData);
-    await pricesReady;
-    renderMyPicksData(me, myData.picks);
+    renderHomePriorities(dashboardData, myData, true);
     await renderMyPresData(me, myData.presentations, globalPriceMap || {});
   } else {
     document.getElementById('myMemberNotice').style.display = 'block';
-    await pricesReady;
   }
 }
 
@@ -734,42 +752,48 @@ function renderMobileActiveInvestments(items) {
   }).join('');
 }
 
-async function loadDashboardData() {
-  const month = currentMonth();
-  const [members, picks, allPicksRaw, trades, allTradesData, me, turnData] = await Promise.all([
-    fetchMemberStats(),
-    loadDashboardPicks(month),
-    fetchTradePositions(),
-    fetchTrades(8),
-    fetchAllTrades(),
-    getCurrentMember(),
-    loadPresentationOrderData(),
+async function loadHomeAssets(memberTask = fetchMemberStats()) {
+  const [members, holdings, allTradesData, me] = await Promise.all([
+    memberTask, fetchTradePositions(), fetchAllTrades(), getCurrentMember()
   ]);
-  const allPicks = [
-    ...allPicksRaw,
-    ...picks.filter(p => p._isCarryFallback),
-  ];
-  return { members, picks, holdings: allPicksRaw, allPicks, trades, allTradesData, me, turnData };
+  const core={members, holdings, allTradesData, me, trades:allTradesData.slice(0,8)};
+  currentMembers=members;
+  currentPortfolioContext=core;
+  const active=new Set(members.map(row=>String(row.id)));
+  const codes=[...new Set(holdings.filter(row=>active.has(String(row.member_id))).map(row=>row.stock_code).filter(Boolean))];
+  globalPriceMap=codes.length ? await investmentQuotes(codes,displayPrices(codes,()=>fetchPriceMapByCodes(codes))) : {};
+  renderMyStocks(core);
+  const snapshot=renderPortfolioOverview(core,globalPriceMap);
+  document.getElementById('priceUpdated').textContent=portfolioPriceAsOf(snapshot.positions,globalPriceMap);
+  renderHomeScore(core);
+  return core;
 }
 
-async function loadPresentationOrderData() {
+async function loadDashboardData(resuming=false) {
+  const month=currentMonth();
+  const members=fetchMemberStats();
+  const [core,picks,turnData]=await Promise.all([
+    loadHomeAssets(members),
+    members.then(rows=>loadDashboardPicks(month,rows)),
+    loadPresentationOrderData(members,resuming)
+  ]);
+  const allPicks=[...core.holdings,...picks.filter(p=>p._isCarryFallback)];
+  return {...core,picks,allPicks,turnData};
+}
+
+async function loadPresentationOrderData(memberTask,resuming=false) {
   const [presentationResult, scheduleResult, memberResult, savedOrder] = await Promise.all([
-    sb.from('presentations')
-      .select('id, member_id, category, topic, status, schedule_id, presented_at, created_at')
-      .order('presented_at', { ascending: true })
-      .order('created_at', { ascending: true }),
-    sb.from('schedules')
-      .select('id, title, category, event_date, event_time, location')
-      .order('event_date', { ascending: true })
+    readAllRows(()=>sb.from('presentations')
+      .select('id, member_id, category, topic, status, schedule_id, presented_at, created_at',{count:'exact'})
+      .order('presented_at', {ascending:true}).order('created_at',{ascending:true})).then(data=>({data})),
+    fetchSchedules({strict:true}).then(data=>({data}))
       .then(result => {
         if (!result.error) renderNextHomeEvent(result.data || []);
         else setHomePriorityCard('next-study', {state:'조회 실패', title:'일정을 확인할 수 없습니다', meta:'일정 탭에서 다시 확인해 주세요.', tone:'attention'});
         return result;
       }),
-    sb.from('members')
-      .select('id,name,is_active,joined_at')
-      .eq('is_active', true)
-      .order('joined_at', { ascending: true }),
+    memberTask ? memberTask.then(data=>({data})) : sb.from('members')
+      .select('id,name,is_active,joined_at').eq('is_active',true).order('joined_at'),
     getConfigStrict('pres_order'),
     loadPresentationManualRosters(),
   ]);
@@ -782,7 +806,7 @@ async function loadPresentationOrderData() {
     memberResult.data || [],
     savedOrder
   );
-  const completion = await syncPastScheduledPresentationsDone(
+  const completion = resuming ? {patches:[],carryoverPatches:[]} : await syncPastScheduledPresentationsDone(
     sb,
     scheduleResult.data || [],
     presentationRows,
@@ -1012,10 +1036,12 @@ function renderNextHomeEvent(rows, plan) {
   );
 }
 
-function renderHomePriorities(dashboardData, myData) {
+function renderHomePriorities(dashboardData, myData, assetsReady=false) {
   if (!dashboardData) return;
-  renderMyStocks(dashboardData);
-  renderHomeScore(dashboardData);
+  if(!assetsReady){
+    renderMyStocks(dashboardData);
+    renderHomeScore(dashboardData);
+  }
   const now = new Date();
   const { members = [], picks = [], holdings = [], allTradesData = [], turnData = {}, me = null } = dashboardData;
   document.getElementById('mobileHomeDate').textContent = now.toLocaleDateString('ko-KR', {
@@ -1129,29 +1155,24 @@ function renderHomePriorities(dashboardData, myData) {
 
 }
 
-async function loadDashboardPicks(month) {
-  return fetchPicksByMonthWithCarryFallback(month);
+async function loadDashboardPicks(month,rows) {
+  return fetchPicksByMonthWithCarryFallback(month,{activeMemberIds:new Set(rows.map(m=>m.id))});
 }
 
 async function loadMyDashboardData(memberId) {
-  const [myPicksRes, myPresRes] = await Promise.all([
-    sb.from('investment_ideas').select('*').eq('member_id', memberId).order('month', { ascending: false }),
-    sb.from('presentations').select('*').eq('member_id', memberId)
-      .order('presented_at', { ascending: false, nullsFirst: false })
-      .order('created_at', { ascending: false }),
+  const [picks,presentations]=await Promise.all([
+    fetchAllPicks({member_id:memberId},{strict:true}),
+    readAllRows(()=>sb.from('presentations').select('*',{count:'exact'}).eq('member_id',memberId)
+      .order('presented_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}))
   ]);
-  return {
-    picks: await attachCorporatePositions(myPicksRes.data || []),
-    presentations: myPresRes.data || [],
-  };
+  return {picks,presentations};
 }
 
 function renderDashboard({ members, picks, holdings, trades, allTradesData, turnData }) {
   currentPortfolioContext = { members, holdings: holdings || [], allTradesData };
   renderDashboardPresentationOrder(members, turnData);
   renderMetrics(members, picks, holdings, allTradesData);
-  renderPortfolioOverview(currentPortfolioContext, {});
-  renderPicksTable(picks, {});
+  renderPicksTable(picks, globalPriceMap);
   renderMemberBars(members);
   renderNotices(members, picks);
   renderTradesTable(trades);
@@ -1167,6 +1188,9 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
     prices || {}
   );
   const coverageEl = document.getElementById('portfolioPriceCoverage');
+  const personalTotal=snapshot.memberValuations.reduce((sum,m)=>sum+m.estimatedTotalAsset,0);
+  if(!Number.isFinite(personalTotal)||Math.abs(personalTotal-snapshot.estimatedTotalAsset)>0.5)
+    throw Error('참여자별 자산 합계 불일치');
   const countEl = document.getElementById('portfolioHoldingCount');
   countEl.textContent = '참여자 '+context.members.length+'명 · 보유 '+snapshot.allocations.filter(row=>row.type==='holding').length+'종목';
   coverageEl.textContent = portfolioPriceAsOf(snapshot.positions, prices) +

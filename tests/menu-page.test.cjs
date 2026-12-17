@@ -64,3 +64,9 @@ test('mobile top picks month navigation rolls between years',()=>{
 test('investment rates never animate through intermediate prices',()=>{
   assert.doesNotMatch(read('appearance.js'),/data-rolling|dataset\.rolling/);
 });
+
+test('mobile shell and standalone views share the same stylesheet revision',()=>{
+  const revision=html=>html.match(/sss-ui[.]css[?]v=([0-9.]+)/)?.[1];
+  assert.ok(revision(app));
+  for(const page of [menu,read('index.html')]) assert.equal(revision(page),revision(app));
+});

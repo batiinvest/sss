@@ -31,11 +31,14 @@
     }
     ensureSSSTheme(document);
   </script>
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261217.1">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261217.2">
   <script>
     function attachSSSVisual(doc) {
-      if (!doc?.head || doc.getElementById('sssVisual')) return;
-      doc.head.appendChild(document.getElementById('sssVisual').cloneNode());
+      if (!doc?.head) return;
+      const source=document.getElementById('sssVisual');
+      const sheet=doc.getElementById('sssVisual');
+      if(!sheet) doc.head.appendChild(source.cloneNode());
+      else if(sheet.href!==source.href) sheet.href=source.href;
     }
   </script>
   <style>
@@ -470,9 +473,9 @@ function routeFrameSrc(route, freshToken) {
   const parsed = normalizeRoute(route);
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
-  if (['more','mypage','fees','settle','index','members','picks','top-picks','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261217.1');
+  if (['more','mypage','fees','settle','index','members','picks','top-picks','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261217.2');
   if (freshToken) params.set('v', freshToken);
-  if (parsed.page === 'index') params.set('homeVersion','20261217.1');
+  if (parsed.page === 'index') params.set('homeVersion','20261217.2');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
   if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261217.1');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'

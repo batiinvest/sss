@@ -177,3 +177,28 @@ test('home and investment pages keep unique element ids', () => {
     assert.equal(new Set(ids).size, ids.length, `${file} contains a duplicate id`);
   }
 });
+
+test('position cards preserve long prices and distinguish unrealized and realized returns', () => {
+  const ctx = {
+    investmentState: () => ({cls:'',label:'보유 중'}),
+    investmentCurrentPrice: p => p.current, investmentBuyPrice: p => p.buy,
+    investmentReturn: p => p.current ? 0.1 : null, escapeHtml: s => String(s).replace(/</g,'&lt;'),
+    pct: r => r+'%'
+  };
+  vm.runInNewContext(sourceSection(read('picks.html'),'function investmentCardMarkup','function renderInvestmentStage'),ctx);
+  const pick = {id:'a', stock_name:'<ETF>', buy_quantity:12, buy:1100000, current:1200000,
+    month:'2026-12',sell_price:1050000,realized_return:-4.55};
+  const holding=ctx.investmentCardMarkup(pick,'holding');
+  assert.match(holding,/평균 매수가.*1,100,000원/);
+  assert.match(holding,/현재가.*1,200,000원/);
+  assert.match(holding,/평가손익.*\+1,200,000원/);
+  assert.match(holding,/&lt;ETF>/);
+  assert.match(holding,/12주/);
+  const sold=ctx.investmentCardMarkup(pick,'completed');
+  assert.match(sold,/매도가.*1,050,000원/);
+  assert.match(sold,/확정 수익률.*-4.55%/);
+  assert.doesNotMatch(sold,/보유수량|평가손익/);
+  const waiting=ctx.investmentCardMarkup({...pick,current:null},'holding');
+  assert.match(waiting,/평가 대기/);
+  assert.doesNotMatch(waiting,/NaN|0%/);
+});

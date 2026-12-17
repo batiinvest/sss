@@ -130,3 +130,128 @@ body.menu-page button[data-action=refresh]::after{display:none}
  #fundPanel table.iv-rank td:last-child small{display:inline;margin-left:4px}
  #ideaFilters .month-step input::-webkit-calendar-picker-indicator{display:none}
 }
+
+/* Financial values stay together when space permits. Whole fields wrap first. */
+html:root {
+ --caption:max(12px,.75rem);--label:max(13px,.8125rem);--copy:max(14px,.875rem);
+ --money:max(15px,.9375rem);--price:max(16px,1rem);--stock:max(17px,1.0625rem);
+ --rate:max(20px,1.25rem);
+}
+body .stock-position{width:100%;font-family:var(--sss-font);line-height:1.4;min-height:0;font-variant-numeric:tabular-nums}
+body .stock-position .investment-stage-card-head{margin-bottom:12px}
+body .stock-position .investment-stage-card-head :is(strong,small){
+ white-space:normal;overflow:visible;word-break:keep-all;overflow-wrap:anywhere;font-size:var(--label)
+}
+body .stock-position .investment-stage-card-head strong{font-size:var(--stock)}
+body .stock-position .badge{flex:none;font-size:var(--caption)}
+.position-prices,.position-results{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;width:100%}
+.position-prices{padding-bottom:12px;border-bottom:1px solid var(--border)}
+.position-results{padding-top:12px;align-items:baseline}
+.stock-position :is(.position-prices,.position-results)>span{
+ color:var(--muted);font-size:var(--label);font-weight:500;max-width:100%;overflow-wrap:anywhere
+}
+.stock-position :is(.position-prices,.position-results)>span:last-child{text-align:right;margin-left:auto}
+.stock-position :is(.position-prices,.position-results) strong{
+ display:block;font-weight:700;font-size:var(--price);margin-top:3px;letter-spacing:-.02em;line-height:1.45
+}
+.stock-position strong:not(.up,.dn){color:var(--text)}
+.stock-position .position-results strong.position-rate{font-size:var(--rate);line-height:1.16}
+.position-link{font-size:var(--label);color:var(--accent);font-weight:600;align-self:flex-end;margin-top:12px}
+@media(max-width:768px){
+ html:root{font-size:100%}
+ html:root.sss-dark{--muted:#c1cee3;--hint:#b5c4da}
+ body .main :is(.badge,.fee-badge,.idea-badge,.home-status),body .mobile-bottom-nav button,
+ body .mobile-appbar :is(.study-name,.noticeBell b),body #manageBadge:not([hidden]){font-size:var(--caption)}
+ body .main :is(.detail-hero span,.mobile-stock-card-metrics span,.investment-stage-metrics>span,.fund-summary-grid span,
+ .mobile-stock-card-foot,.investment-stage-card-foot,.fund-price-note,.fund-metric-label,.fund-metric-meta,
+ .fund-month-status,.fund-formula,.fund-trend-legend,.fund-trend-month span,.fund-ledger-body p,
+ .fund-modal-note,.fund-modal-description,.record-title small,.record-talk small,.schedule-field-help,
+ .member-history-table th,.member-holdings-table th){font-size:var(--label);line-height:1.5}
+ body .main :is(.detail-hero,.fund-metric-grid,.fund-trend-grid){grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+ body .main :is(.detail-hero strong,.mobile-stock-card-metrics strong,.investment-stage-metrics strong,.fund-metric-value,
+ .fund-metric-meta,.fund-ledger-body strong,.fund-ledger-body p,.fund-ledger-amount,.detail-trade-list strong,
+ .detail-trade-list span,.fund-trend-labels,.fund-trend-month span,.fund-trend-month strong){
+ white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.45;font-variant-numeric:tabular-nums}
+ body .main :is(.detail-hero strong,.mobile-stock-card-metrics strong,.investment-stage-metrics strong,.fund-metric-value){font-size:var(--price);font-weight:700}
+ body .main :is(.detail-trade-list>div,.fund-trend-labels,.fund-trend-month){flex-wrap:wrap;gap:4px 8px}
+ body .main :is(.detail-trade-list span,.detail-section p,.fund-trend-month strong,.fund-ledger-body strong,.fund-trend-labels){font-size:var(--copy)}
+ body .main :is(.detail-trade-list strong,.fund-ledger-amount,.fund-trend-labels span:last-child,.member-history-table td,.member-holdings-table td){font-size:var(--money);font-weight:650}
+ body .main :is(.detail-trade-list strong,.fund-trend-labels span:last-child){margin-left:auto}
+ body .main :is(.mobile-stock-card-metrics,.investment-stage-metrics){grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}
+ body .main .fund-formula{color:var(--muted)}
+ body .main .fund-metric-meta{word-break:keep-all}
+ body .main .fund-hero .balance-sub-item .sub-label{font-size:var(--label)}
+ body .main .fund-hero .balance-sub-item .sub-value{font-size:var(--money)}
+ body .main .fund-trend-labels span:last-child{text-align:right}
+ body #closedTrades .closeRow,body #closedPanel summary{font-size:var(--copy)}
+ body #closedTrades details .closeRow b,body #closedTrades>.closedTrade>.closeRow:nth-child(2) b{font-size:var(--money)}
+ body #closedTrades .closedTrade>.closeRow:first-child{font-size:var(--stock)}
+ body #annualSection td{font-size:var(--money)!important;white-space:normal;overflow-wrap:anywhere}
+ body #annualSection td:before{font-size:var(--label)}
+ body #roundReadiness .person,body #upcomingList .upcoming-presenter :is(span,strong),body #periodSwitch span,body #panelGuide{font-size:var(--copy)}
+ body #roundReadiness .person{grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;overflow-wrap:anywhere}
+ body #roundReadiness .prep-status,body #upcomingList small,body #memberPresPanel :is(.chip-date,.prior-talk),
+ body #studyArchive p,body #recordTools p,body .schedule-topbar .schedule-topbar-actions>.btn{font-size:var(--label)}
+ body #myStocks .own-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ body #myStocks .own-row button{grid-column:1/-1;width:100%}
+ body #myStocks .own-row :is(.own-name,.own-price) small{font-size:var(--copy);white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+ body #myStocks .own-row .own-name small span{white-space:normal}
+ body #myStocks .own-row strong{font-size:var(--stock);overflow-wrap:anywhere}
+ body #myStocks .own-price strong{font-size:var(--rate)}
+ body #myStocks header .own-result,body #portfolioOverview #totalProfit{font-size:var(--money)}
+ body #myStocks :is(.asset-facts,.quote-time),body #myStocks #myTrend,body #homeRates,
+ body #portfolioOverview .fund-data,body #myStocks .asset-facts dt,body #investmentFundSummary .fund-summary-grid span,
+ body #ideaList small,body #ideaList .idea-foot summary,body #fundPanel .iv-hero .iv-metrics,body #ideaList .iv-metrics{font-size:var(--label)}
+ body #myStocks #myTrend :is(b,strong),body #homeRates dd,body #myStocks .asset-facts dd,body #fundPanel .iv-hero .iv-metrics b,
+ body #investmentFundSummary .fund-summary-grid strong,body #fundPanel table.iv-rank td:nth-child(6),
+ body #fundPanel table.iv-rank td:last-child small{font-size:var(--money);line-height:1.45}
+ body #ideaList .iv-metrics b{font-size:var(--price);font-weight:700}
+ body #ideaList .iv-line strong{font-size:var(--stock)}
+ body #ideaList .idea-return{font-size:var(--rate)}
+ body #myStocks .asset-facts,body #fundPanel .iv-hero .iv-metrics,body #ideaList .iv-metrics,body #homeRates{
+ display:flex;flex-wrap:wrap;gap:10px 6px;justify-content:space-between}
+ body #myStocks .asset-facts>div,body #fundPanel .iv-hero .iv-metrics>div,body #ideaList .iv-metrics>div,body #homeRates>div{
+ max-width:100%;overflow-wrap:anywhere;white-space:normal;min-width:0;flex:0 0 auto}
+ body #myStocks .asset-facts>div:last-child,body #fundPanel .iv-hero .iv-metrics>div:last-child,body #ideaList .iv-metrics>div:last-child{margin-left:auto}
+ body #fundPanel table.iv-rank td:last-child small{display:block;margin:0}
+ body #fundPanel table.iv-rank td:last-child strong{font-size:var(--stock)}
+ body #fundPanel table.iv-rank tr{grid-template-columns:minmax(0,1fr) minmax(0,max-content)}
+ body #fundPanel table.iv-rank tr td:last-child,body #fundPanel table.iv-rank tr td:nth-child(6){max-width:10rem}
+ body #desk :is(label,.note,.meta,button,a,.order-msg),body .iv-help,body #deskFunds,body #deskBudget{font-size:var(--copy);line-height:1.55;overflow-wrap:anywhere}
+ body #deskFunds small,body #memberPriceStatus,body #memberPriceRefreshBtn{font-size:var(--label)}
+ body #desk :is(input,select,.desk-total){font-size:var(--price);min-width:0}
+ body #desk :is(.ticket,#deskQuote,#deskLimit,#deskCheck),body #fundTrades td{font-size:var(--money);line-height:1.55;overflow-wrap:anywhere}
+ body #desk .order-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+ body #desk #deskViews button{font-size:var(--label);white-space:normal}
+ body #desk .desk-total{font-weight:750}
+ body #deskCash,body #fundPanel .iv-hero>strong{font-size:max(28px,1.75rem);overflow-wrap:anywhere}
+ body .main :is(.fund-hero,.fund-box,.iv-hero,.iv-idea,.detail-hero,.detail-trade-list,.closedTrade){font-variant-numeric:tabular-nums}
+}
+@media(max-width:359px){
+ body #roundReadiness .person{grid-template-columns:minmax(0,1fr) auto}
+ body #roundReadiness .person span{grid-area:2/1/3/3}
+ body #roundReadiness .prep-status{grid-area:1/2}
+ body #desk .order-grid{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+ body :is(.search-result-price,.fund-expense-amount,.member-stat strong,.member-holding-rate,.price-cell-value,.fund-table td,.member-asset-comparison){font-size:var(--money);font-variant-numeric:tabular-nums}
+ body :is(.fund-rule-label,.fund-rule-state,.fund-status,.fund-expense-body p,.fund-empty-state,.fund-list-toggle,.fund-month-today,
+ .fund-card-heading p,.fund-filter-label select,.mobile-stock-code,.member-asset-label,.member-stat>span,.member-price-status,.member-history-toggle,
+ .member-section-head>span,.member-price-chip,.member-joined,.member-valuation-pending,.member-best-pick,.price-cell-label,.portfolio-cell-meta,
+ .investment-panel-head p,.investment-stage-empty p,.investment-ledger-details>summary small,.detail-section small,
+ .schedule-mobile-card-date,.presentation-order-eyebrow,.presentation-order-state,.presentation-members-head #panelGuide,
+ .schedule-series-toggle small,.schedule-series-preview,.schedule-card-hint,.selected-day-event small,.search-result-row small,
+ .search-section-title,.sheet-action-list span,.trade-type-tag,.trade-section-label>span,.trade-summary p){font-size:var(--label);line-height:1.5}
+ body :is(.fs-11,.metric-sub,.metric-label,.rank-tag,.rank-caption,.cal-day,.cal-day-num,.cal-header div,.cal-head,.cal-event,.cal-more,
+ .schedule-calendar-card .cal-day-count,.cal-presenter-line,.ev-badge,.upcoming-month,.stock-tag,.industry-tag,.chip-cap,.chip-assigned,
+ .chip-date,.chip-completed,.pres-stock-chip,.order-btn,.presentation-order-number,.portfolio-status-chip,.portfolio-price-note,.fund-table th){font-size:var(--caption)}
+ body .fund-expense-amount{white-space:normal;overflow-wrap:anywhere}
+ body #fundTrades td :is(small,strong){font-size:var(--money)}
+ body #fundPanel .iv-profit,body #portfolioOverview .fund-data b{font-size:var(--money)}
+ body #fundPanel .iv-hero .iv-metrics b,body #ideaList .iv-metrics b,body #myStocks .asset-facts dd{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+ body #myStocks .own-name small span{display:block}
+ body #myStocks .own-name small{font-size:var(--copy)}
+ body #myStocks .own-row .own-price strong{line-height:1.2}
+ body #ideaList .idea-badge{font-size:var(--caption)}
+ body .mobile-bottom-nav button{font-size:var(--caption)}
+}

@@ -8,6 +8,7 @@
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 
   <link rel="stylesheet" href="css/fund.css?v=20261212.2">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261217.3">
 </head>
 <body>
 
@@ -358,31 +359,34 @@ function investmentCardMarkup(pick, mode) {
     typeof corporatePositionLabel === 'function' ? corporatePositionLabel(pick) : '']
     .filter(Boolean).map(escapeHtml).join(' · ');
 
-  if (mode === 'completed') {
-    const realized = pick.realized_return == null ? null : Number(pick.realized_return);
-    return `<button type="button" class="investment-stage-card" onclick="${open}">
-      <span class="investment-stage-card-head"><span><strong>${stockName}</strong><small>${stockMeta}</small></span><span class="badge ${state.cls}">${state.label}</span></span>
-      <span class="investment-stage-metrics">
-        <span>평균 매수가<strong>${buy ? buy.toLocaleString('ko-KR') + '원' : '—'}</strong></span>
-        <span>매도가<strong>${pick.sell_price ? Number(pick.sell_price).toLocaleString('ko-KR') + '원' : '—'}</strong></span>
-        <span>확정 수익률<strong class="${realized === null ? '' : realized >= 0 ? 'up' : 'dn'}">${realized === null ? '—' : pct(realized)}</strong></span>
+  const heading = `<span class="investment-stage-card-head"><span><strong>${stockName}</strong><small>${stockMeta}</small></span><span class="badge ${state.cls}">${state.label}</span></span>`;
+  const tone = value => value == null || value === 0 ? '' : value > 0 ? 'up' : 'dn';
+  const price = value => Number(value).toLocaleString('ko-KR') + '원';
+  function position(secondLabel, secondValue, results) {
+    return `<button type="button" class="investment-stage-card stock-position" onclick="${open}">
+      ${heading}
+      <span class="position-prices">
+        <span>평균 매수가<strong>${buy ? price(buy) : '—'}</strong></span>
+        <span>${secondLabel}<strong>${secondValue}</strong></span>
       </span>
-      <span class="investment-stage-card-foot">탑픽 월 ${(pick.month || '').replace('-', '년 ')}${pick.month ? '월' : ''}<span>상세 보기 →</span></span>
+      <span class="position-results">${results}</span>
+      <span class="position-link">상세 보기 →</span>
     </button>`;
   }
-
+  if (mode === 'completed') {
+    const realized = pick.realized_return == null ? null : Number(pick.realized_return);
+    return position('매도가', pick.sell_price ? price(pick.sell_price) : '—',
+      `<span>탑픽 월<strong>${pick.month ? escapeHtml(pick.month.replace('-', '년 '))+'월' : '—'}</strong></span>
+       <span>확정 수익률<strong class="position-rate ${tone(realized)}">${realized == null ? '—' : pct(realized)}</strong></span>`);
+  }
   const rate = investmentReturn(pick);
   if (mode === 'holding') {
     const profit = buy && current && quantity ? (current - buy) * quantity : null;
-    return `<button type="button" class="investment-stage-card" onclick="${open}">
-      <span class="investment-stage-card-head"><span><strong>${stockName}</strong><small>${stockMeta}</small></span><span class="badge ${state.cls}">${state.label}</span></span>
-      <span class="investment-stage-metrics">
-        <span>평균 매수가<strong>${buy ? buy.toLocaleString('ko-KR') + '원' : '—'}</strong></span>
-        <span>현재가<strong>${current ? Number(current).toLocaleString('ko-KR') + '원' : '평가 대기'}</strong></span>
-        <span>수익률<strong class="${rate === null ? '' : rate >= 0 ? 'up' : 'dn'}">${rate === null ? '—' : pct(rate)}</strong></span>
-      </span>
-      <span class="investment-stage-card-foot">${quantity.toLocaleString('ko-KR')}주 · ${profit === null ? '평가손익 대기' : `평가손익 ${profit >= 0 ? '+' : ''}${Number(profit).toLocaleString('ko-KR')}원`}<span>상세 보기 →</span></span>
-    </button>`;
+    const profitText = profit === null ? '평가 대기' : (profit >= 0 ? '+' : '') + price(profit);
+    return position('현재가', current ? price(current) : '평가 대기',
+      `<span>보유수량<strong>${quantity.toLocaleString('ko-KR')}주</strong></span>
+       <span>평가손익<strong class="${tone(profit)}">${profitText}</strong></span>
+       <span>수익률<strong class="position-rate ${tone(rate)}">${rate == null ? '—' : pct(rate)}</strong></span>`);
   }
 
   const target = Number(pick.target_price || 0) || null;

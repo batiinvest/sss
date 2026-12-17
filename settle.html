@@ -130,7 +130,6 @@ function labelAnnualRows(){
     for(const row of table.querySelectorAll('tbody tr'))Array.from(row.cells).forEach((cell,i)=>cell.dataset.label=labels[i]||'');
   }
 }
-new MutationObserver(labelAnnualRows).observe(document.getElementById('annualSection'),{subtree:true,childList:true});
 async function init() {
   await requireAuth();
   checkDBConnection();
@@ -292,7 +291,8 @@ async function calcAnnualPreview() {
       '</tr></thead>' +
       '<tbody>' + rows + '</tbody>' +
     '</table>' +
-    remStr
+    remStr;
+  labelAnnualRows();
 
   document.getElementById('annualPreview').style.display = 'block';
   document.getElementById('annualConfirmBtn').style.display = 'inline-flex';
@@ -405,6 +405,7 @@ async function loadAnnualHistory() {
           `).join('')}
         </tbody>
       </table>`;
+    labelAnnualRows();
   } catch(e) {
     histEl.innerHTML = '<div class="muted" style="text-align:center;padding:1rem;font-size:13px;">annual_settlements 테이블을 먼저 생성하세요.</div>';
   }

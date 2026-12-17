@@ -593,7 +593,7 @@ function replaceRouteState(route) {
 function syncRouteFromFrame(event) {
   if(event&&event.target!==refreshFrame)return;
   const frame = document.getElementById('page-frame');
-  if (frame.contentDocument?.URL === 'about:blank' && frame.src !== 'about:blank') return;
+  if (!frame.contentDocument?.body || frame.contentDocument.URL === 'about:blank') return;
   frame.classList.remove('switching');
   document.querySelector('.sidebar')?.classList.remove('nav-open');
   try {
@@ -669,6 +669,19 @@ async function initApp() {
   // 인증 완료 표시 (iframe에서 세션 공유 확인용)
   sessionStorage.setItem('app_authenticated', '1');
 
+  // Let the shell finish parsing and paint before navigating its initial blank frame.
+  if (document.readyState === 'loading') {
+    await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+  }
+  if (!document.hidden) await new Promise(resolve=>{
+    const done=()=>{
+      document.removeEventListener('visibilitychange',done);
+      resolve();
+    };
+    document.addEventListener('visibilitychange',done,{once:true});
+    requestAnimationFrame(()=>requestAnimationFrame(done));
+  });
+  if(currentRoute)return;
   const initialRoute = location.hash.replace(/^#/, '') || 'index';
   loadPage(initialRoute, { historyMode: 'replace', force: true });
 }
@@ -832,7 +845,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.18.2';
+const screenBuild='2026.12.18.3';
 let refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 

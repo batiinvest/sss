@@ -32,7 +32,7 @@
     }
     ensureSSSTheme(document);
   </script>
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261218.9">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261218.10">
   <script>
     function attachSSSVisual(doc) {
       if (!doc?.head) return;
@@ -255,11 +255,7 @@ window.addEventListener('appinstalled',()=>{
   <header class="mobile-appbar" aria-label="모바일 앱 헤더">
     <div class="mobile-brand-wrap">
       <button class="mobile-brand mobile-brand-home" type="button" onclick="loadPage('index')" aria-label="SSS 홈으로 이동">
-        <svg class="brandVector" width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
-        <rect x="1" y="1" width="38" height="38" rx="11" fill="#142f52" stroke="#416082"/>
-        <path d="M8 16l7-5 6 3 10-7m-6 0h6v6" stroke="#ffcf65" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-        <text x="20" y="31" fill="#fff" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="13.5">SSS</text>
-      </svg>
+        <img class="mobile-brand-mark" src="assets/sss-navy-180.png" alt="" width="32" height="32" style="border-radius:8px;padding:0;box-shadow:none;border:0">
       </button>
       <span class="study-heading"><span class="study-name">수지주식스터디</span>
         <span class="mobile-page-title" id="mobilePageTitle" aria-live="polite">홈</span>
@@ -277,11 +273,8 @@ window.addEventListener('appinstalled',()=>{
   <!-- 사이드바: 한 번만 로드, 페이지 이동 시 유지 -->
   <nav class="sidebar">
     <a href="#" onclick="loadPage('index');return false;" class="logo" style="text-decoration:none;color:inherit;cursor:pointer;">
-      <svg class="brandVector" width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
-        <rect x="1" y="1" width="38" height="38" rx="11" fill="#142f52" stroke="#416082"/>
-        <path d="M8 16l7-5 6 3 10-7m-6 0h6v6" stroke="#ffcf65" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-        <text x="20" y="31" fill="#fff" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="13.5">SSS</text>
-      </svg> <span class="study-name">수지주식스터디</span>
+      <img width="28" height="28" src="assets/sss-navy-180.png" alt="" style="border-radius:7px">
+      <strong>SSS</strong> <span class="study-name">수지주식스터디</span>
     </a>
 
     <button type="button" class="noticeBell" id="deskBell" aria-label="일정·매매 알림" onclick="openNotices()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a3 3 0 0 0 4 0"/></svg>일정·매매 알림<b hidden></b></button>
@@ -450,7 +443,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.18.9';
+const screenBuild='2026.12.18.10';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;

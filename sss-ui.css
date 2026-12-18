@@ -297,7 +297,6 @@ body .stock-position .badge{flex:none;font-size:var(--caption)}
 .recordType{color:var(--accent);background:#4489df1a;padding:4px 8px;border-radius:8px;font-weight:650}
 .main .recordCard .presentation-topic-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;line-height:1.5}
 /* App navigation and quick actions */
-.sidebar .logo .brandVector{width:34px;height:34px;flex:none;stroke-width:2}
 .sidebar .deskAdd{display:flex;align-items:center;justify-content:center;gap:6px;background:#233c5d;color:#ffda81;border:1px solid #446080;border-radius:12px;margin:5px 10px;min-height:44px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .sidebar .deskAdd:hover{background:#304d73}
 @media(max-width:768px){

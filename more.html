@@ -41,6 +41,46 @@ body.menu-page{display:block;overflow:auto;background:var(--bg);color:var(--text
 .menu-page [data-mask] i::before{content:"";display:block;width:19px;height:19px;background:white;border-radius:50%}
 .menu-page [aria-checked=true] i{background:#2470cf}
 .menu-page [aria-checked=true] i::before{transform:translateX(17px)}
+main:has(#settingsName){padding-top:15px}
+.menu-page main:has(#settingsName) h2{font-size:14px;margin-bottom:7px}
+.menu-page main:has(#settingsName) section+section{margin-top:20px}
+.menu-page main:has(#settingsName) .links{border-radius:16px;padding-inline:13px}
+.menu-page main:has(#settingsName) button{font-size:16px;gap:10px}
+.menu-page main:has(#settingsName) small,.menu-page #refreshInfo,.build{font-size:14px}
+.menu-page main:has(#settingsName) button:focus-visible{outline:2px solid #c48b22;outline-offset:1px}
+.links:has(#initials){background:linear-gradient(115deg,#d5a63c1c,transparent 82%),var(--surface)}
+#initials{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#ffe5a2;color:#423115;font-size:16px;flex:none}
+.identity strong{font-size:19px}
+#settingsRole{color:#794c00;background:#fff0c8;font-weight:700}
+.sss-dark #settingsRole{background:#f6c45120;color:#ffda85}
+.menu-page main:has(#settingsName) svg{width:21px;height:21px;padding:5px;box-sizing:content-box;border-radius:10px;flex:none;color:var(--ink,#2463ab);background:color-mix(in srgb,currentColor 11%,transparent)}
+.modeBox{border-block:1px solid var(--border);padding:11px 0 13px;--ink:#7950ba}
+#modeTitle{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
+.choices{display:flex;gap:3px;background:var(--bg);border-radius:12px;padding:3px;margin-top:7px}
+.menu-page main .modeBox .choices button{justify-content:center;flex:1;min-height:44px;border:0;border-radius:9px;color:var(--muted);font-size:14px;padding:6px 0}
+.menu-page main .modeBox .choices button[aria-pressed=true]{background:#f6c451;color:#17233a;font-weight:750;box-shadow:0 1px 4px #0002}
+.choices button[aria-pressed=true]::before{content:"";width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.menu-page [data-mask]::before{margin-inline:5px;color:var(--muted)}
+[data-action=fees],[data-action=install]{--ink:#097963}
+.sss-dark main:has(#settingsName){--ink:#90bfff}
+.sss-dark .modeBox{--ink:#c3a7ff}
+.sss-dark :is([data-action=fees],[data-action=install]){--ink:#5de2bd}
+#deviceLabel{display:flex;align-items:center;gap:5px}
+#deviceLabel::before{content:"";width:8px;height:8px;background:#8795aa;border-radius:50%}
+#deviceLabel[data-state=on]::before{background:#19b982}
+#deviceLabel[data-state=blocked]::before{background:#e45858}
+.menu-page button:is([data-action=install],[data-action=refresh])::after{display:none}
+.menu-page button[data-action=logout]{background:#ef545416;border:1px solid #ef545428;border-radius:14px;margin-top:18px;color:#b4313c}
+.sss-dark .menu-page button[data-action=logout]{color:#ff939b}
+.build{padding-left:41px}
+.menu-page main:has(#settingsName) button[data-action]{padding-block:11px}
+.menu-page main:has(#settingsName) button[data-action=mypage]{padding-block:16px}
+@media(max-width:380px){
+ .menu-page main:has(#settingsName) small{font-size:13px}
+ .menu-page main:has(#settingsName) button{gap:7px}
+ .menu-page main:has(#settingsName) .links{padding-inline:10px}
+ .build{padding-left:38px}
+}
 </style>
 </head>
 <body class="menu-page">
@@ -62,11 +102,18 @@ body.menu-page{display:block;overflow:auto;background:var(--bg);color:var(--text
 <main>
   <h1>설정</h1>
   <section><h2>내 계정</h2><div class="links">
-    <button type="button" data-action="mypage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span class="identity"><strong id="settingsName">내 정보</strong><small>내 정보 및 활동 내역</small></span><span id="settingsRole"></span></button>
+    <button type="button" data-action="mypage"><span id="initials" aria-hidden="true">SS</span><span class="identity"><strong id="settingsName">내 정보</strong><small>내 정보 및 활동 내역</small></span><span id="settingsRole"></span></button>
   </div></section>
   <section><h2>앱 설정</h2><div class="links">
     <button type="button" data-action="notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 21h4"/></svg><span>알림 설정</span><small id="deviceLabel">확인 중</small></button>
-    <button type="button" data-mode style="--icon:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 3v18%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.7%22/%3E%3C/svg%3E')">화면 모드<small data-mode-value>기기 설정</small></button>
+    <div class="modeBox" role="group" aria-labelledby="modeTitle">
+      <div id="modeTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>화면 모드</div>
+      <div class="choices">
+        <button type="button" data-mode-choice="light" aria-pressed="false">라이트</button>
+        <button type="button" data-mode-choice="dark" aria-pressed="false">다크</button>
+        <button type="button" data-mode-choice="auto" aria-pressed="false">기기 설정</button>
+      </div>
+    </div>
     <button type="button" data-mask role="switch" aria-checked="false" style="--icon:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.7%22/%3E%3C/svg%3E')">홈 금액 숨기기<i aria-hidden="true"></i></button>
   </div></section>
   <section><h2>스터디 관리</h2><div class="links">
@@ -74,8 +121,8 @@ body.menu-page{display:block;overflow:auto;background:var(--bg);color:var(--text
     <button type="button" data-action="settle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg><span>결산 내역</span></button>
   </div></section>
   <section><h2>앱 정보</h2><div class="links">
-    <button type="button" data-action="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M4 12v9h16v-9"/></svg><span>앱 설치 및 공유</span></button>
-    <button type="button" data-action="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-6v6h6"/></svg><span>앱 새로고침</span></button>
+    <button type="button" data-action="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M4 12v9h16v-9"/></svg><span>앱 설치 및 공유</span><small id="installState"></small></button>
+    <button type="button" data-action="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-6v6h6"/></svg><span>앱 새로고침</span><small id="lastRefresh"></small></button>
     <div class="build">앱 버전<span id="refreshInfo"></span></div>
   </div></section>
   <button type="button" data-action="logout">로그아웃</button>

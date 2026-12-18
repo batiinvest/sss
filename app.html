@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" as="script">
   <link rel="stylesheet" id="appearance" href="appearance.css?v=20261217.6">
-  <script src="appearance.js?v=20261217.1"></script>
+  <script src="appearance.js?v=20261218.4"></script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="수지주식스터디">
@@ -845,7 +845,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.18.3';
+const screenBuild='2026.12.18.4';
 let refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 
@@ -950,14 +950,37 @@ function onFrameReady(event){
   doc.addEventListener('change',()=>{edited++},true);
   attachPull(doc);
   const time=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
+  const refreshKey='sss.lastManualRefresh';
+  if(refreshPending)try{localStorage.setItem(refreshKey,String(Date.now()))}catch{}
   const info = doc.getElementById('refreshInfo');
   if (info) {
     info.textContent='v'+screenBuild;
+    navigator.serviceWorker?.getRegistration().then(reg=>{
+      if(reg?.waiting)info.textContent+=' · 업데이트 대기';
+    }).catch(()=>{});
+    const installed=doc.getElementById('installState');
+    if(installed)installed.textContent=installedSSS()?'앱 사용 중':'브라우저';
+    const last=doc.getElementById('lastRefresh');
+    if(last){
+      last.textContent='기록 없음';
+      try{
+        const stamp=Number(localStorage.getItem(refreshKey));
+        if(stamp>0&&stamp<=Date.now()){
+          const d=new Date(stamp);
+          const hm=d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
+          last.textContent=(d.toDateString()===new Date().toDateString()?'오늘':(d.getMonth()+1)+'/'+d.getDate())+' '+hm;
+        }
+      }catch{}
+    }
     const name=doc.getElementById('settingsName');
     if(name){
       doc.getElementById('settingsRole').textContent=currentUserIsAdmin?'관리자':'회원';
       getCurrentMember().then(member=>{
-        if(member?.name)name.textContent=member.name;
+        if(member?.name){
+          name.textContent=member.name;
+          const avatar=doc.getElementById('initials');
+          if(avatar)avatar.textContent=Array.from(member.name.trim()).slice(0,2).join('');
+        }
       }).catch(()=>{});
       updateDeviceLabel();
     }
@@ -1115,12 +1138,13 @@ async function updateDeviceLabel(){
  if(!label)return;
  try{
    if(!('Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator)){
-     label.textContent='앱 내 알림만';return;
+     label.dataset.state='unsupported';label.textContent='앱 내 알림만';return;
    }
    const reg=await navigator.serviceWorker.getRegistration();
    const sub=await reg?.pushManager?.getSubscription();
    const enabled=Notification.permission==='granted'&&sub&&localStorage.getItem('sss-notice-owner')===noticeUid;
-   label.textContent=enabled?'기기 알림 켜짐':Notification.permission==='denied'?'기기에서 차단':'기기 알림 꺼짐';
+   label.dataset.state=enabled?'on':Notification.permission==='denied'?'blocked':'off';
+   label.textContent=enabled?'켜짐':Notification.permission==='denied'?'권한 차단':'꺼짐';
  }catch{label.textContent='상태 확인 필요'}
 }
 function startNotices(uid){

@@ -10,6 +10,16 @@
     if (!doc?.documentElement) return;
     doc.documentElement.classList.toggle('sss-dark',mode==='dark'||(mode==='auto' && system.matches));
     doc.documentElement.classList.toggle('mask-home',hidden);
+    doc.querySelectorAll('[data-mode-choice]').forEach(button=>{
+      const choice=button.dataset.modeChoice;
+      button.setAttribute('aria-pressed',String(mode===choice));
+      button.onclick=()=>{
+        if(!Object.hasOwn(modes,choice))return;
+        mode=choice;
+        save('sss.mode',mode);
+        update();
+      };
+    });
     doc.querySelectorAll('[data-mode]').forEach(b=>{
       const value=b.querySelector('[data-mode-value]');
       if(value)value.textContent=modes[mode];

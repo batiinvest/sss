@@ -21,8 +21,8 @@
   .table-wrap:has(#membersTbody)::after{display:none}
   table:has(#membersTbody),#membersTbody{display:block;min-width:0!important;width:100%!important}
   table:has(#membersTbody) thead{display:none}
-  #membersTbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:12px 0;border-bottom:1px solid var(--border)}
-  #membersTbody td{display:block;border:0;padding:2px 0;font-size:14px;white-space:normal;overflow-wrap:anywhere}
+  #membersTbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:10px;margin-bottom:10px;border:1px solid var(--border);border-radius:14px;background:var(--bg)}
+  #membersTbody tr td{display:block;border:0;padding:2px 0;font-size:14px;white-space:normal;overflow-wrap:anywhere;background:transparent!important}
   #membersTbody td:first-child{font-size:16px}
   #membersTbody td:nth-child(2){grid-column:1/-1}
   #membersTbody td:nth-child(3)::before{content:'참여일 '}
@@ -196,7 +196,6 @@ async function init() {
   checkDBConnection();
   currentUserIsAdmin = await isAdmin();
   if (currentUserIsAdmin) {
-    setupTossAdmin();
     const box=document.getElementById('ops');
     if(new URLSearchParams(location.search).get('view')==='history'){
       document.querySelector('main').replaceChildren(box);
@@ -205,6 +204,7 @@ async function init() {
       document.getElementById('opsRefresh').onclick=checkOperations;
       return;
     }
+    setupTossAdmin();
     box.ontoggle=()=>{if(box.open)checkOperations()};
     document.getElementById('opsRefresh').onclick=checkOperations;
   }

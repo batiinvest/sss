@@ -1,5 +1,5 @@
 const APP_VERSION = '20261127.1';
-const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-ui4df4b6027bdf";
+const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-ui52f50bed64ce";
 const STYLE_URL = `./css/style.css?v=${APP_VERSION}`;
 
 const APP_SHELL = [

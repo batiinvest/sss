@@ -145,9 +145,10 @@ async function openPickFromPresentation(presentationId) {
       .eq('stock_code', presentation.stock_code).maybeSingle();
     stock = data || null;
   }
-  if (!stock && stockName.length >= 2) {
+  if (!stock && !presentation.stock_code && stockName.length >= 2) {
     const matches = await searchStockPrices(stockName, 5);
-    stock = matches.find(item => item.stock_name === stockName) || matches[0] || null;
+    const exact=matches.filter(item=>item.stock_name===stockName);
+    stock=exact.length===1?exact[0]:null;
   }
   openPickForm({
     prefill: {

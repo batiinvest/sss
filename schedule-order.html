@@ -78,6 +78,8 @@
 #memberPresPanel .presentation-stock-search-field{flex:1 0 100%}
 #memberPresPanel .topic-entry{min-width:0}
 </style>
+<link rel="stylesheet" href="study-overview.css?v=20261218.12">
+<script src="js/study-overview.js?v=20261218.12"></script>
 </head>
 <body>
 <div class="layout" style="display:block;"><main class="main">
@@ -1279,14 +1281,15 @@ function renderRoundReadiness(plan) {
     const complete = entries.filter(entry => entry.state.endsWith('완료')).length;
     const tag = current ? 'h3' : 'summary';
     section.innerHTML = '<' + tag + '>' + escapeHtml(prepDate(item.schedule.event_date) + ' · ' + (CAT_LABEL[item.schedule.category] || '발표')) + '</' + tag + '>' +
-      '<p class="muted">준비 완료 ' + complete + '/' + entries.length + '명</p>' +
-      (entries.length ? '<progress aria-label="발표 준비 완료" value="'+complete+'" max="'+entries.length+'"></progress>' : '');
+      (globalThis.StudyOverview?.bars(entries)||'<p>준비 완료 '+complete+'/'+entries.length+'명</p>')+
+      (entries.length?'<details class="studyGuide"><summary>준비 완료 기준</summary><p>종목 발표는 주제와 투자 근거, 위험 요인을 모두 작성하면 완료됩니다. 기타 발표는 주제와 핵심 내용을 작성하면 됩니다.</p></details>':'');
     for (const entry of entries) {
       const row = document.createElement('p');
       const topic=(entry.draft?.topic || '주제 미정').replace('[자유 주제]', '[기타]');
       row.innerHTML='<strong>'+escapeHtml(entry.member?.name||'발표자')+'</strong><span>'+escapeHtml(topic)+'</span>'+
         '<small class="prep-status" data-state="'+entry.state+'">'+entry.state+'</small>';
       row.className = entry.state === '발표 완료' ? 'person finished' : entry.state === '준비 완료' ? 'person ready' : entry.state === '주제 등록' ? 'person started' : 'person pending';
+      if(typeof presentationCurrentMember!=='undefined'&&presentationCurrentMember&&entry.member?.id===presentationCurrentMember.id)row.className+=' studyMe';
       section.appendChild(row);
     }
     if (!current) {
@@ -1301,10 +1304,18 @@ function renderRoundReadiness(plan) {
   }
 }
 
+function showMyStudyOrder(){
+  document.getElementById('prepRoster').open=true;
+  const target=document.querySelector('.pres-member-row.my-turn')||document.getElementById('prepRoster');
+  const finished=target.closest('.finished-group');
+  if(finished)finished.open=true;
+  target.scrollIntoView({block:'center'});
+}
 function renderMyPresentationCard(plan) {
   const card = document.getElementById('myPresentationCard');
   if (!card || !presentationCurrentMember) return;
   const member = presentationCurrentMember;
+  const position=globalThis.StudyOverview?.orderLabel(presOrder,member.id)||'';
   const item = getMemberPresentationPlanItem(plan, member.id, schedules, presentations);
   const draft = item ? findCurrentPresentationDraft(presentations, member.id, {
     scheduleId: item.schedule.id, draftEpoch: presentationDraftEpoch,
@@ -1312,14 +1323,14 @@ function renderMyPresentationCard(plan) {
   card.hidden = false;
   card.classList.toggle('waiting',!item);
   if (!item) {
-    card.innerHTML = '<div><span class="presentation-order-eyebrow">내 다음 발표</span><b>배정 대기</b></div>';
+    card.innerHTML = '<div><span class="presentation-order-eyebrow">내 다음 발표</span><b>'+position+'</b></div><p>배정 대기 · 날짜 미정</p><div class="orderJump"><button class="btn" type="button" onclick="showMyStudyOrder()">내 순서 보기</button></div>';
     return;
   }
   const date = item.schedule.event_date;
   const days = Math.round((Date.parse(date) - Date.parse(toDateStr(new Date()))) / 86400000);
   const countdown = days === 0 ? '오늘' : days > 0 ? 'D-' + days : '';
   const title = getFocusedPresentationPlanItem(plan) === item ? '선택한 회차의 내 발표' : '내 다음 발표';
-  card.innerHTML = '<div><span class="presentation-order-eyebrow">' + title + '　' + countdown + '</span>' +
+  card.innerHTML = '<div><span class="presentation-order-eyebrow">' + title + ' · ' + position + '　' + countdown + '</span>' +
     '<h2>' + escapeHtml(prepDate(date) + ' · ' + (CAT_LABEL[item.schedule.category] || '발표')) + '</h2>' +
     '<p id="myCommonTopic" hidden></p><p>내 주제　' + escapeHtml(getPresentationDisplayInfo(draft, schedules).topic || '미등록') +
     '</p><p><b>' + escapeHtml(getPresentationReadiness(draft)) + '</b></p></div>';
@@ -1594,7 +1605,7 @@ async function init() {
   updatePanelGuide();
   const focus = new URLSearchParams(location.search).get('focus');
   if (focus === 'order') document.getElementById('prepRoster').open=true;
-  if (focus === 'order') document.querySelector('.pres-member-row')?.scrollIntoView({block:'center'});
+  if (focus === 'order') showMyStudyOrder();
   if (focus === 'mine' && presentationCurrentMember) {
     const plan = getAutomaticPresentationPlan();
     const chosen = getFocusedPresentationPlanItem(plan);

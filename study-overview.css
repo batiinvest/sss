@@ -1,0 +1,79 @@
+/* Shared controls and cards for the three study tabs */
+body .main .schedule-view-tabs button,body .main .history-quick button,body .main #periodSwitch button,body .main .studyPeriod select,body .main .schedule-list-controls :is(input,select){
+  min-height:44px;font-weight:650;font-size:14px;letter-spacing:-.02em
+}
+body .main :is(.schedule-upcoming-card,.schedule-desktop-table)[hidden],#studyListHint[hidden]{display:none!important}
+#studyListHint{font-size:13px;line-height:1.6;color:var(--muted);margin:12px 0 0;text-align:center}
+#studyCalendar #calGrid .cal-day{position:relative;border-radius:9px}
+#calGrid .cal-day.today[aria-current=date]{background:var(--surface);box-shadow:inset 0 0 0 2px #639bea}
+#calGrid .cal-day.today .cal-day-num{display:grid;place-items:center;border-radius:50%;background:#234e89;color:white;width:24px;height:24px}
+#calGrid .cal-day.scheduled{background:#4e92ed20;box-shadow:inset 0 -3px #4e8be1}
+#calGrid .cal-day.selected{outline:2px solid #568ce0;outline-offset:-2px}
+#studyCalendar #calGrid .cal-day .cal-day-count{background:#214b85;color:white;font-size:12px;font-weight:700}
+#studyCalendar #calGrid .cal-day.elapsed .cal-day-count{color:var(--text);background:#8494aa38}
+#studyCalendar #calGrid .cal-day.elapsed{opacity:.8}
+#studyCalendar #calGrid .cal-day.other-month{opacity:.55}
+#upcomingList .study-countdown,.studyMissing{font-size:12px;font-weight:700;background:#fff0cf;color:#794309;padding:3px 7px;border-radius:7px}
+.sss-dark :is(#upcomingList .study-countdown,.studyMissing){background:#ffcb5921;color:#ffda81}
+body #upcomingList .upcoming-item{border-radius:16px;padding:14px;border:1px solid var(--border)}
+body #upcomingList .upcoming-title{line-height:1.45;margin:5px 0}
+body #upcomingList .upcoming-meta{line-height:1.9}
+body #upcomingList .upcoming-actions .btn{min-height:44px;border-radius:12px;font-size:14px}
+body #upcomingList .upcoming-presenters{margin-top:10px;padding-top:8px}
+body #upcomingList .upcoming-date{background:var(--bg);border-radius:12px}
+body .main #studyTurn.waiting:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px}
+body #studyTurn.waiting button{flex:none;padding:0 10px}
+body #studyTurn small{color:inherit}
+body #tabPresOrderContent #myPresentationCard.waiting{display:grid;gap:6px;grid-template-columns:1fr auto;align-items:center;padding:14px}
+#tabPresOrderContent #myPresentationCard.waiting>div:not(.orderJump){display:grid;gap:6px}
+#myPresentationCard.waiting p{margin:0;font-size:13px;color:var(--muted)}
+#myPresentationCard.waiting .orderJump{grid-column:2;grid-row:1/3}
+#myPresentationCard.waiting .orderJump button{min-height:44px;font-size:13px}
+body #prepRoster .pres-member-row.my-turn,body #roundReadiness .studyMe{background:#558de420;box-shadow:inset 3px 0 #6198ed;padding-left:10px;border-radius:10px}
+#roundReadiness .studyMeter{margin:10px 0}
+#roundReadiness .studyMeter>div{display:flex;justify-content:space-between;font-size:13px;line-height:1.5}
+#roundReadiness .studyMeter progress{display:block;appearance:none;width:100%;height:8px;border:0;border-radius:5px;background:#899ab633;overflow:hidden;margin:6px 0 12px}
+.studyMeter progress::-webkit-progress-bar{background:transparent}
+.studyMeter progress::-webkit-progress-value{background:#367bda;border-radius:5px}
+.studyMeter.ready progress::-webkit-progress-value{background:#159575}
+.studyMeter progress::-moz-progress-bar{background:#367bda}
+#roundReadiness details.studyGuide{border:0;margin:0;padding:0}
+#roundReadiness .studyGuide summary{cursor:pointer;font-size:13px;color:var(--muted);line-height:44px;margin:0}
+#roundReadiness .studyGuide p{padding:10px;border-radius:10px;background:var(--bg);margin-top:0}
+#roundReadiness .prep-status{padding:4px 8px;white-space:nowrap;font-weight:650}
+#roundReadiness .prep-status[data-state="주제 등록"]{background:#fff0c8;color:#764702}
+#roundReadiness .prep-status[data-state="발표 완료"]{background:#dbeafe;color:#174279}
+#roundReadiness .prep-status[data-state="미등록"]{background:#fde2df;color:#8a3023}
+.studyPeriod{display:flex;gap:8px;margin:10px 0}
+.studyPeriod select{flex:1;min-width:0;max-width:180px;padding-inline:12px;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:12px}
+.studyDashboard{border:1px solid var(--border);background:var(--surface);border-radius:16px;margin:10px 0 14px;overflow:hidden}
+.studyDashboard summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;font-size:15px;padding:15px}
+.studyDashboard summary::-webkit-details-marker{display:none}
+.studyDashboard summary:after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-3px 2px 0 0}
+.studyDashboard[open] summary:after{transform:rotate(225deg);margin-top:4px}
+#studyReportRate{margin-left:auto;font-size:13px;color:var(--muted)}
+#studyReport{padding:0 14px 12px}
+#studyReport p,#studyReport small{font-size:13px;color:var(--muted);line-height:1.6}
+#studyReport p{margin:10px 0}
+#studyReport h3{margin:18px 0 8px;font-size:15px}
+.studyNumbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:13px 0;border-radius:12px;background:var(--bg);text-align:center;font-size:12px;gap:4px}
+.studyNumbers b{display:block;font-size:clamp(15px,4vw,19px);margin-top:5px;overflow-wrap:anywhere}
+.studyStat{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(74px,auto);gap:4px 10px;align-items:center;font-size:14px;border-top:1px solid var(--border);padding:10px 0}
+.studyStat strong{overflow-wrap:anywhere}
+.studyStat b{text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
+.studyStat small{grid-column:1/-1}
+#mobilePresentationList .studyEntry{background:var(--surface);border-radius:16px;border:1px solid var(--border);overflow:hidden;margin-bottom:10px;min-width:0}
+body .main #mobilePresentationList button.recordCard{width:100%;padding:14px;margin:0;border:0;border-radius:0;box-shadow:none}
+body #mobilePresentationList .mobile-stock-card-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#mobilePresentationList .mobile-stock-card-metrics span:last-child{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;background:var(--bg);padding:9px 10px;border-radius:10px}
+body #mobilePresentationList .mobile-stock-card-metrics span:last-child strong{font-size:18px;margin:0}
+#mobilePresentationList .studyPick{min-height:44px;width:100%;border:none;border-top:1px solid var(--border);color:var(--text);background:#538cd913;cursor:pointer;font-size:14px;font-weight:650}
+@media(max-width:768px){
+ body .main .schedule-upcoming-card{padding:14px;margin-bottom:0}
+ body #upcomingList .upcoming-actions{margin:12px 0 0}
+ body #upcomingList .upcoming-item{padding:0;border:0}
+ body #studyCalendar #calGrid .cal-day{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;min-height:55px;padding:3px 0}
+ body #calGrid .cal-day .cal-day-num{line-height:24px;font-size:13px}
+ body #studyCalendar #calGrid .cal-day .cal-day-count{position:static;margin:0;padding:1px 5px;line-height:16px}
+ .studyPeriod select{max-width:none}
+}

@@ -10,6 +10,8 @@
 <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 <style>html:not(.can-schedule) :is(button[onclick*="openForm("],button[onclick*="editSchedule("],button[onclick*="confirmDelete("],#detailEditBtn,#detailDeleteBtn){display:none!important}</style>
   <link rel="stylesheet" href="study.css?v=20261216.1">
+<link rel="stylesheet" href="study-overview.css?v=20261218.12">
+<script src="js/study-overview.js?v=20261218.12"></script>
 </head>
 <body>
 <div class="layout" style="display:block;"><main class="main">
@@ -163,7 +165,8 @@
         </select>
       </div>
     </div>
-    <div id="studyArchive" hidden aria-live="polite"></div>
+    <p id="studyListHint" hidden></p>
+    <div id="studyArchive"  hidden aria-live="polite"></div>
     <div id="scheduleMobileList" class="schedule-mobile-list" aria-live="polite"></div>
     <div class="table-wrap schedule-desktop-table">
       <table>
@@ -513,9 +516,10 @@ function renderStudyTurn(plan, today) {
   card.hidden = !studyMember || !scheduleDataReady;
   if (card.hidden) return;
   const turn = getNextPresentationInputPlanItem(plan,studyMember.id,schedules,presentations);
+  const position=globalThis.StudyOverview?.orderLabel(normalizePresentationOrder(members,presOrder),studyMember.id)||'';
   card.classList.toggle("waiting",!turn);
   if (!turn) {
-    card.innerHTML = '<div><strong>내 다음 발표</strong><p>배정 대기</p></div><button type="button">발표 순서 보기</button>';
+    card.innerHTML = '<div><strong>내 다음 발표</strong><p>'+position+'</p><p>배정 대기 · 날짜 미정</p></div><button type="button">발표 순서 보기</button>';
     card.querySelector('button').onclick = () => goToSchedulePage('presentations?view=prepare&focus=order');
     return;
   }
@@ -523,7 +527,7 @@ function renderStudyTurn(plan, today) {
   const draft = findCurrentPresentationDraft(presentations,studyMember.id,{scheduleId:s.id,draftEpoch:presentationDraftEpoch});
   const days = Math.round((Date.parse(s.event_date)-Date.parse(today))/86400000);
   const topic = getPresentationDisplayInfo(draft,schedules).topic;
-  card.innerHTML = '<div><strong>내 다음 발표</strong> <span>'+(days ? 'D-'+days : '오늘')+'</span>'+
+  card.innerHTML = '<div><strong>내 다음 발표</strong> <small>'+position+'</small> <span>'+(days ? 'D-'+days : '오늘')+'</span>'+
     '<h2>'+escapeHtml(formatScheduleDate(s.event_date))+' · '+escapeHtml(CAT_LABEL[s.category])+'</h2>'+
     '<p>'+escapeHtml([topic,getPresentationReadiness(draft)].filter(Boolean).join(' · '))+'</p></div>'+
     '<button type="button">'+(draft?.topic?(getPresentationReadiness(draft)==='준비 완료'?'내 발표 수정':'발표 내용 작성'):'발표 주제 등록')+'</button>';
@@ -652,6 +656,7 @@ function makeDay(date, otherMonth, isToday=false) {
   const dateStr = toDateStr(date);
   const dayEvents = schedules.filter(s => s.event_date === dateStr);
   cell.dataset.date = dateStr;
+  if(isToday)cell.setAttribute('aria-current','date');
   cell.classList.toggle('elapsed',dateStr<studyClock().day);
   cell.classList.toggle('scheduled',dayEvents.length>0 && dateStr>=studyClock().day);
   cell.tabIndex = 0;
@@ -803,6 +808,7 @@ function renderUpcoming() {
   const upcoming = [...new Set([nextStudy, future[0]].filter(Boolean))];
   document.getElementById('nextStudyTitle').textContent = nextStudy ? '다음 스터디' : '다가오는 일정';
   const el = document.getElementById('upcomingList');
+  el.featuredIds=new Set(upcoming.map(s=>s.id));
   if (!upcoming.length) {
     el.innerHTML = `<div class="mobile-empty-state">
       <strong>예정된 일정이 없습니다.</strong>
@@ -862,7 +868,7 @@ function renderUpcoming() {
             <span class="study-countdown">${dStr}</span>
           </div>
           <div class="upcoming-title">${escapeHtml(getRenderedScheduleTitle(s, schedulePresentations))}</div>
-          <div class="upcoming-meta">${escapeHtml(s.event_time ? s.event_time.slice(0,5) : '시간 미정')} · ${escapeHtml(s.location || '장소 미정')}</div>
+          <div class="upcoming-meta">${escapeHtml(s.event_time ? s.event_time.slice(0,5) : '시간 미정')} · ${s.location?escapeHtml(s.location):'<span class="studyMissing">장소 미정</span>'}</div>
           ${(s.category === 'stock' || s.category === 'industry') ? presHtml : ''}
         </div>
       </div>
@@ -975,14 +981,26 @@ function renderScheduleList() {
   archive.hidden=!viewingRecords;
   archive.closest('.schedule-list-card').classList.toggle('show-records',viewingRecords);
   const tbody = document.getElementById('scheduleListTbody');
+  const featured=document.getElementById('upcomingList');
+  const showFeatured=!viewingRecords&&!query&&!cat;
+  featured.closest('.schedule-upcoming-card').hidden=!showFeatured;
+  const hint=document.getElementById('studyListHint');
+  const table=tbody.closest('.schedule-desktop-table');
+  hint.hidden=true;table.hidden=false;
   if(when==='past'){
     tbody.replaceChildren();
     document.getElementById('scheduleMobileList').replaceChildren();
     renderRecords(archive,history.sort((a,b)=>dateKey(b).localeCompare(dateKey(a))),getListPresentations);
     return;
   }
-  const list=future.sort((a,b)=>dateKey(a).localeCompare(dateKey(b)));
+  const list=future.filter(s=>!showFeatured||!featured.featuredIds?.has(s.id)).sort((a,b)=>dateKey(a).localeCompare(dateKey(b)));
   const mobileList = document.getElementById('scheduleMobileList');
+  if(showFeatured && !list.length){
+    table.hidden=true;tbody.replaceChildren();mobileList.replaceChildren();
+    hint.hidden=!future.length;
+    hint.textContent='예정 일정 '+future.length+'건을 위에 모두 표시했습니다.';
+    return;
+  }
   if (!list.length) {
     tbody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center;padding:1.5rem;">조건에 맞는 일정이 없습니다</td></tr>';
     mobileList.innerHTML = '<div class="mobile-empty-state"><strong>조건에 맞는 일정이 없습니다.</strong><span>검색 조건이나 ‘지난 일정’을 확인하세요.</span></div>';

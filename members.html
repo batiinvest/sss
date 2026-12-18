@@ -530,6 +530,30 @@ async function loadLedger() {
 async function init() {
   await requireAuth();
   document.querySelector('[data-fund="'+(requestView?'manage':'members')+'"]').setAttribute('aria-current','page');
+  if(fundParams.get('reconcile')==='1'){
+    const main=document.querySelector('main');
+    const panel=document.getElementById('fundPanel');
+    main.replaceChildren(panel);
+    panel.setAttribute('aria-label','토스증권 연동');
+    if(!await isAdmin()){panel.textContent='관리자만 확인할 수 있습니다.';return}
+    const retry=document.createElement('button');
+    retry.className='btn';retry.textContent='다시 조회';
+    const status=document.createElement('p');status.setAttribute('role','status');
+    main.prepend(retry,status);
+    retry.onclick=async()=>{
+      retry.disabled=true;status.textContent='장부와 연동 자료 확인 중…';
+      try{
+        await loadLedger();
+        const values=members.map(member=>memberValuation(member,{}));
+        const cash=values.reduce((n,v)=>n+v.cash,0);
+        panel.innerHTML=cashPanel(cash,values);
+        status.textContent=money.unavailable?'토스 조회 실패':money.checked?'장부 대조 완료 · 아래 기준 시각을 확인하세요.':'연동 기록 없음';
+      }catch{panel.replaceChildren();status.textContent='장부 조회 실패 · 다시 시도하세요.'}
+      finally{retry.disabled=false}
+    };
+    await retry.onclick();
+    return;
+  }
   await loadLedger();
   document.querySelector('.member-price-actions').hidden=requestView;
   document.getElementById('desk').hidden=!requestView;
@@ -548,7 +572,7 @@ async function init() {
     await loadLedger();
     await Promise.all([reloadDesk(),refreshMemberPrices()]);
   };
-  if(fundParams.get('reconcile')==='1') Array.from(document.querySelectorAll('.fund-box h2')).find(h=>h.textContent.includes('토스 대조'))?.scrollIntoView({block:'start'});
+
   if(expandedId&&!document.getElementById('desk').open)focusPerson();
 }
 

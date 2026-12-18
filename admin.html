@@ -3,10 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SSS · 사용자 관리</title>
+  <title>SSS · 참여자 관리</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
-</head>
+<style>
+#opsEvents{padding-left:18px;overflow-wrap:anywhere;font-size:14px}
+#opsEvents li{padding:12px 0;border-bottom:1px solid var(--border)}
+#ops summary{cursor:pointer;font-weight:700;padding-block:10px}
+#opsRefresh{margin:8px 0}
+#removeMember{color:var(--up);margin-right:auto}
+@media(max-width:768px){
+  .main:has(#memberForm) .topbar{display:block}
+  #memberTools{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:12px}
+  #memberTools .btn{width:100%;min-height:44px;justify-content:center}
+  #addMemberBtn{grid-column:1/-1;grid-row:1}
+  .table-wrap:has(#membersTbody){overflow:visible;mask:none;background:none}
+  .table-wrap:has(#membersTbody)::after{display:none}
+  table:has(#membersTbody),#membersTbody{display:block;min-width:0!important;width:100%!important}
+  table:has(#membersTbody) thead{display:none}
+  #membersTbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:12px 0;border-bottom:1px solid var(--border)}
+  #membersTbody td{display:block;border:0;padding:2px 0;font-size:14px;white-space:normal;overflow-wrap:anywhere}
+  #membersTbody td:first-child{font-size:16px}
+  #membersTbody td:nth-child(2){grid-column:1/-1}
+  #membersTbody td:nth-child(3)::before{content:'참여일 '}
+  #membersTbody td:nth-child(4){grid-column:1/-1}
+  #membersTbody td:nth-child(4)::before{content:'기준금액 '}
+  #membersTbody td:nth-child(5){grid-row:3;grid-column:2}
+  #membersTbody td:nth-child(6){display:none}
+  #membersTbody td:nth-child(7){grid-column:2;grid-row:1}
+  #membersTbody .btn{min-height:44px;font-size:14px!important}
+}
+</style></head>
 <body>
 
 <div class="layout layout-page"><main class="main">
@@ -14,10 +41,10 @@
 
     <div class="topbar">
       <div>
-        <div class="page-title">사용자 관리</div>
+        <div class="page-title">참여자 관리</div>
         <div class="updated">참여자 추가 · 정보 수정 · 탈퇴 처리 &nbsp;·&nbsp; 수익률 현황은 <a href="members.html" style="color:var(--accent);">참여자 현황</a>에서 확인</div>
       </div>
-      <div class="flex-wrap gap-8">
+      <div id="memberTools" class="flex-wrap gap-8">
         <button class="btn" id="toss-toggle" hidden>토스증권 연동</button>
         <a class="btn" href="corporate-actions.html">무상증자 관리</a>
         <button class="btn btn-primary" id="addMemberBtn" onclick="openForm()">+ 참여자 추가</button>
@@ -43,7 +70,7 @@
       #toss-panel button:disabled{opacity:.5}
     </style>
     <section class="card mb-card" id="toss-panel" hidden>
-      <div class="flex-wrap gap-8">
+      <div  class="flex-wrap gap-8">
         <strong>토스증권 계좌 대조</strong>
         <button class="btn" id="toss-open">조회 파일 열기</button>
         <input type="file" accept=".json" id="toss-file" hidden>
@@ -103,6 +130,7 @@
           <input type="text" id="f-note" placeholder="예: 2기 참여자" />
         </div>
         <div class="flex-end">
+          <button type="button" class="btn" id="removeMember" hidden>탈퇴 처리</button>
           <button class="btn" onclick="closeForm()">취소</button>
           <button class="btn btn-primary" id="saveBtn" onclick="saveMember()">저장</button>
         </div>
@@ -170,7 +198,13 @@ async function init() {
   if (currentUserIsAdmin) {
     setupTossAdmin();
     const box=document.getElementById('ops');
-    box.hidden=false;
+    if(new URLSearchParams(location.search).get('view')==='history'){
+      document.querySelector('main').replaceChildren(box);
+      box.hidden=false;box.open=true;
+      box.ontoggle=()=>{if(box.open)checkOperations()};
+      document.getElementById('opsRefresh').onclick=checkOperations;
+      return;
+    }
     box.ontoggle=()=>{if(box.open)checkOperations()};
     document.getElementById('opsRefresh').onclick=checkOperations;
   }
@@ -201,8 +235,13 @@ async function checkOperations(){
     audit.textContent=Array.isArray(events)?'최근 변경 '+events.length+'건':'변경 이력 조회 불가 · DB 설치 및 권한을 확인하세요.';
     for(const event of Array.isArray(events)?events:[]){
       const li=document.createElement('li');
-      li.textContent=[new Date(event.changed_at).toLocaleString('ko-KR'),event.source_table,event.operation,
-        event.row_id,event.actor||'시스템'].join(' · ');
+      const source=({members:'참여자',trades:'매매',settlements:'결산',annual_settlements:'연말 결산',study_fees:'회비',study_expenses:'지출',schedules:'일정',presentations:'발표',picks:'탑픽',trade_accounts:'거래 계정'})[event.source_table]||event.source_table;
+      const action=({INSERT:'등록',UPDATE:'수정',DELETE:'삭제'})[event.operation]||event.operation;
+      li.textContent=[source,action,new Date(event.changed_at).toLocaleString('ko-KR')].join(' · ');
+      const detail=document.createElement('details');
+      const summary=document.createElement('summary');summary.textContent='기록 상세';
+      detail.append(summary,'대상 '+(event.row_id||'—')+' · 작업자 '+(event.actor||'시스템'));
+      li.append(detail);
       list.append(li);
     }
   }finally{button.disabled=false}
@@ -247,7 +286,7 @@ function renderMembers() {
           <div style="font-weight:500;">${escapeHtml(m.name)}</div>
         </div>
       </td>
-      <td class="muted">${escapeHtml(m.email || '-')}</td>
+      <td class="muted">${escapeHtml(m.email?m.email.replace(/^(.).*@/,'$1•••@'):'-')}</td>
       <td class="muted">${m.joined_at}</td>
       <td style="font-weight:500;">${(m.base_amount/10000).toFixed(1)}만원</td>
       <td>${pickCount}건</td>
@@ -255,7 +294,6 @@ function renderMembers() {
       <td>
         <div style="display:flex;gap:6px;">
           ${currentUserIsAdmin ? `<button class="btn" style="font-size:11px;padding:3px 10px;" onclick="editMember('${m.id}')">수정</button>` : ''}
-          ${currentUserIsAdmin ? `<button class="btn" style="font-size:11px;padding:3px 10px;color:var(--up);border-color:var(--up);" onclick="confirmDeactivate('${m.id}',this.dataset.name)" data-name="${escapeHtml(m.name)}">탈퇴</button>` : ''}
         </div>
       </td>
     </tr>`;
@@ -271,6 +309,9 @@ function openForm(prefill = {}) {
   if (pwInput) pwInput.value = '';
   editingMemberId = prefill.id || null;  // 전역 변수에 저장
   editingMemberBase = prefill.base_amount ?? null;
+  const remove=document.getElementById('removeMember');
+  remove.hidden=!editingMemberId||!currentUserIsAdmin;
+  remove.onclick=()=>confirmDeactivate(prefill.id,prefill.name);
   document.getElementById('formTitle').textContent = editingMemberId ? '참여자 수정' : '참여자 추가';
   document.getElementById('f-name').value   = prefill.name        || '';
   document.getElementById('f-email').value  = prefill.email       || '';
@@ -376,6 +417,7 @@ async function doDeactivate(id, name) {
   if (!currentUserIsAdmin) { toast('관리자만 탈퇴 처리할 수 있습니다.'); return; }
   try {
     await deactivateMember(id);
+  closeForm();
     toast(`${name}님 탈퇴 처리 완료`);
     closeModal();
     await loadData();

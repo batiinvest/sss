@@ -41,19 +41,19 @@ body.menu-page{display:block;overflow:auto;background:var(--bg);color:var(--text
 .menu-page [data-mask] i::before{content:"";display:block;width:19px;height:19px;background:white;border-radius:50%}
 .menu-page [aria-checked=true] i{background:#2470cf}
 .menu-page [aria-checked=true] i::before{transform:translateX(17px)}
-main:has(#settingsName){padding-top:15px}
-.menu-page main:has(#settingsName) h2{font-size:14px;margin-bottom:7px}
-.menu-page main:has(#settingsName) section+section{margin-top:20px}
-.menu-page main:has(#settingsName) .links{border-radius:16px;padding-inline:13px}
-.menu-page main:has(#settingsName) button{font-size:16px;gap:10px}
-.menu-page main:has(#settingsName) small,.menu-page #refreshInfo,.build{font-size:14px}
-.menu-page main:has(#settingsName) button:focus-visible{outline:2px solid #c48b22;outline-offset:1px}
+main:is(:has(#settingsName),.adminMenu){padding-top:15px}
+.menu-page main:is(:has(#settingsName),.adminMenu) h2{font-size:14px;margin-bottom:7px}
+.menu-page main:is(:has(#settingsName),.adminMenu) section+section{margin-top:20px}
+.menu-page main:is(:has(#settingsName),.adminMenu) .links{border-radius:16px;padding-inline:13px}
+.menu-page main:is(:has(#settingsName),.adminMenu) button{font-size:16px;gap:10px}
+.menu-page main:is(:has(#settingsName),.adminMenu) small,.menu-page #refreshInfo,.build{font-size:14px}
+.menu-page main:is(:has(#settingsName),.adminMenu) button:focus-visible{outline:2px solid #c48b22;outline-offset:1px}
 .links:has(#initials){background:linear-gradient(115deg,#d5a63c1c,transparent 82%),var(--surface)}
 #initials{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#ffe5a2;color:#423115;font-size:16px;flex:none}
 .identity strong{font-size:19px}
 #settingsRole{color:#794c00;background:#fff0c8;font-weight:700}
 .sss-dark #settingsRole{background:#f6c45120;color:#ffda85}
-.menu-page main:has(#settingsName) svg{width:21px;height:21px;padding:5px;box-sizing:content-box;border-radius:10px;flex:none;color:var(--ink,#2463ab);background:color-mix(in srgb,currentColor 11%,transparent)}
+.menu-page main:is(:has(#settingsName),.adminMenu) svg{width:21px;height:21px;padding:5px;box-sizing:content-box;border-radius:10px;flex:none;color:var(--ink,#2463ab);background:color-mix(in srgb,currentColor 11%,transparent)}
 .modeBox{border-block:1px solid var(--border);padding:11px 0 13px;--ink:#7950ba}
 #modeTitle{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
 .choices{display:flex;gap:3px;background:var(--bg);border-radius:12px;padding:3px;margin-top:7px}
@@ -62,7 +62,7 @@ main:has(#settingsName){padding-top:15px}
 .choices button[aria-pressed=true]::before{content:"";width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
 .menu-page [data-mask]::before{margin-inline:5px;color:var(--muted)}
 [data-action=fees],[data-action=install]{--ink:#097963}
-.sss-dark main:has(#settingsName){--ink:#90bfff}
+.sss-dark main:is(:has(#settingsName),.adminMenu){--ink:#90bfff}
 .sss-dark .modeBox{--ink:#c3a7ff}
 .sss-dark :is([data-action=fees],[data-action=install]){--ink:#5de2bd}
 #deviceLabel{display:flex;align-items:center;gap:5px}
@@ -73,30 +73,62 @@ main:has(#settingsName){padding-top:15px}
 .menu-page button[data-action=logout]{background:#ef545416;border:1px solid #ef545428;border-radius:14px;margin-top:18px;color:#b4313c}
 .sss-dark .menu-page button[data-action=logout]{color:#ff939b}
 .build{padding-left:41px}
-.menu-page main:has(#settingsName) button[data-action]{padding-block:11px}
-.menu-page main:has(#settingsName) button[data-action=mypage]{padding-block:16px}
+.menu-page main:is(:has(#settingsName),.adminMenu) button[data-action]{padding-block:11px}
+.menu-page main:is(:has(#settingsName),.adminMenu) button[data-action=mypage]{padding-block:16px}
 @media(max-width:380px){
- .menu-page main:has(#settingsName) small{font-size:13px}
- .menu-page main:has(#settingsName) button{gap:7px}
- .menu-page main:has(#settingsName) .links{padding-inline:10px}
+ .menu-page main:is(:has(#settingsName),.adminMenu) small{font-size:13px}
+ .menu-page main:is(:has(#settingsName),.adminMenu) button{gap:7px}
+ .menu-page main:is(:has(#settingsName),.adminMenu) .links{padding-inline:10px}
  .build{padding-left:38px}
 }
+ .adminMenu .overview{background:linear-gradient(115deg,#16385d,#102440);color:white;padding:16px;border-radius:18px}
+.overview header,.overview footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.overview header strong{font-size:18px}
+.adminMenu .overview :is(small,dt,footer){font-size:13px;color:#c9d9eb}
+.overview dl{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;margin:16px 0}
+.overview dd{margin:3px 0 0;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.overview footer{border-top:1px solid #ffffff35;padding-top:5px;margin-bottom:-10px}
+.menu-page .adminMenu #retryOps{width:auto;min-height:44px;font-size:14px;color:#ffda85;flex:none}
+.adminMenu button span{flex:1}
+.adminMenu button span small{display:block;margin-top:3px;font-size:12px!important}
+.adminMenu button b,.adminMenu #dateBadge{font-size:12px;padding:4px 7px;border-radius:9px;background:#839aba20;color:var(--muted)}
+.adminMenu button b,.adminMenu #dateBadge.alert{background:#ffac3125;color:#995000}
+.sss-dark .adminMenu button b,.sss-dark .adminMenu #dateBadge.alert{color:#ffd18b}
+.adminMenu #dateBadge:empty{display:none}
+.adminMenu button[data-action*="fees"]{--ink:#098668}
+.adminMenu button[data-action*="schedule"]{--ink:#8558ca}
+.adminMenu button[data-action*="settle"],.adminMenu button[data-action="trade"]{--ink:#b66710}
+.sss-dark .adminMenu button[data-action*="fees"]{--ink:#5de2bd}
+.sss-dark .adminMenu button[data-action*="schedule"]{--ink:#c4a4ff}
+.sss-dark .adminMenu button[data-action*="settle"],.sss-dark .adminMenu button[data-action="trade"]{--ink:#ffbf69}
+.adminMenu button:has(b:not([hidden]))::after,.adminMenu button:has(#dateBadge)::after{margin-left:0!important}
+@media(max-width:380px){.adminMenu button span small{font-size:11px!important}.adminMenu button b{padding-inline:4px}}
 </style>
 </head>
 <body class="menu-page">
 <template id="adminLinks">
   <h1>관리자</h1>
+  <section class="overview" aria-label="운영 현황">
+    <header><strong>운영 현황</strong><small id="network">확인 중</small></header>
+    <dl><div><dt>참여자</dt><dd id="people">—</dd></div><div><dt>회비 잔액</dt><dd id="balance">—</dd></div>
+    <div><dt>승인 대기</dt><dd id="waiting">—</dd></div><div><dt>토스증권</dt><dd id="sync">—</dd></div></dl>
+    <footer><span id="stamp">동기화 시각 확인 중</span><button id="retryOps" type="button">다시 조회</button></footer>
+  </section>
   <section><h2>스터디 운영</h2><div class="links">
-    <button type="button" data-action="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M17 5q6 3 0 6M18 15q4 2 3 6"/></svg><span>사용자 관리</span></button>
-    <button type="button" data-action="schedule-calendar?action=new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM7 3v4M17 3v4M3 10h18M12 13v5M9.5 15.5h5"/></svg><span>일정 등록</span></button>
+    <button type="button" data-action="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M17 5q6 3 0 6M18 15q4 2 3 6"/></svg><span>참여자 관리</span></button>
+    <button type="button" data-action="schedule-calendar?action=new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM7 3v4M17 3v4M3 10h18M12 13v5M9.5 15.5h5"/></svg><span>일정 등록</span><small id="dateBadge"></small></button>
   </div></section>
   <section><h2>회비와 결산</h2><div class="links">
     <button type="button" data-action="fees?manage=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v13a2 2 0 0 0 2 2h15V7M20 11h-4a2 2 0 1 0 0 4h4"/></svg><span>회비 관리</span></button>
-    <button type="button" data-action="settle?manage=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg><span>연말 결산 실행</span></button>
+    <button type="button" data-action="settle?manage=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg><span>연말 결산 관리<small>시상 및 기준금액 재배분</small></span><b class="warn">주의</b></button>
   </div></section>
   <section><h2>투자 관리</h2><div class="links">
-    <button type="button" data-action="members?reconcile=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 0 1 16-4l2 3m0-6v6h-6M21 14a9 9 0 0 1-16 4l-2-3m0 6v-6h6"/></svg><span>토스 연동 상태</span></button>
-    <button type="button" data-action="trade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4M13 21h8"/></svg><span>거래 수동 보정</span></button>
+    <button type="button" data-action="members?desk=1&amp;view=manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-5-5 5 5-5 5M20 17H4l5-5m-5 5 5 5"/></svg><span>매매 요청 관리</span><b id="orderBadge" hidden></b></button>
+    <button type="button" data-action="members?reconcile=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 0 1 16-4l2 3m0-6v6h-6M21 14a9 9 0 0 1-16 4l-2-3m0 6v-6h6"/></svg><span>토스증권 연동</span><b id="syncBadge" hidden></b></button>
+    <button type="button" data-action="trade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4M13 21h8"/></svg><span>거래 내역 보정<small>실제 장부에 반영됩니다</small></span><b class="warn">주의</b></button>
+  </div></section>
+  <section><h2>시스템 관리</h2><div class="links">
+    <button type="button" data-action="admin?view=history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/></svg><span>운영 상태 및 변경 이력</span></button>
   </div></section>
 </template>
 <main>
@@ -134,6 +166,7 @@ if(adminMenu){
   main.replaceChildren();
   if(window!==parent && parent.canShowAdminMenu?.()){
     document.title='SSS · 관리자';
+    main.classList.add("adminMenu");
     main.append(document.getElementById('adminLinks').content.cloneNode(true));
   }
 }

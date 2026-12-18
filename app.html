@@ -429,6 +429,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
+const screenBuild='2026.12.18.5';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -475,7 +476,8 @@ function routeFrameSrc(route, freshToken) {
   const parsed = normalizeRoute(route);
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
-  if (['more','mypage','fees','settle','index','members','picks','top-picks','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261217.6');
+  if (parsed.page==='more') params.set('v',screenBuild);
+  else if (['mypage','fees','settle','index','members','picks','top-picks','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261217.6');
   if (freshToken) params.set('v', freshToken);
   if (parsed.page === 'index') params.set('homeVersion','20261217.6');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
@@ -845,7 +847,6 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeAllSheets();
 });
 
-const screenBuild='2026.12.18.4';
 let refreshFrame=document.getElementById('page-frame');
 const refreshStatus=document.getElementById('refreshStatus');
 

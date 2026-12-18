@@ -112,6 +112,7 @@
   }
 
   function render() {
+    globalThis.SssPerformance?.compare(records,failed);
     globalThis.SssCharts?.update(records,failed);
     paint('myTrend','mine');
     paint('fundTrend','fund');

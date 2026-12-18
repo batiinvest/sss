@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 홈</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261218.2">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261218.8">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
 <link rel="stylesheet" id="appearance" href="appearance.css?v=20261213.14a">
 <script>
@@ -508,8 +508,8 @@ if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@s
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
-<script src="invest.js?v=18"></script>
-<script src="asset-history.js?v=acd0d5fb04e7"></script>
+<script src="invest.js?v=20261218.8"></script>
+<script src="asset-history.js?v=3aadf28ee8eb"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
 <script src="js/db.js?v=2fba109d6be2"></script>
 <script src="js/schedule-shared.js?v=d474d088faf0"></script>
@@ -753,6 +753,7 @@ function renderMobileActiveInvestments(items) {
 }
 
 async function loadHomeAssets(memberTask = fetchMemberStats()) {
+  const tossTask=sb.rpc('sss_toss_money').then(r=>r.data||{},()=>({}));
   const [members, holdings, allTradesData, me] = await Promise.all([
     memberTask, fetchTradePositions(), fetchAllTrades(), getCurrentMember()
   ]);
@@ -761,7 +762,7 @@ async function loadHomeAssets(memberTask = fetchMemberStats()) {
   currentPortfolioContext=core;
   const active=new Set(members.map(row=>String(row.id)));
   const codes=[...new Set(holdings.filter(row=>active.has(String(row.member_id))).map(row=>row.stock_code).filter(Boolean))];
-  globalPriceMap=codes.length ? await investmentQuotes(codes,displayPrices(codes,()=>fetchPriceMapByCodes(codes))) : {};
+  globalPriceMap=await investmentQuotes(codes,codes.length?displayPrices(codes,()=>fetchPriceMapByCodes(codes)):{},tossTask);
   renderMyStocks(core);
   const snapshot=renderPortfolioOverview(core,globalPriceMap);
   document.getElementById('priceUpdated').textContent=portfolioPriceAsOf(snapshot.positions,globalPriceMap);
@@ -774,7 +775,7 @@ async function loadDashboardData(resuming=false) {
   const members=fetchMemberStats();
   const [core,picks,turnData]=await Promise.all([
     loadHomeAssets(members),
-    members.then(rows=>loadDashboardPicks(month,rows)),
+    loadDashboardPicks(month,members),
     loadPresentationOrderData(members,resuming)
   ]);
   const allPicks=[...core.holdings,...picks.filter(p=>p._isCarryFallback)];
@@ -965,11 +966,13 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
   const tone=priced && account.totalProfit ? (account.totalProfit>0?' gain':' loss') : '';
   box.innerHTML='<header><h2 id="ownTitle">'+escapeHtml(me.name||'회원')+'님의 투자 자산</h2><button type="button">내 거래 내역 ›</button>' +
     '<div class="own-total"><span>'+(priced?won(account.totalAsset):'평가 대기')+'</span><button type="button" data-mask class="eye-toggle" aria-label="홈 금액 숨기기"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3L21 21"/></svg></button></div><div class="own-result'+tone+'">'+result+'</div>'+
+    '<div id="dayChange" data-value="'+(priced?account.totalAsset:'')+'">전일 기록 확인 중</div><div id="syncTimes" class="syncTimes"></div>'+
     (positions.length?'<small class="quote-time">'+escapeHtml(portfolioPriceAsOf(positions,globalPriceMap||{}))+'</small>':'')+
     '<dl class="asset-facts"><div><dt>투자 원금</dt><dd>'+won(account.initialAmount)+'</dd></div>' +
     '<div><dt>배정 예수금</dt><dd>'+(owner.base_amount==null?'—':won(account.cash))+'</dd></div>' +
     '<div><dt>매수 금액</dt><dd>'+won(account.totalCost)+'</dd></div></dl><div id="myTrend" class="asset-trend"></div></header>' +
     '<div class="own-list"><div class="own-title"><span>내 보유 종목 '+positions.length+'</span></div></div>';
+  globalThis.SssPerformance?.status(box.querySelector('#syncTimes'),positions,globalPriceMap);
   const ownList=box.querySelector('.own-list');
   box.querySelector('button').onclick=()=>navigateToAppRoute('members?member='+encodeURIComponent(me.id));
   const addBuy=document.createElement('button');
@@ -1155,8 +1158,9 @@ function renderHomePriorities(dashboardData, myData, assetsReady=false) {
 
 }
 
-async function loadDashboardPicks(month,rows) {
-  return fetchPicksByMonthWithCarryFallback(month,{activeMemberIds:new Set(rows.map(m=>m.id))});
+async function loadDashboardPicks(month,memberTask) {
+  const [rows,currentPicks]=await Promise.all([memberTask,fetchPicksByMonth(month)]);
+  return fetchPicksByMonthWithCarryFallback(month,{currentPicks,activeMemberIds:new Set(rows.map(m=>m.id))});
 }
 
 async function loadMyDashboardData(memberId) {

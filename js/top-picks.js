@@ -25,6 +25,7 @@ async function reloadIdeas() {
 async function priceIdeas() {
   const codes=[...new Set(ideas.map(x=>x.stock_code).filter(Boolean))];
   try{ideaPrices=await investmentQuotes(codes,displayPrices(codes,()=>fetchCurrentPrices(codes)))}catch{ideaPrices={}}
+  globalThis.SssPerformance?.ideaPanel(ideas,ideaPrices);
   renderIdeas();
 }
 function stepIdeaMonth(delta) {

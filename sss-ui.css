@@ -263,3 +263,36 @@ body .stock-position .badge{flex:none;font-size:var(--caption)}
  body #ideaList .idea-badge{font-size:var(--caption)}
  body .mobile-bottom-nav button{font-size:var(--caption)}
 }
+
+/* Shared mobile reading rhythm and performance summaries */
+:root{--sss-radius:16px;--sss-gap:12px}
+.main :is(.card,.fund-box,.viz-box,.mobile-stock-card,.iv-idea,.asset-panel,.home-block){
+  border-radius:var(--sss-radius);font-variant-numeric:tabular-nums
+}
+.main :is(.card-title,.fund-head h2,.mobile-stock-card-head strong){font-size:16px;line-height:1.4;letter-spacing:-.02em}
+.main :is(.btn,summary):focus-visible{outline:3px solid #b27b24;outline-offset:2px}
+.main :is(.study-nav,.fund-nav,.iv-switch) button{min-height:44px;font-weight:650}
+@media(max-width:768px){
+  .main button.btn:not(.btn-xs){min-height:44px;border-radius:12px}
+  .main :is(.card,.fund-box,.iv-idea){margin-bottom:var(--sss-gap)}
+  .main :is(.updated,.fund-note,.mobile-stock-card-meta){font-size:13px;line-height:1.55}
+}
+#myStocks #dayChange,#myStocks .syncTimes{grid-column:1/-1;min-width:0}
+#myStocks #dayChange{font-size:13px;font-variant-numeric:tabular-nums;line-height:1.6;margin:5px 0;color:inherit}
+.mask-home #dayChange{display:none!important}
+.syncTimes{font-size:13px;line-height:1.55;color:var(--muted);margin:6px 0 10px;overflow-wrap:anywhere}
+#myStocks .syncTimes{color:#dbeafe;margin:5px 0}
+.syncTimes.delayed{background:#fff2d6;color:#754300;padding:7px 10px;border-radius:9px}
+.sss-dark .syncTimes.delayed,#myStocks .syncTimes.delayed{color:#ffda86;background:#f5b9471c}
+.main .performance{padding:0 15px;margin:12px 0;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.main .performance summary{display:list-item;cursor:pointer;font-size:15px;font-weight:700;padding:15px 0}
+.performance p,.performance small{font-size:13px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+.performance p{margin:0 0 12px}
+.perfRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;border-top:1px solid var(--border);padding:13px 0}
+.perfRow strong{overflow-wrap:anywhere}
+.perfRow small{grid-column:1/-1}
+.perfRow b{font-size:17px;color:var(--accent)}
+.main .recordCard{display:block;text-align:left;padding:15px;margin-bottom:10px;border:1px solid var(--border);background:var(--surface)}
+.recordMeta{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;color:var(--muted);font-size:13px}
+.recordType{color:var(--accent);background:#4489df1a;padding:4px 8px;border-radius:8px;font-weight:650}
+.main .recordCard .presentation-topic-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;line-height:1.5}

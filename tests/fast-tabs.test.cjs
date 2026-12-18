@@ -41,6 +41,8 @@ test('only read-only routes can be retained; mutations evict views',async()=>{
   const home=frame();
   const first=api.swap(home,'index','members','members.html',false);
   assert.equal(home.style.display,'none');
+  assert.equal(api.swap(first.next,'members','more','more.html',false),null);
+  assert.equal(home.removed,undefined);
   const back=api.swap(first.next,'members','index','index.html',false);
   assert.equal(back.next,home);
   assert.equal(back.saved,true);

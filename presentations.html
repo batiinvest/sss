@@ -435,10 +435,11 @@ function renderPresentationCards(data) {
     const stockName = parseStockName(item);
     const memberName = item.members?.name || '발표자 미정';
     const status = item.status === 'planned' ? '발표 예정' : '발표 완료';
-    return `<button type="button" class="mobile-stock-card" onclick="openPresentationDetail('${escapeHtml(item.id)}')">
+    return `<button type="button" class="mobile-stock-card recordCard" onclick="openPresentationDetail('${escapeHtml(item.id)}')">
+      <span class="recordMeta"><span class="recordType">${item.category==='industry'?'산업 분석':isFreePresentation(item)?'기타 발표':'기업 분석'}</span> ${escapeHtml(item.presented_at || '날짜 미정')}</span>
       <span class="mobile-stock-card-head"><strong>${escapeHtml(stockName)}</strong>${item.status==='planned'?'<span class="badge b-warn">'+status+'</span>':'<span aria-hidden="true" class="recordArrow">›</span>'}</span>
-      <span class="mobile-stock-card-meta">${escapeHtml(memberName)} · ${escapeHtml(item.presented_at || '날짜 미정')} ${item.stock_code ? '· ' + escapeHtml(item.stock_code) : ''}</span>
-      <span class="mobile-stock-card-meta presentation-topic-summary">${item.category === 'industry' ? '산업 분석' : '기업 분석'} · ${escapeHtml(item.reason || '요약 미등록')}</span>
+      <span class="mobile-stock-card-meta">${escapeHtml(memberName)} ${item.stock_code ? '· ' + escapeHtml(item.stock_code) : ''}</span>
+      <span class="mobile-stock-card-meta presentation-topic-summary">${escapeHtml(item.reason || '요약 미등록')}</span>
       ${isFreePresentation(item) ? '' : `<span class="mobile-stock-card-metrics">
         <span title="${escapeHtml(getPresentationPriceTitle(item))}">발표일 종가<strong>${item.price_at ? Number(item.price_at).toLocaleString('ko-KR') + '원' : isAutomaticPresentationPrice(item) ? '확인 대기' : '—'}</strong></span>
         <span>현재가<strong>${current?.price ? Number(current.price).toLocaleString('ko-KR') + '원' : '—'}</strong></span>

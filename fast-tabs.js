@@ -57,7 +57,7 @@
   }
   const routes=new Set(['index','schedule-calendar','members','picks','picks?view=holding','top-picks']);
   function swap(frame,from,to,src,forced){
-    if(!owner||forced||!routes.has(to)){
+    if(!owner||forced){
       if(frames.size||reads.size)clear();
       return null;
     }
@@ -67,6 +67,7 @@
         frames.delete(route);item.remove();
       }
     }
+    if(!routes.has(to))return null;
     const saved=frames.get(to);
     frames.delete(to);
     const doc=frame.contentDocument;

@@ -16,8 +16,8 @@
 <link rel="stylesheet" href="invest.css?v=20261215.8">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
 <style>#ivTotals #fundTrend{color:var(--muted);--plot:var(--accent);padding:12px}#ivTotals #fundTrend strong{color:var(--text)}</style>
-<script src="asset-history.js?v=acd0d5fb04e7"></script>
-<script src="invest.js?v=19"></script>
+<script src="asset-history.js?v=3aadf28ee8eb"></script>
+<script src="invest.js?v=20261218.8"></script>
 <nav class="fund-nav sss-invest" aria-label="투자 메뉴">
 <button data-fund="members"  onclick="navigateToAppRoute('members')">투자 현황</button>
 <button data-fund="ideas"  onclick="navigateToAppRoute('top-picks')">탑픽</button>
@@ -174,6 +174,7 @@ function renderFund(valuations){
   const initial=sum('initialAmount'), assets=ready?sum('totalAsset'):null;
   const profit=ready?assets-initial:null;
   const rate=ready&&initial?profit/initial*100:null;
+  const statsOpen=document.getElementById('salesAnalysis')?.open;
   const monthlyOpen=document.getElementById('monthlyPerformance')?.open;
   const maxRate=Math.max(0,...valuations.map(v=>Math.abs(v.totalReturnRate)||0));
   const rows=valuations.map((v,i)=>({v,m:members[i],i})).sort((a,b)=>
@@ -188,6 +189,10 @@ function renderFund(valuations){
     <div class="iv-profit" style="color:${own.totalProfit>0?'#ffacaa':own.totalProfit<0?'#99ceff':'inherit'}">누적 ${hiddenValue(own.hasCompletePricing?signedWon(own.totalProfit)+' ('+rateLabel(own.totalReturnRate)+')':'평가 대기')}</div>
     <div class="iv-metrics"><div>투자 원금<b>${hiddenValue(won(own.initialAmount))}</b></div><div>보유 평가액<b>${hiddenValue(own.hasCompletePricing?won(own.totalAsset-own.cash):'—')}</b></div><div>배정 예수금<b>${hiddenValue(won(own.cash))}</b></div></div>
     <div class="iv-actions"><button onclick="navigateToAppRoute('members?desk=1&side=buy')">매수 주문</button><button onclick="navigateToAppRoute('members?desk=1&side=sell')">매도 주문</button></div></section>`:''}
+  <div id="syncTimes" class="syncTimes"></div>
+  <details class="viz-box performance" id="salesAnalysis" ${statsOpen?'open':''}><summary>매도 성과 · 승률</summary>
+    ${globalThis.SssPerformance?.salePanel(allTrades,settlements,deskAccess?.me,maskSummary)||''}
+  </details>
   <details id="monthlyPerformance" class="viz-box" ${monthlyOpen?'open':''}><summary>스터디 월별 성과</summary><div class="viz" id="studyMonths">기록 불러오는 중…</div></details>
   <section class="fund-box"><div class="fund-head"><h2>참여자 ${members.length}명</h2>
   <select id="fundSort" aria-label="참여자 정렬" onchange="sortBy=this.value;renderMemberCards();document.getElementById('fundSort').focus()">
@@ -217,6 +222,7 @@ function renderFund(valuations){
   </section>
   <div id="fundTrend" class="asset-trend"></div>
   ${cashPanel(sum('cash'),valuations)}</details>`;
+  globalThis.SssPerformance?.status(document.getElementById('syncTimes'),valuations.flatMap(v=>v.positions),memberPriceMap,money);
   const totals=document.getElementById('ivTotals');
   totals.ontoggle=()=>{if(totals.open)globalThis.SssHistory?.refresh()};
   const monthly=document.getElementById('monthlyPerformance');
@@ -547,7 +553,8 @@ async function init() {
         const values=members.map(member=>memberValuation(member,{}));
         const cash=values.reduce((n,v)=>n+v.cash,0);
         panel.innerHTML=cashPanel(cash,values);
-        status.textContent=money.unavailable?'토스 조회 실패':money.checked?'장부 대조 완료 · 아래 기준 시각을 확인하세요.':'연동 기록 없음';
+        const delayed=globalThis.SssPerformance?.freshness(money.checked,'toss');
+        status.textContent=money.unavailable?'토스 조회 실패':money.checked?(delayed?'토스 자료 지연 · 기준 시각을 확인하세요.':'장부 대조 완료 · 아래 기준 시각을 확인하세요.'):'연동 기록 없음';
       }catch{panel.replaceChildren();status.textContent='장부 조회 실패 · 다시 시도하세요.'}
       finally{retry.disabled=false}
     };

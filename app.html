@@ -32,7 +32,7 @@
     }
     ensureSSSTheme(document);
   </script>
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261218.2">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261218.8">
   <script>
     function attachSSSVisual(doc) {
       if (!doc?.head) return;
@@ -391,7 +391,7 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
 <script src="js/fees-auto.js?v=20261127.1"></script>
 <script src="js/admin-overview.js?v=20261218.6"></script>
-<script src="fast-tabs.js?v=11e674808dbb"></script>
+<script src="fast-tabs.js?v=1d014e73b27a"></script>
 <script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
@@ -431,7 +431,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.18.7';
+const screenBuild='2026.12.18.8';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -478,8 +478,8 @@ function routeFrameSrc(route, freshToken) {
   const parsed = normalizeRoute(route);
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
-  if (['more','members','admin'].includes(parsed.page)) params.set('v',screenBuild);
-  else if (['mypage','fees','settle','index','members','picks','top-picks','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261217.6');
+  if (['more','members','admin','mypage','index','picks','top-picks'].includes(parsed.page)) params.set('v',screenBuild);
+  else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261218.8');
   if (freshToken) params.set('v', freshToken);
   if (parsed.page === 'index') params.set('homeVersion','20261217.6');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
@@ -1018,7 +1018,12 @@ function syncNoticeBadge(count){
 }
 let openedNotice=new URL(location.href).searchParams.get('openedNotice');
 const noticeKinds={pending:'승인 요청',approved:'주문 처리 중 · 체결 확인 전',rejected:'반려',filled:'체결 확인',closed:'신청 종료'};
+let noticeRequests=0,noticeRetry=0,noticeFailures=0;
 async function noticeFetch(p={}){
+ noticeRequests++;
+ try{return await requestInbox(p)}finally{noticeRequests--}
+}
+async function requestInbox(p){
  const seq=++noticeSeq;
  let {data,error}=await sb.rpc('sss_inbox',{p});
  if(error?.code==='PGRST202' && p.action!=='test') ({data,error}=await sb.rpc('sss_notices',{p}));
@@ -1061,8 +1066,12 @@ async function noticeFetch(p={}){
  return data;
 }
 function noticePoll(){
- if(!noticeReady||document.hidden)return;
- noticeFetch().catch(()=>{if(noticePanel.open)noticeEl('Status').textContent='알림을 불러오지 못했습니다.'});
+ if(!noticeReady||document.hidden||noticeRequests||navigator.onLine===false)return;
+ clearTimeout(noticeRetry);
+ noticeFetch().then(()=>{noticeFailures=0}).catch(()=>{
+   if(++noticeFailures<=3)noticeRetry=setTimeout(noticePoll,2500*2**(noticeFailures-1));
+   if(noticePanel.open)noticeEl('Status').textContent='알림 조회 실패 · 연결 후 다시 확인합니다.';
+ });
 }
 async function openNotices(){
  noticeEl('Privacy').hidden=true; noticePanel.showModal();
@@ -1077,6 +1086,7 @@ async function openNotices(){
   if(!('Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator)){help.textContent='이 환경에서는 앱 안에서 알림을 확인하세요.';return}
   if(!noticeKey){help.textContent='기기 알림 준비 중입니다. 앱 안에서 알림을 확인하세요.';return}
   noticeReg=await navigator.serviceWorker.getRegistration();
+  if(!noticeReg?.active)noticeReg=await Promise.race([navigator.serviceWorker.ready,new Promise(resolve=>setTimeout(()=>resolve(null),5000))]);
   if(!noticeReg?.active)throw Error('등록 대기');
   noticeSub=await noticeReg.pushManager.getSubscription();
   const on=noticeSub&&localStorage.getItem('sss-notice-owner')===noticeUid;
@@ -1118,10 +1128,16 @@ noticeEl('Toggle').onclick=async()=>{
    await removeNoticeDevice();toggle.textContent='이 기기 알림 켜기';noticeEl('Status').textContent='이 기기 알림을 껐습니다.';
   }else{
    if(await Notification.requestPermission()!=='granted'){noticeEl('Status').textContent='기기 알림 권한이 필요합니다.';return}
-   if(noticeSub)await noticeSub.unsubscribe();
+   if(noticeSub){await noticeSub.unsubscribe();noticeSub=null}
    const bytes=Uint8Array.from(atob(noticeKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
    noticeSub=await noticeReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
-   await noticeFetch({action:'subscribe',subscription:noticeSub.toJSON(),key:noticeKey});
+   try{
+     await noticeFetch({action:'subscribe',subscription:noticeSub.toJSON(),key:noticeKey});
+   }catch(error){
+     await noticeSub.unsubscribe().catch(()=>{});
+     noticeSub=null;
+     throw error;
+   }
    localStorage.setItem('sss-notice-owner',noticeUid);
    toggle.textContent='이 기기 알림 끄기';noticeEl('Status').textContent='이 기기에서 일정·매매 알림을 받습니다.';await detailPreference();
   }
@@ -1156,6 +1172,8 @@ function startNotices(uid){
  if(localStorage.getItem('sss-notice-owner')&&localStorage.getItem('sss-notice-owner')!==uid)removeNoticeDevice().catch(()=>{});
  noticePoll();setInterval(noticePoll,60000);
  window.addEventListener('pageshow',noticePoll);
+ window.addEventListener('online',()=>{noticeFailures=0;noticePoll();updateDeviceLabel()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDeviceLabel()});
  navigator.serviceWorker?.addEventListener('controllerchange',noticePoll);
  document.addEventListener('visibilitychange',noticePoll);
  navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='sss-notices')noticePoll()});

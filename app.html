@@ -138,43 +138,48 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 .sidebar #deskBell:hover { background:#213657; color:var(--gold,#ffcf64); }
 .sidebar .nav-section-label { color:#acbbd3; }
 #deskBell b{position:static;margin-left:auto}
-#noticePanel{width:min(430px,94vw);max-height:82vh;max-height:82dvh;margin:auto;border:0;border-radius:20px;padding:18px;color:#193552;box-shadow:0 18px 48px #00182933;overscroll-behavior:contain}
-#noticePanel::backdrop{background:#061d3866}
-#noticePanel header,#noticePanel footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#noticePanel h2{font-size:19px;margin:0}
-#noticePanel button{border:none;border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;min-height:42px;color:#155697;background:#edf5ff}
-#noticePanel button:disabled{opacity:.55}
-#noticePanel #noticeToggle{background:#155697;color:white}
-#noticePanel small,#noticePanel p{display:block;font-size:12px;margin:5px 0 12px;line-height:1.6;color:#50647a}
-#noticeItems{max-height:42vh;overflow:auto;margin-top:12px}
-#noticeItems button{width:100%;text-align:left;margin-bottom:6px;line-height:1.5;color:#153650}
-#noticeItems small{margin:3px 0 0}
-#noticeItems button.read{background:white;border:1px solid #e0e7ef;color:#526477}
-    #noticePanel{background:var(--surface);color:var(--text)}
-    #noticePanel #noticeItems button{background:var(--bg);color:var(--text)}
-    #noticePanel #noticeItems button.read{background:var(--surface);border-color:var(--border)}
-    #noticePanel p,#noticePanel small{color:var(--muted)}
-    #noticePanel footer{flex-wrap:wrap}
-    #noticePanel footer button{font-size:13px;padding:8px;flex:auto}
-    body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-width:21px;line-height:17px;font-weight:750}
-    #noticePanel::backdrop{background:rgba(1,8,23,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-    body #noticePanel{padding:0 16px 16px;background:#fff;border:1px solid #d2dfef;box-shadow:0 24px 70px #0009;color:#0e2346}
-    #noticePanel header{margin:0 -16px 14px;padding:15px 18px;background:#10294f;color:white;border-bottom:3px solid #edbf56}
-    #noticePanel header button{background:#ffffff1a;color:white;border:1px solid #ffffff40;min-height:40px}
-    #noticePanel header span{margin-left:8px;color:#ffda81;font-size:13px;white-space:nowrap}
-    #noticePanel #noticeItems button:not(.read){background:#eaf2ff;border-left:4px solid #2160b5;color:#122c54;padding:14px 12px}
-    #noticePanel #noticeItems small{font-weight:450;margin:6px 0 0}
-    #noticePanel #noticeItems .read{font-weight:500}
-    #noticePanel #noticeStatus:empty{display:none}
-    #noticePanel footer button{min-height:44px}
-    .sss-dark body #noticePanel{background:#1c304c;border:1px solid #6482ac;color:#f2f7ff}
-    .sss-dark #noticePanel header{background:#10233e}
-    .sss-dark #noticePanel #noticeItems button:not(.read){background:#28486f;color:white;border-left-color:#ffda81}
-    .sss-dark #noticePanel #noticeItems small{color:#d2e2f7}
-    .sss-dark #noticePanel #noticeItems button.read{background:#13243b;border-color:#425e82}
-    .sss-dark #noticePanel footer button:not(#noticeToggle){background:#304666;color:white}
-    .sss-dark #noticePanel #noticeToggle{background:#ffda81;color:#13233b}
-    #noticePanel #noticeHelp{font-size:13px;line-height:1.55}
+#noticePanel{width:min(448px,94vw);max-height:86dvh;margin:auto;padding:0;overflow:hidden;border:1px solid var(--border);border-radius:22px;background:var(--surface);color:var(--text);box-shadow:0 24px 70px #0005}
+#noticePanel[open]{display:flex;flex-direction:column}
+#noticePanel::backdrop{background:#030e22aa;backdrop-filter:blur(5px)}
+#noticePanel header,.noticeTools,.noticeActions,#noticeTabs{display:flex;align-items:center;gap:6px}
+#noticePanel header{background:#102746;color:white;padding:10px 12px 10px 20px;flex:none}
+#noticePanel h2{font-size:20px;margin:0 auto 0 0;color:white}
+#noticePanel h3{font-size:15px;margin:16px 0 6px}
+#noticePanel p,#noticePanel label,#noticePanel small{font-size:13px;line-height:1.55;color:var(--muted);margin:6px 0 12px;word-break:keep-all;overflow-wrap:anywhere}
+#noticePanel button{min-height:44px;padding:0 10px;background:transparent;color:inherit;border:0;border-radius:12px;font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+#noticePanel button:focus-visible{outline:2px solid #618ee0;outline-offset:-2px}
+#noticePanel button:disabled{opacity:.5;cursor:default}
+#noticePanel button:enabled:hover{background:#6996dc20}
+#noticePanel header button{width:44px;display:grid;place-items:center;font-size:26px}
+#noticeCount{color:#ffda81;font-size:13px;margin-left:9px}
+#noticeBody{overflow-y:auto;overscroll-behavior:contain;padding:0 16px 12px;min-height:0}
+#noticeTabs{background:var(--bg);padding:3px;border-radius:15px;margin:14px 0 0}
+#noticeTabs button{flex:1;padding:0;font-size:14px}
+#noticeTabs button[aria-pressed=true],#noticePanel #noticeToggle,#noticePanel #noticeEnable{background:#254976;color:white}
+.sss-dark #noticePanel :is(#noticeToggle,#noticeEnable){background:#ffda81;color:#102746}
+.noticeTools{color:var(--muted);font-size:13px}
+.noticeTools strong{margin-right:auto;color:var(--text)}
+#noticePanel .noticeTools button{padding:0 5px;font-size:13px}
+#noticePanel .noticeGroup{margin:6px 0 8px;color:var(--muted);font-size:13px}
+.noticeCard{display:flex;align-items:flex-start;background:var(--bg);border:1px solid var(--border);border-radius:16px;margin:0 0 9px;overflow:hidden}
+.noticeCard.fresh{border-left:4px solid #4486dd;background:#5389db14}
+#noticePanel .noticeOpen{flex:1;min-width:0;padding:13px 0 13px 13px;text-align:left;overflow-wrap:anywhere;font-size:15px}
+#noticePanel .noticeOpen small{display:block;font-weight:450;margin:5px 0 0;white-space:pre-line}
+#noticePanel .noticeOpen .noticeMeta{margin:0 0 6px;font-weight:650}
+#noticePanel .noticeRemove{width:44px;flex:none;color:var(--muted);font-size:20px}
+#noticePanel #noticePast,#noticePanel #noticeEnable{width:100%;background:var(--bg)}
+#noticePanel #noticePast{margin-top:6px}
+#noticePanel .noticeEmpty{text-align:center;padding:25px 0 30px;font-size:15px;font-weight:650}
+.noticeEmpty:before{content:"✓";display:grid;place-items:center;font-size:24px;width:46px;height:46px;background:#6397d923;border-radius:50%;margin:0 auto 12px}
+#noticePanel #noticeLimit{font-size:12px;margin:10px 0 0;text-align:center}
+#noticePanel #noticeFoot{padding:0 16px;flex:none}
+#noticePanel #noticeEnable{margin-bottom:14px;background:#234c80}
+#noticePanel #noticeStatus:empty,#noticePanel [hidden]{display:none!important}
+#noticeSettings .noticeActions{margin-bottom:12px}
+#noticeSettings .noticeActions button{flex:auto;background:var(--bg)}
+#noticePanel #noticeDiagnosis{color:var(--text);font-weight:600}
+body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-width:21px;line-height:17px;font-weight:750}
+
     .sidebar .logo{padding-inline:14px;gap:7px;white-space:nowrap}
     .study-name{font-size:13px;font-weight:600;letter-spacing:-.03em;white-space:nowrap}
     .mobile-appbar .study-heading{display:flex;flex-direction:column;min-width:0;line-height:1.25;gap:2px}
@@ -185,11 +190,34 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 @media(max-width:359px){.mobile-appbar .mobile-brand-home{width:32px}.mobile-appbar .mobile-appbar-actions{gap:0}.mobile-appbar .mobile-page-title{font-size:12px}}
 </style>
 <dialog id="noticePanel" aria-labelledby="noticeHeading">
-<header><h2 id="noticeHeading">일정·매매 알림<span id="noticeCount"></span></h2><button type="button" onclick="noticePanel.close()" aria-label="알림 닫기">닫기</button></header>
+<header><h2 id="noticeHeading">알림<span id="noticeCount"></span></h2>
+<button type="button" id="noticePrefs" aria-label="알림 설정" title="알림 설정"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
+<button type="button" onclick="noticePanel.close()" aria-label="알림 닫기">×</button></header>
+<div id="noticeBody">
+<div id="noticeHome">
+<div id="noticeTabs" role="group" aria-label="알림 분류">
+<button data-filter="all" aria-pressed="true">전체</button><button data-filter="unread">안 읽음</button><button data-filter="study">일정</button><button data-filter="trade">매매</button>
+</div>
+<div class="noticeTools"><strong id="noticeTotal"></strong><button id="noticeRead">모두 읽음</button><button id="noticeClean">전체 정리</button></div>
+<div id="noticeItems"></div>
+<button id="noticePast">지난 알림 보기</button>
+<p id="noticeLimit"></p>
+</div>
+<div id="noticeSettings" hidden>
+<button id="noticeBack">‹ 알림 목록</button>
+<h3>이 기기의 푸시 알림</h3>
+<p id="noticeDiagnosis"></p>
 <p id="noticeHelp"></p>
+<div class="noticeActions"><button type="button" id="noticeToggle" disabled>이 기기 알림 켜기</button><button type="button" id="noticeTest">내게 테스트</button></div>
+<div id="noticeTests"></div>
 <label id="noticePrivacy" hidden style="font-size:13px;line-height:1.6"><input type="checkbox" id="noticeDetail" style="width:auto;vertical-align:middle"> 이 기기에서 상세 알림 받기<br>잠금화면에 이름·종목·거래금액·손익과 일정 장소·발표자가 표시될 수 있습니다.</label>
-<footer><button type="button" id="noticeToggle" disabled>이 기기 알림 켜기</button><button type="button" id="noticeTest">내게 테스트</button><button type="button" id="noticeRead">모두 읽음</button></footer>
-<p role="status" id="noticeStatus"></p><div id="noticeItems"></div>
+<h3>알림이 정리되는 기준</h3>
+<p>지난 일정은 다음 날부터, 읽은 알림은 3일 후부터 지난 알림에서 볼 수 있습니다. 반려는 7일간, 진행 중인 주문은 처리까지 유지됩니다. 테스트는 이곳에서만 확인합니다.</p>
+<p>삭제와 전체 정리는 이 기기에만 적용됩니다. 거래·일정 원본은 유지됩니다.</p>
+</div>
+</div>
+<div id="noticeFoot"><p role="status" id="noticeStatus"></p><button id="noticeEnable" hidden>이 기기 알림 켜기</button></div>
+
 </dialog>
 <div id="refreshStatus" role="status" aria-live="polite" hidden></div>
 <dialog id="pwaGuide" aria-labelledby="pwaHeading">
@@ -403,6 +431,7 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
 <script src="js/fees-auto.js?v=20261127.1"></script>
 <script src="js/admin-overview.js?v=20261218.6"></script>
+<script src="js/notice-policy.js?v=20261218.11"></script>
 <script src="fast-tabs.js?v=1d014e73b27a"></script>
 <script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
@@ -443,7 +472,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.18.10';
+const screenBuild='2026.12.18.11';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -1053,10 +1082,126 @@ function syncNoticeBadge(count){
 }
 let openedNotice=new URL(location.href).searchParams.get('openedNotice');
 const noticeKinds={pending:'승인 요청',approved:'주문 처리 중 · 체결 확인 전',rejected:'반려',filled:'체결 확인',closed:'신청 종료'};
-let noticeRequests=0,noticeRetry=0,noticeFailures=0;
-async function noticeFetch(p={}){
+let inboxData,noticeView='all',noticeState={},noticeSettingsOpen=false,noticeDeviceBusy=false;
+const noticeStore=()=> 'sss-inbox-v1:'+noticeUid;
+const choiceKey=()=> 'sss-push-choice:'+noticeUid;
+const note=(text)=>noticeEl('Status').textContent=text;
+function saveNoticeState(){
+ try{localStorage.setItem(noticeStore(),JSON.stringify(noticeState))}
+ catch{note('이 기기에 정리 상태를 저장하지 못했습니다.')}
+}
+function loadNoticeState(){
+ try{noticeState=JSON.parse(localStorage.getItem(noticeStore())||'{}')||{}}catch{noticeState={}}
+}
+function recordSeen(items){
+ let changed=false;
+ for(const x of items)if(x.seen&&!noticeState[x.id]?.read){
+   noticeState[x.id]={...noticeState[x.id],read:inboxData?.items.some(old=>old.id===x.id&&!old.seen)?Date.now():Date.parse(x.created),created:Date.parse(x.created)};changed=true;
+ }
+ for(const [id,s] of Object.entries(noticeState))if(s.created<Date.now()-90*86400000){delete noticeState[id];changed=true}
+ if(changed)saveNoticeState();
+}
+function updateNotices(data){
+ recordSeen(data.items);
+ inboxData=data;
+ const rows=NoticePolicy.group(data.items,noticeState);
+ const count=rows.filter(r=>r.unread).length;
+ if(noticeReady)syncNoticeBadge(count);
+ document.querySelectorAll('.noticeBell').forEach(b=>{
+   b.setAttribute('aria-label','일정·매매 알림'+(count?' · 읽지 않은 알림 '+count+'건':''));
+   const badge=b.querySelector('b');badge.hidden=!count;badge.textContent=count;
+ });
+ if(!noticePanel.open)return;
+ const list=noticeEl('Items'),past=noticeView==='past';
+ const shown=NoticePolicy.filter(rows,noticeView);
+ const focus=document.activeElement?.dataset?.noticeFocus;
+ list.replaceChildren();
+ for(const b of noticeEl('Tabs').children)b.setAttribute('aria-pressed',String(b.dataset.filter===noticeView));
+ noticeEl('Read').hidden=!data.unread||past;
+ noticeEl('Clean').hidden=!shown.some(x=>!x.live);
+ noticeEl('Clean').textContent=noticeView==='all'?'전체 정리':'목록 정리';
+ noticeEl('Total').textContent=(past?'지난 알림 ':'현재 ')+shown.length+'건';
+ noticeEl('Past').textContent=past?'최근 알림으로 돌아가기':'지난 알림 보기  '+NoticePolicy.filter(rows,'past').length+'건  ›';
+ const extra=Math.max(0,Number(data.unread)-rows.filter(x=>!x.seen).length);
+ noticeEl('Limit').textContent='최근 90일 · 최신 50건 기준'+(extra?' · 목록 밖 미확인 '+extra+'건':'');
+ let day='';
+ for(const x of shown){
+   if(day!==x.section){
+     day=x.section;
+     const h=document.createElement('h3');h.className='noticeGroup';h.textContent=day;list.append(h);
+   }
+   list.append(noticeCard(x));
+ }
+ if(!shown.length){
+   const empty=document.createElement('div');empty.className='noticeEmpty';
+   empty.textContent=past?'지난 알림이 없습니다.':noticeView==='unread'?'모든 알림을 확인했습니다.':noticeView==='all'?'확인할 새 알림이 없습니다.':'해당 알림이 없습니다.';
+   list.append(empty);
+ }
+ const tests=noticeEl('Tests');tests.replaceChildren();
+ for(const x of rows.filter(x=>x.test&&!x.hidden&&!x.seen&&!x.archived))tests.append(noticeCard(x));
+ if(focus)Array.from(noticePanel.querySelectorAll('[data-notice-focus]')).find(b=>b.dataset.noticeFocus===focus)?.focus({preventScroll:true});
+}
+function noticeCard(x){
+ const card=document.createElement('article');
+ card.className='noticeCard'+(x.unread?' fresh':'');
+ const b=document.createElement('button');b.type='button';b.className='noticeOpen';b.dataset.noticeFocus=x.id;
+ const label={study_day:'전날 알림',study_soon:'시작 2시간 전',study_test:'테스트'}[x.kind];
+ const detail=x.detail;
+ const title=detail?.title?.replace(/^SSS \| /,'')||(x.study?label+' · '+x.title:x.stock+' · '+(x.side==='buy'?'매수':'매도')+' '+(noticeKinds[x.kind]||'주문'));
+ const meta=document.createElement('small');meta.className='noticeMeta';
+ const received=new Date(x.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+ meta.textContent=(x.unread?'● 안 읽음 · ':'')+(x.test?'테스트':x.study?'일정':'매매')+' · '+NoticePolicy.elapsed(x.time);
+ const desc=document.createElement('small');
+ desc.textContent=detail?.body||(x.study?x.when_kst:(x.name||'참여자')+' · '+x.qty+'주');
+ const stamp=document.createElement('small');stamp.textContent='수신 '+received;
+ b.append(meta,document.createTextNode(title),desc,stamp);
+ b.onclick=async()=>{
+   if(x.test){try{await noticeFetch({action:'read',id:x.id});note('테스트 알림을 확인했습니다.')}catch{note('확인 실패 · 다시 시도하세요.')}return}
+   noticePanel.close();
+   if(!x.seen)noticeFetch({action:'read',id:x.id}).catch(()=>toast('읽음 처리 실패 · 연결 후 다시 확인하세요.'));
+   loadPage(x.study?'schedule-calendar?schedule='+encodeURIComponent(x.request_id):x.kind==='filled'?'members?view=trades':'members?desk=1&notice='+encodeURIComponent(x.request_id),{force:true});
+ };
+ const remove=document.createElement('button');remove.className='noticeRemove';remove.textContent='×';remove.dataset.noticeFocus='remove-'+x.id;
+ remove.setAttribute('aria-label',title+' 알림 삭제');
+ remove.onclick=()=>dismissNotices([x]);
+ card.append(b,remove);
+ return card;
+}
+function dismissNotices(rows){
+ if(!rows.length||!confirm('이 기기에서 알림 '+rows.length+'건을 삭제할까요? 거래와 일정 기록은 유지됩니다.'))return;
+ loadNoticeState();
+ for(const x of rows)noticeState[x.id]={...noticeState[x.id],removed:true,created:x.time};
+ saveNoticeState();updateNotices(inboxData);
+}
+function showNoticeView(view){
+ noticeView=view;noticeEl('Body').scrollTop=0;
+ if(inboxData)updateNotices(inboxData);
+}
+noticeEl('Tabs').onclick=e=>{if(e.target.dataset.filter)showNoticeView(e.target.dataset.filter)};
+noticeEl('Past').onclick=()=>showNoticeView(noticeView==='past'?'all':'past');
+noticeEl('Clean').onclick=()=>{
+ if(!inboxData)return;
+ const rows=NoticePolicy.filter(NoticePolicy.group(inboxData.items,noticeState),noticeView);
+ dismissNotices(rows.filter(x=>!x.live));
+ if(rows.some(x=>x.live))note('진행 중인 주문 알림은 전체 정리에서 제외됩니다.');
+};
+function showNoticeSettings(show){
+ noticeSettingsOpen=show;
+ noticeEl('Home').hidden=show;noticeEl('Prefs').hidden=show;noticeEl('Settings').hidden=!show;
+ noticeEl('Body').scrollTop=0;
+ noticeEl('Enable').hidden=show||noticeEl('Toggle').disabled||!!noticeSub||localStorage.getItem(choiceKey())==='off';
+ if(show)noticeEl('Back').focus();else noticeEl('Prefs').focus();
+}
+noticeEl('Prefs').onclick=()=>showNoticeSettings(true);
+noticeEl('Back').onclick=()=>showNoticeSettings(false);
+noticeEl('Enable').onclick=()=>{showNoticeSettings(true);noticeEl('Toggle').click()};
+
+let noticeRequests=0,noticeRetry=0,noticeFailures=0,noticeQueue=Promise.resolve();
+function noticeFetch(p={}){
  noticeRequests++;
- try{return await requestInbox(p)}finally{noticeRequests--}
+ const task=noticeQueue.then(()=>requestInbox(p));
+ noticeQueue=task.catch(()=>{});
+ return task.finally(()=>noticeRequests--);
 }
 async function requestInbox(p){
  const seq=++noticeSeq;
@@ -1070,66 +1215,83 @@ async function requestInbox(p){
    openedNotice=null;
    const clean=new URL(location.href);clean.searchParams.delete('openedNotice');
    history.replaceState(history.state,'',clean);
-   if(match)return noticeFetch({action:'read',id:match.id});
+   if(match)return requestInbox({action:'read',id:match.id});
  }
- if(noticeReady)syncNoticeBadge(Number(data.unread)||0);
- document.querySelectorAll('.noticeBell').forEach(b=>{
-   b.setAttribute('aria-label','일정·매매 알림'+(data.unread?' · 읽지 않은 알림 '+data.unread+'건':''));
-   const badge=b.querySelector('b');badge.hidden=!data.unread;badge.textContent=data.unread>99?'99+':data.unread;
- });
- if(!noticePanel.open)return;
- const list=noticeEl('Items');
- list.replaceChildren();
- noticeEl('Read').disabled=!data.unread;
- if(!data.items.length)list.textContent='최근 90일간 받은 일정·매매 알림이 없습니다.';
- for(const x of data.items){
-   const b=document.createElement('button');b.type='button';b.className=x.seen?'read':'';
-   const study=['study_day','study_soon','study_test'].includes(x.kind);
-   const label={study_day:'전날 알림',study_soon:'시작 2시간 전',study_test:'[테스트] 일정 알림'}[x.kind];
-   b.textContent=(x.seen?'':'● ')+(study?label+' · '+x.title:x.stock+' · '+(x.side==='buy'?'매수':'매도')+' '+noticeKinds[x.kind]);
-   const meta=document.createElement('small');
-   meta.textContent=study?x.when_kst+' · 한국 시간':(x.name||'참여자')+' · '+x.qty+'주 · '+new Date(x.created).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
-   if(x.detail?.body && x.detail.title){
-     b.textContent=(x.seen?'':'● ')+x.detail.title.replace(/^SSS \| /,'');
-     meta.style.cssText='display:block;white-space:pre-line';
-     meta.textContent=x.detail.body+(study?'':'\n'+new Date(x.created).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}));
-   }
-   b.append(meta);
-   b.onclick=()=>{noticePanel.close();noticeFetch({action:'read',id:x.id}).catch(()=>{});loadPage(study?'schedule-calendar?schedule='+encodeURIComponent(x.request_id):x.kind==='filled'?'members?view=trades':'members?desk=1&notice='+x.request_id,{force:true})};
-   list.append(b);
+ if(noticeReady){
+   loadNoticeState();
+   updateNotices(data);
+   if(p.action==='read')try{localStorage.setItem('sss-inbox-sync:'+noticeUid,String(Date.now()))}catch{}
  }
  return data;
 }
 function noticePoll(){
  if(!noticeReady||document.hidden||noticeRequests||navigator.onLine===false)return;
  clearTimeout(noticeRetry);
- noticeFetch().then(()=>{noticeFailures=0}).catch(()=>{
+ noticeFetch().then(()=>{if(noticeFailures&&noticePanel.open&&noticeEl('Status').textContent.startsWith('알림 조회 실패'))note('');noticeFailures=0}).catch(()=>{
    if(++noticeFailures<=3)noticeRetry=setTimeout(noticePoll,2500*2**(noticeFailures-1));
    if(noticePanel.open)noticeEl('Status').textContent='알림 조회 실패 · 연결 후 다시 확인합니다.';
  });
 }
-async function openNotices(){
- noticeEl('Privacy').hidden=true; noticePanel.showModal();
- noticeEl('Status').textContent='알림 확인 중…';
- const toggle=noticeEl('Toggle');toggle.disabled=true;
- try{
-  await noticeFetch();
-  noticeEl('Status').textContent='';
-  const help=noticeEl('Help');
-  help.textContent='스터디와 회식 등 모든 일정은 전날 오후 8시와 시작 2시간 전에 알려드립니다. 시간이 없는 일정은 전날만 알립니다. 매매 주문과 처리 결과도 여기서 확인하세요.';
-  if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!installedSSS()){help.textContent='아이폰과 아이패드는 홈 화면에 추가한 수지주식스터디 앱에서 알림을 켜세요.';return}
-  if(!('Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator)){help.textContent='이 환경에서는 앱 안에서 알림을 확인하세요.';return}
-  if(!noticeKey){help.textContent='기기 알림 준비 중입니다. 앱 안에서 알림을 확인하세요.';return}
-  noticeReg=await navigator.serviceWorker.getRegistration();
-  if(!noticeReg?.active)noticeReg=await Promise.race([navigator.serviceWorker.ready,new Promise(resolve=>setTimeout(()=>resolve(null),5000))]);
-  if(!noticeReg?.active)throw Error('등록 대기');
-  noticeSub=await noticeReg.pushManager.getSubscription();
-  const on=noticeSub&&localStorage.getItem('sss-notice-owner')===noticeUid;
-  toggle.textContent=on?'이 기기 알림 끄기':'이 기기 알림 켜기';
-  toggle.disabled=false; if(on)await detailPreference();
-  if(Notification.permission==='denied')help.textContent='기기 설정에서 SSS의 알림 권한을 허용해 주세요.';
- }catch{noticeEl('Status').textContent='알림을 확인할 수 없습니다. 새로고침 후 다시 시도하세요.'}
+function pushAllowed(){
+ return !(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!installedSSS())&&'Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator;
 }
+async function connectPush(){
+ const bytes=Uint8Array.from(atob(noticeKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+ const sub=await noticeReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+ try{
+   if(!noticeReady)throw Error();
+   await noticeFetch({action:'subscribe',subscription:sub.toJSON(),key:noticeKey});
+   if(!noticeReady)throw Error();
+   localStorage.setItem('sss-notice-owner',noticeUid);
+   localStorage.setItem(choiceKey(),'on');
+   noticeSub=sub;
+ }catch(error){
+   await sub.unsubscribe().catch(()=>{});noticeSub=null;throw error;
+ }
+}
+let deviceCheck=null;
+function inspectPush(auto=false){
+ if(deviceCheck)return deviceCheck;
+ deviceCheck=checkPush(auto).finally(()=>{deviceCheck=null});
+ return deviceCheck;
+}
+async function checkPush(auto){
+ const toggle=noticeEl('Toggle'),enable=noticeEl('Enable'),diagnosis=noticeEl('Diagnosis');
+ toggle.disabled=true;enable.hidden=true;noticeEl('Privacy').hidden=true;
+ diagnosis.textContent='앱 내 알림 켜짐 · 기기 연결 확인 중';
+ noticeEl('Help').textContent='일정 전날 오후 8시와 시작 2시간 전에 알려드립니다. 시간이 없는 일정은 전날만 알립니다. 주문 및 처리 결과도 알려드립니다.';
+ if(!pushAllowed()){
+   diagnosis.textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!installedSSS()?'앱 내 알림 켜짐 · 홈 화면에 추가한 앱에서 푸시를 켜세요.':'앱 내 알림 켜짐 · 이 환경은 푸시를 지원하지 않습니다.';return;
+ }
+ if(!noticeKey){diagnosis.textContent='앱 내 알림 켜짐 · 푸시 서버 준비 중';return}
+ if(Notification.permission==='denied'){diagnosis.textContent='앱 내 알림 켜짐 · 푸시 차단됨. 기기 설정에서 알림 권한을 허용하세요.';return}
+ try{
+   noticeReg=await navigator.serviceWorker.getRegistration();
+   if(!noticeReg?.active)noticeReg=await Promise.race([navigator.serviceWorker.ready,new Promise(resolve=>setTimeout(()=>resolve(null),5000))]);
+   if(!noticeReg?.active)throw Error();
+   noticeSub=await noticeReg.pushManager.getSubscription();
+   const owner=localStorage.getItem('sss-notice-owner'),choice=localStorage.getItem(choiceKey());
+   if(auto&&!noticeSub&&NoticePolicy.automatic(Notification.permission,choice,owner,noticeUid)&&noticeReady){
+     try{await connectPush()}catch{diagnosis.textContent='자동 연결 실패 · 이 기기 알림 켜기로 재시도하세요.';toggle.disabled=false;enable.hidden=noticeSettingsOpen;return}
+   }
+   const on=!!noticeSub&&localStorage.getItem('sss-notice-owner')===noticeUid&&Notification.permission==='granted';
+   toggle.textContent=on?'이 기기 알림 끄기':'이 기기 알림 켜기';
+   toggle.disabled=false;
+   enable.hidden=noticeSettingsOpen||on||choice==='off';
+   diagnosis.textContent='앱 내 알림 켜짐 · '+(on?'기기 푸시 연결됨':Notification.permission==='default'?'푸시 권한 허용 필요':'기기 푸시 꺼짐');
+   if(on&&noticePanel.open)await detailPreference();
+ }catch{diagnosis.textContent='앱 내 알림 켜짐 · 기기 연결 확인 실패. 다시 열어 주세요.'}
+}
+async function openNotices(settings=false){
+ noticeEl('Toggle').disabled=true;noticeEl('Enable').hidden=true;
+ noticePanel.showModal();showNoticeSettings(settings===true);showNoticeView('all');
+ note('알림 확인 중…');
+ try{
+   await noticeFetch();note('');
+   await inspectPush(true);
+ }catch{note('알림 조회 실패 · 연결을 확인하세요.');noticeEl('Diagnosis').textContent='서버 연결 확인 필요'}
+}
+
 async function detailPreference(enabled=null){
  const box=noticeEl('Detail'),sub=noticeSub;
  if(!sub||localStorage.getItem('sss-notice-owner')!==noticeUid)return;
@@ -1138,9 +1300,10 @@ async function detailPreference(enabled=null){
    const {data,error}=await sb.rpc('sss_device_detail',{ep:sub.endpoint,enabled});
    if(error||typeof data!=='boolean')throw Error();
    if(sub!==noticeSub)return;
-   box.checked=data;noticeEl('Privacy').hidden=false;
+   box.checked=data;noticeEl('Privacy').hidden=false;noticeEl('Diagnosis').textContent='앱 내 알림 켜짐 · 푸시 구독 확인 완료';
    if(enabled!==null)noticeEl('Status').textContent=data?'상세 알림을 켰습니다.':'기본 문구로 알립니다.';
  }catch{
+   noticeEl('Diagnosis').textContent='푸시 서버 등록 확인 실패 · 네트워크와 구독을 확인하세요.';
    if(enabled!==null)box.checked=!enabled;
    noticeEl('Status').textContent='상세 알림 설정을 확인하지 못했습니다. 알림함을 다시 열어 확인하세요.';
  }finally{box.disabled=false;noticeEl('Toggle').disabled=false}
@@ -1157,28 +1320,22 @@ async function removeNoticeDevice(){
  localStorage.removeItem('sss-notice-owner');noticeSub=null;
 }
 noticeEl('Toggle').onclick=async()=>{
+ if(noticeDeviceBusy)return;
+ noticeDeviceBusy=true;
  const toggle=noticeEl('Toggle');toggle.disabled=true;
  try{
-  if(noticeSub&&localStorage.getItem('sss-notice-owner')===noticeUid){
-   await removeNoticeDevice();toggle.textContent='이 기기 알림 켜기';noticeEl('Status').textContent='이 기기 알림을 껐습니다.';
-  }else{
-   if(await Notification.requestPermission()!=='granted'){noticeEl('Status').textContent='기기 알림 권한이 필요합니다.';return}
-   if(noticeSub){await noticeSub.unsubscribe();noticeSub=null}
-   const bytes=Uint8Array.from(atob(noticeKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-   noticeSub=await noticeReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
-   try{
-     await noticeFetch({action:'subscribe',subscription:noticeSub.toJSON(),key:noticeKey});
-   }catch(error){
-     await noticeSub.unsubscribe().catch(()=>{});
-     noticeSub=null;
-     throw error;
+   if(noticeSub&&localStorage.getItem('sss-notice-owner')===noticeUid&&Notification.permission==='granted'){
+     localStorage.setItem(choiceKey(),'off');
+     await removeNoticeDevice();note('이 기기 알림을 껐습니다.');
+   }else{
+     if(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted'){note('기기 알림 권한이 필요합니다.');return}
+     if(noticeSub){await noticeSub.unsubscribe();noticeSub=null}
+     await connectPush();note('이 기기에서 일정·매매 알림을 받습니다.');
    }
-   localStorage.setItem('sss-notice-owner',noticeUid);
-   toggle.textContent='이 기기 알림 끄기';noticeEl('Status').textContent='이 기기에서 일정·매매 알림을 받습니다.';await detailPreference();
-  }
- }catch{noticeEl('Status').textContent='알림 설정을 저장하지 못했습니다. 권한과 연결을 확인하세요.'}
- finally{toggle.disabled=false;updateDeviceLabel()}
+ }catch{note('알림 설정을 저장하지 못했습니다. 권한과 연결을 확인하세요.')}
+ finally{noticeDeviceBusy=false;await inspectPush();updateDeviceLabel()}
 };
+
 noticeEl('Test').onclick=async()=>{
  const button=noticeEl('Test');button.disabled=true;
  try{
@@ -1187,7 +1344,11 @@ noticeEl('Test').onclick=async()=>{
  }catch{noticeEl('Status').textContent='테스트를 요청하지 못했습니다.'}
  finally{button.disabled=false}
 };
-noticeEl('Read').onclick=()=>noticeFetch({action:'read',id:'all'}).catch(()=>noticeEl('Status').textContent='다시 시도하세요.');
+noticeEl('Read').onclick=async()=>{
+ if(!inboxData)return;
+ if(inboxData.unread>inboxData.items.filter(x=>!x.seen).length&&!confirm('목록에 보이지 않는 알림까지 모두 읽음 처리할까요?'))return;
+ try{await noticeFetch({action:'read',id:'all'});note('모든 알림을 읽음 처리했습니다.')}catch{note('읽음 처리 실패 · 다시 시도하세요.')}
+};
 async function updateDeviceLabel(){
  const label=refreshFrame.contentDocument?.getElementById('deviceLabel');
  if(!label)return;
@@ -1203,11 +1364,22 @@ async function updateDeviceLabel(){
  }catch{label.textContent='상태 확인 필요'}
 }
 function startNotices(uid){
- noticeUid=uid;noticeReady=true;
- if(localStorage.getItem('sss-notice-owner')&&localStorage.getItem('sss-notice-owner')!==uid)removeNoticeDevice().catch(()=>{});
- noticePoll();setInterval(noticePoll,60000);
+ noticeUid=uid;noticeReady=true;loadNoticeState();
+ async function bootPush(){
+   try{
+     if(localStorage.getItem('sss-notice-owner')&&localStorage.getItem('sss-notice-owner')!==uid)await removeNoticeDevice();
+     await noticeFetch();
+     if(pushAllowed()&&Notification.permission==='granted')await inspectPush(true);
+     updateDeviceLabel();
+   }catch{noticePoll()}
+ }
+ bootPush();setInterval(noticePoll,60000);
+ window.addEventListener('storage',e=>{
+   if(e.key===noticeStore()&&inboxData){loadNoticeState();updateNotices(inboxData)}
+   if(e.key==='sss-inbox-sync:'+uid)noticePoll();
+ });
  window.addEventListener('pageshow',noticePoll);
- window.addEventListener('online',()=>{noticeFailures=0;noticePoll();updateDeviceLabel()});
+ window.addEventListener('online',()=>{noticeFailures=0;noticePoll();if(!noticeDeviceBusy&&noticeReady&&pushAllowed()&&Notification.permission==='granted')inspectPush(true);updateDeviceLabel()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDeviceLabel()});
  navigator.serviceWorker?.addEventListener('controllerchange',noticePoll);
  document.addEventListener('visibilitychange',noticePoll);

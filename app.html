@@ -478,7 +478,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.19.1';
+const screenBuild='2026.12.19.2';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -1108,7 +1108,7 @@ function recordSeen(items){
  if(changed)saveNoticeState();
 }
 const channelLabels={
- study:['일정','등록·변경·취소, 전날 20시와 시작 2시간 전'],
+ study:['일정','등록·변경·취소, 스터디 7일 전 20시, 전날 20시, 시작 2시간 전'],
  speaker:['내 발표','배정 시, 7일 전과 3일 전 20시'],
  orders:['내 매매 신청','주문 처리 시작, 반려, 종료'],
  fills:['매매 체결','회원들의 매수·매도 체결 확인'],
@@ -1303,7 +1303,7 @@ async function checkPush(auto){
  const toggle=noticeEl('Toggle'),enable=noticeEl('Enable'),diagnosis=noticeEl('Diagnosis');
  toggle.disabled=true;enable.hidden=true;noticeEl('Privacy').hidden=true;
  diagnosis.textContent='앱 내 알림 켜짐 · 기기 연결 확인 중';
- noticeEl('Help').textContent='일정 전날 오후 8시와 시작 2시간 전에 알려드립니다. 시간이 없는 일정은 전날만 알립니다. 주문 및 처리 결과도 알려드립니다.';
+ noticeEl('Help').textContent='스터디는 7일 전 오후 8시에 알려드립니다. 발표자는 같은 시간에 발표 안내 한 건만 받습니다. 모든 일정은 전날 오후 8시에도 알리고, 시작 시간이 있으면 2시간 전에 한 번 더 알립니다.';
  if(!pushAllowed()){
    diagnosis.textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!installedSSS()?'앱 내 알림 켜짐 · 홈 화면에 추가한 앱에서 푸시를 켜세요.':'앱 내 알림 켜짐 · 이 환경은 푸시를 지원하지 않습니다.';return;
  }

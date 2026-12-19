@@ -46,11 +46,22 @@ test('only read-only routes can be retained; mutations evict views',async()=>{
   const back=api.swap(first.next,'members','index','index.html',false);
   assert.equal(back.next,home);
   assert.equal(back.saved,true);
+  for(const name of ['sss_corporate_actions_version','sss_corporate_positions','sss_corporate_actions_list']){
+    await api.request('/rest/v1/rpc/'+name,{method:'POST',body:'{}'});
+    assert.equal(first.next.removed,undefined);
+    assert.equal(api.epoch,home.epoch);
+  }
   await api.request('/rest/v1/rpc/sss_trade_desk',{method:'POST',body:JSON.stringify({p:{}})});
   assert.equal(first.next.removed,undefined);
   await api.request('/rest/v1/schedules',{method:'PATCH'});
   assert.equal(first.next.removed,true);
   assert.equal(api.swap(home,'index','members?desk=1&side=buy','order',false),null);
+});
+test('corporate action changes still evict cached views',async()=>{
+  const {api}=start();
+  const epoch=api.epoch;
+  await api.request('/rest/v1/rpc/sss_apply_bonus',{method:'POST'});
+  assert.equal(api.epoch,epoch+1);
 });
 test('history and display reads exclude financial authority and order RPCs',()=>{
   for(const file of ['members.html','index.html','picks.html','js/top-picks.js']){

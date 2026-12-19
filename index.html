@@ -221,7 +221,7 @@ body #portfolioOverview #fundHeading{font-size:16px}
 #homeActivity li{word-break:keep-all}
 }
 </style><link rel="stylesheet" href="study-charts.css?v=20261217.5">
-<script src="study-charts.js?v=20261217.6"></script>
+
 </head>
 <body>
 <div class="layout layout-page"><main class="main">
@@ -502,12 +502,13 @@ body #portfolioOverview #fundHeading{font-size:16px}
 try { window.supabase=window.parent.supabase; } catch {}
 if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
 </script>
+<script src="study-charts.js?v=20261217.6"></script>
 <script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
-<script src="js/corporate-actions-service.js?v=20261127.1"></script>
+<script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
-<script src="js/utils/portfolio.js?v=20260921.3"></script>
+<script src="js/utils/portfolio.js?v=70c71890798e"></script>
 <script src="invest.js?v=20261218.8"></script>
 <script src="asset-history.js?v=3aadf28ee8eb"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
@@ -593,6 +594,8 @@ async function refreshHomeData(showSkeleton,resuming) {
   allCurrentPicks = allPicks;
   currentHomeDashboardData = dashboardData;
   renderStudyEvents(dashboardData);
+  renderDashboard(dashboardData);
+  renderHomePriorities(dashboardData, null, true);
   try {
     if(!resuming)await activatePresentationDraftCycle(members, dashboardData.turnData);
   } catch (error) {
@@ -600,8 +603,6 @@ async function refreshHomeData(showSkeleton,resuming) {
     throw error;
   }
 
-  renderDashboard(dashboardData);
-  renderHomePriorities(dashboardData, null, true);
   currentHomeMyData = null;
   if (me) {
     const myData = await loadMyDashboardData(me.id);
@@ -754,19 +755,23 @@ function renderMobileActiveInvestments(items) {
 
 async function loadHomeAssets(memberTask = fetchMemberStats()) {
   const tossTask=sb.rpc('sss_toss_money').then(r=>r.data||{},()=>({}));
-  const [members, holdings, allTradesData, me] = await Promise.all([
-    memberTask, fetchTradePositions(), fetchAllTrades(), getCurrentMember()
+  const positionsTask=fetchTradePositions();
+  const quotesTask=Promise.all([memberTask,positionsTask]).then(([members,holdings])=>{
+    const active=new Set(members.map(row=>String(row.id)));
+    const codes=[...new Set(holdings.filter(row=>active.has(String(row.member_id))).map(row=>row.stock_code).filter(Boolean))];
+    return investmentQuotes(codes,codes.length?displayPrices(codes,()=>fetchPriceMapByCodes(codes)):{},tossTask);
+  });
+  const [members, holdings, allTradesData, me, prices] = await Promise.all([
+    memberTask, positionsTask, fetchAllTrades(), getCurrentMember(), quotesTask
   ]);
   const core={members, holdings, allTradesData, me, trades:allTradesData.slice(0,8)};
   currentMembers=members;
   currentPortfolioContext=core;
-  const active=new Set(members.map(row=>String(row.id)));
-  const codes=[...new Set(holdings.filter(row=>active.has(String(row.member_id))).map(row=>row.stock_code).filter(Boolean))];
-  globalPriceMap=await investmentQuotes(codes,codes.length?displayPrices(codes,()=>fetchPriceMapByCodes(codes)):{},tossTask);
-  renderMyStocks(core);
+  globalPriceMap=prices;
   const snapshot=renderPortfolioOverview(core,globalPriceMap);
+  renderMyStocks(core,snapshot.memberValuations);
   document.getElementById('priceUpdated').textContent=portfolioPriceAsOf(snapshot.positions,globalPriceMap);
-  renderHomeScore(core);
+  renderHomeScore(core,snapshot.memberValuations);
   return core;
 }
 
@@ -909,13 +914,13 @@ function homeStanding(rates, index) {
   return {mine,fund,gap:mine-fund,rank:1+rates.filter(r=>r>mine).length};
 }
 
-function renderHomeScore({members=[],holdings=[],allTradesData=[],me}) {
+function renderHomeScore({members=[],holdings=[],allTradesData=[],me}, valuations) {
   const panel=document.getElementById('homeScore');
   const index=members.findIndex(m=>String(m.id)===String(me?.id));
   panel.hidden=index<0;
   if(panel.hidden)return;
-  const rates=members.map(m=>m.base_amount==null?null:
-    buildMemberPortfolioValuation(m,holdings,allTradesData,globalPriceMap||{},BASE_AMOUNT).totalReturnRate);
+  const rates=members.map((m,i)=>m.base_amount==null?null:
+    (valuations?.[i] ?? buildMemberPortfolioValuation(m,holdings,allTradesData,globalPriceMap||{},BASE_AMOUNT)).totalReturnRate);
   const score=homeStanding(rates,index);
   document.getElementById('homeRank').textContent=score?score.rank+'위 / '+members.length+'명':'평가 대기';
   const items=[['내 수익률',rates[index]],['전체 수익률',score?.fund],['전체 대비',score?.gap]];
@@ -952,13 +957,13 @@ function renderStudyEvents(data) {
   if(!events.length)list.textContent='표시할 활동이 없습니다.';
 }
 
-function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}) {
+function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}, valuations) {
   const box=document.getElementById('myStocks');
   box.hidden=true;
   box.replaceChildren();
   if(!me?.id || me.is_active===false) return;
   const owner=members.find(m=>String(m.id)===String(me.id))||me;
-  const account=buildMemberPortfolioValuation(owner,holdings,allTradesData,globalPriceMap||{},typeof BASE_AMOUNT==='undefined'?500000:BASE_AMOUNT);
+  const account=valuations?.find(v=>v.memberId===String(me.id)) ?? buildMemberPortfolioValuation(owner,holdings,allTradesData,globalPriceMap||{},typeof BASE_AMOUNT==='undefined'?500000:BASE_AMOUNT);
   const positions=account.positions.filter(p=>p.quantity>0 && String(p.member_id)===String(me.id));
   const priced=owner.base_amount!=null && account.totalAsset!=null && account.totalReturnRate!=null;
   const sign=account.totalProfit>0?'+':'';
@@ -1189,7 +1194,8 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
     context?.members || [],
     context?.holdings || [],
     context?.allTradesData || [],
-    prices || {}
+    prices || {},
+    BASE_AMOUNT
   );
   const coverageEl = document.getElementById('portfolioPriceCoverage');
   const personalTotal=snapshot.memberValuations.reduce((sum,m)=>sum+m.estimatedTotalAsset,0);

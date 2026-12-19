@@ -43,7 +43,7 @@
     const method=init?.method||input.method||'GET';
     const write=!['GET','HEAD'].includes(method) &&
       (/^\/rest\/v1\/(?!rpc\/)/.test(path)||path.startsWith('/functions/v1/')||
-      (path.startsWith('/rest/v1/rpc/')&&!/\/(sss_toss_money|sss_daily_assets|sss_recent_changes|sss_free_budget|sss_inbox|sss_notices)$/.test(path)));
+      (path.startsWith('/rest/v1/rpc/')&&!/\/(sss_corporate_actions_version|sss_corporate_positions|sss_corporate_actions_list|sss_toss_money|sss_daily_assets|sss_recent_changes|sss_free_budget|sss_inbox|sss_notices)$/.test(path)));
     let body;
     try{if(write&&typeof init?.body==='string')body=JSON.parse(init.body)}catch{}
     const deskRead=path.endsWith('/sss_trade_desk')&&body?.p&&!Object.keys(body.p).length;

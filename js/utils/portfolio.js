@@ -249,7 +249,8 @@ function buildPortfolioSnapshot(
   members = [],
   holdings = [],
   allTrades = [],
-  priceMap = {}
+  priceMap = {},
+  initialAmount = 0
 ) {
   const safeMembers = members || [];
   const hasStableMemberIds = safeMembers.length > 0 && safeMembers.every(member =>
@@ -258,13 +259,25 @@ function buildPortfolioSnapshot(
   // 활성 멤버 목록이 비었거나 ID가 불완전하면 보유/거래 행을 전체 펀드로
   // 간주하지 않는다. 멤버 조회 실패 시 비활성 데이터가 섞이는 것을 막는다.
   const valuationMembers = hasStableMemberIds ? safeMembers : [];
+  function byMember(rows) {
+    const groups = new Map();
+    for (const row of rows || []) {
+      if (row?.member_id == null) continue;
+      const key = String(row.member_id);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    }
+    return groups;
+  }
+  const holdingsByMember = byMember(holdings);
+  const tradesByMember = byMember(allTrades);
   const memberValuations = valuationMembers.map(member =>
     buildMemberPortfolioValuation(
       member,
-      holdings,
-      allTrades,
+      holdingsByMember.get(String(member.id)) || [],
+      tradesByMember.get(String(member.id)) || [],
       priceMap,
-      0
+      initialAmount
     )
   );
   const positions = memberValuations

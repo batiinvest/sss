@@ -23,10 +23,14 @@ async function corporateRpc(name, args = {}) {
 async function attachCorporatePositions(picks) {
   if (picks?.some(pick => !pick.pick_id && !pick.id)) return picks;
   if (!picks?.length || !await corporateBackendAvailable()) return picks;
-  const [result, actions] = await Promise.all([corporateRpc('sss_corporate_positions', {
-    p_pick_ids: [...new Set(picks.filter(p => p.status !== 'idea').map(p => String(p.pick_id || p.id)))],
-    p_as_of: new Date().toISOString(),
-  }), corporateRpc('sss_corporate_actions_list')]);
+  const ids = [...new Set(picks.filter(p => p.status !== 'idea').map(p => String(p.pick_id || p.id)))];
+  const loadActions = () => corporateRpc('sss_corporate_actions_list');
+  const [result, actions] = await Promise.all([
+    ids.length ? corporateRpc('sss_corporate_positions', {
+      p_pick_ids: ids, p_as_of: new Date().toISOString(),
+    }) : [],
+    typeof sharedRead === 'function' ? sharedRead('corporate-actions', 0, loadActions) : loadActions(),
+  ]);
   const positions = new Map((result || []).map(row => [String(row.pick_id), row]));
   const unique = new Map(picks.map(pick => [String(pick.pick_id || pick.id), pick]));
   return [...unique.values()].map(pick => {

@@ -129,7 +129,8 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 .mobile-bottom-nav:has(#adminTab:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}
 .mobile-bottom-nav button{min-width:0;padding-inline:1px;white-space:nowrap}
 #adminTab[hidden],[data-admin-only][hidden]{display:none!important}
-</style></head>
+</style><link rel="stylesheet" href="mobile-actions.css?v=20261219.5">
+</head>
 <body>
 <style>
 .noticeBell{position:relative;display:inline-grid;place-items:center;min-width:39px;height:44px;border:0;border-radius:12px;background:transparent;color:#183954;cursor:pointer}
@@ -213,7 +214,8 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <div id="noticeTabs" role="group" aria-label="알림 분류">
 <button data-filter="all" aria-pressed="true">전체</button><button data-filter="unread">안 읽음</button><button data-filter="study">일정</button><button data-filter="trade">매매</button><button data-filter="news">소식</button>
 </div>
-<div class="noticeTools"><strong id="noticeTotal"></strong><button id="noticeRead">모두 읽음</button><button id="noticeClean">전체 정리</button></div>
+<div class="noticeTools"><strong id="noticeTotal"></strong><button id="noticePick" hidden>선택</button><button id="noticeRead">모두 읽음</button><button id="noticeClean">전체 정리</button></div>
+<div id="noticeBatch" hidden><span id="noticeBatchCount"></span><button id="noticeBatchRead">읽음</button><button id="noticeBatchDelete">삭제</button><button id="noticeBatchCancel">취소</button></div>
 <div id="noticeItems"></div>
 <button id="noticePast">지난 알림 보기</button>
 <p id="noticeLimit"></p>
@@ -230,13 +232,23 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <p>계정의 모든 기기와 알림함에 적용됩니다. 변경 이후 생기는 알림부터 적용됩니다.</p></section>
 <h3>알림이 정리되는 기준</h3>
 <p>지난 일정은 다음 날부터, 읽은 알림은 3일 후부터 지난 알림에서 볼 수 있습니다. 반려는 7일간, 30일이 지난 미확인 알림도 보관합니다. 진행 중인 주문은 처리까지 유지됩니다. 테스트는 이곳에서만 확인합니다.</p>
-<p>알림을 왼쪽으로 살짝 밀면 삭제 버튼이 보이고, 절반 이상 밀면 바로 삭제됩니다. 7초 안에 실행 취소할 수 있습니다. 이 기기에서만 삭제되며 거래·일정 원본은 유지됩니다.</p>
+<p>오른쪽으로 밀면 읽음 상태가 바뀌고, 길게 누르면 여러 건을 선택할 수 있습니다. 왼쪽으로 살짝 밀면 삭제 버튼이 보이고, 절반 이상 밀면 바로 삭제됩니다. 7초 안에 실행 취소할 수 있습니다. 이 기기에서만 삭제되며 거래·일정 원본은 유지됩니다.</p>
 </div>
 </div>
 <div id="noticeFoot"><div id="noticeUndo" hidden><span id="noticeDeleted" role="status"></span><button type="button" id="noticeRestore">실행 취소</button></div><p role="status" id="noticeStatus"></p><button id="noticeEnable" hidden>이 기기 알림 켜기</button></div>
 
 </dialog>
 <div id="refreshStatus" role="status" aria-live="polite" hidden></div>
+<dialog id="noticeLater" aria-labelledby="laterHeading">
+<h3 id="laterHeading">다시 알림</h3>
+<button type="button" id="noticeHour">1시간 후</button>
+<button type="button" id="noticeTomorrow">내일 오전 9시</button>
+<p>기기 시간 기준 · 30일 이내, 일정은 시작 전까지</p>
+<label>직접 지정<input type="datetime-local" id="noticeWhen"></label>
+<p role="status" id="noticeLaterError"></p>
+<form method="dialog"><button>취소</button> <button type="button" id="noticeReserve">예약하기</button></form>
+</dialog>
+
 <dialog id="pwaGuide" aria-labelledby="pwaHeading">
 <section>
 <header><img width="49" height="49" src="assets/sss-navy-180.png" alt="" style="border-radius:12px"><div><h2 id="pwaHeading">홈 화면에 추가 · 수지주식스터디</h2><p>스터디 펀드 · 멤버용 웹앱</p></div></header>
@@ -412,6 +424,7 @@ window.addEventListener('appinstalled',()=>{
       <input id="globalSearchInput" type="search" inputmode="search" autocomplete="off" placeholder="예: 삼성전자 또는 005930" aria-describedby="globalSearchHint">
     </label>
     <div id="globalSearchHint" class="sr-only">두 글자 이상 입력하면 검색합니다.</div>
+    <div id="searchChips" class="uxChips" role="group" aria-label="검색 결과 필터"></div>
     <div id="globalSearchResults" class="global-search-results" aria-live="polite"></div>
   </section>
 </div>
@@ -448,6 +461,7 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
 <script src="js/fees-auto.js?v=20261127.1"></script>
 <script src="js/admin-overview.js?v=20261218.6"></script>
+<script src="js/study-tools.js?v=20261219.5"></script>
 <script src="js/notice-policy.js?v=20261219.1"></script>
 <script src="fast-tabs.js?v=1d014e73b27a"></script>
 <script src="js/config.js?v=cd704884c21f"></script>
@@ -489,7 +503,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.19.4';
+const screenBuild='2026.12.19.5';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -537,7 +551,7 @@ function routeFrameSrc(route, freshToken) {
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
   if (['more','members','admin','mypage','index','picks','top-picks'].includes(parsed.page)) params.set('v',screenBuild);
-  else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261219.1');
+  else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261219.5');
   if (freshToken) params.set('v', freshToken);
   if (parsed.page === 'index') params.set('homeVersion','20261217.6');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
@@ -605,6 +619,7 @@ function loadPage(route, options = {}) {
   const strip=document.getElementById('pendingTabs');
   const invest=['members','picks','top-picks'].includes(parsed.page);
   const study=['schedule-calendar','presentations'].includes(parsed.page);
+  document.getElementById('pageWait')?.setAttribute?.('data-kind',study?'study':invest?'invest':'other');
   const labels=invest?['투자 현황','탑픽','매매 관리']:study?['일정','발표 준비','발표 기록']:[];
   const active=invest?(parsed.page==='top-picks'?1:(parsed.params.has('desk')||parsed.params.has('side')||parsed.params.get('view')==='trades')?2:0):
     parsed.page==='schedule-calendar'?0:parsed.params.get('view')==='prepare'?1:2;
@@ -822,6 +837,7 @@ function rememberSearch(item) {
 }
 
 function bindSearchResultButtons() {
+  decorateResults();
   document.querySelectorAll('#globalSearchResults [data-route]').forEach(button => {
     button.addEventListener('click', () => {
       const item = { route: button.dataset.route, label: button.dataset.label || button.textContent.trim() };
@@ -837,12 +853,12 @@ function renderRecentSearches() {
   const saved = recentSearches();
   if (!saved.length) {
     results.innerHTML = '<div class="search-empty"><strong>종목을 빠르게 찾아보세요.</strong><span>발표종목과 탑픽을 한 번에 검색할 수 있습니다.</span></div>';
-    return;
+    savedRows();bindSearchResultButtons();return;
   }
   results.innerHTML = '<div class="search-section-title">최근 본 종목</div>' + saved.map(item =>
     `<button type="button" class="search-result-row" data-route="${escapeHtml(item.route)}" data-label="${escapeHtml(item.label)}"><span class="search-result-icon" aria-hidden="true">↻</span><span><strong>${escapeHtml(item.label)}</strong><small>최근 검색</small></span><span aria-hidden="true">›</span></button>`
   ).join('');
-  bindSearchResultButtons();
+  savedRows();bindSearchResultButtons();
 }
 
 function investmentStateLabel(pick) {
@@ -858,7 +874,8 @@ async function runGlobalSearch(rawQuery) {
   if (query.length < 2) { renderRecentSearches(); return; }
   const term = query.replace(/[%_,().]/g, ' ').trim();
   if (term.length < 2) return;
-  results.innerHTML = '<div class="search-loading"><span class="loading-spinner"></span>검색 중…</div>';
+  document.getElementById('searchChips').textContent='';
+  results.innerHTML = '<div role="status" aria-label="검색 중">'+ '<div class="uxSkel"></div>'.repeat(3)+'</div>';
 
   try {
     const [stocks, presResult, pickResult] = await Promise.all([
@@ -1033,6 +1050,7 @@ function onFrameReady(event){
   doc.addEventListener('input',()=>{edited++},true);
   doc.addEventListener('change',()=>{edited++},true);
   attachPull(doc);
+  bindMobileGestures(doc);
   const time=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
   const refreshKey='sss.lastManualRefresh';
   if(refreshPending)try{localStorage.setItem(refreshKey,String(Date.now()))}catch{}
@@ -1177,7 +1195,8 @@ function updateNotices(data){
  });
  if(!noticePanel.open)return;
  const list=noticeEl('Items'),past=noticeView==='past';
- const shown=NoticePolicy.filter(rows,noticeView);
+ const shown=NoticePolicy.filter(rows,noticeView).sort((a,b)=>Number(pinned(b))-Number(pinned(a)));
+ selectionBar(shown);
  const focus=document.activeElement?.dataset?.noticeFocus;
  list.replaceChildren();
  for(const b of noticeEl('Tabs').children)b.setAttribute('aria-pressed',String(b.dataset.filter===noticeView));
@@ -1190,8 +1209,9 @@ function updateNotices(data){
  noticeEl('Limit').textContent='최근 90일 · 최신 50건 기준'+(extra?' · 목록 밖 미확인 '+extra+'건':'');
  let day='';
  for(const x of shown){
-   if(day!==x.section){
-     day=x.section;
+   const section=pinned(x)?'상단 고정':x.section;
+   if(day!==section){
+     day=section;
      const h=document.createElement('h3');h.className='noticeGroup';h.textContent=day;list.append(h);
    }
    list.append(noticeCard(x));
@@ -1210,7 +1230,7 @@ noticePanel.addEventListener('pointerdown',e=>{
  if(!e.target.closest('.noticeSlide.revealed'))closeSwipedNotice?.();
 },true);
 noticePanel.addEventListener('close',()=>closeSwipedNotice?.());
-function swipeNotice(card,remove){
+function swipeNotice(card,remove,x){
  const wrap=document.createElement('div'),action=document.createElement('button');
  wrap.className='noticeSlide';
  action.type='button';action.className='noticeSwipeDelete';action.textContent='삭제';
@@ -1221,6 +1241,7 @@ function swipeNotice(card,remove){
  const reveal=76;
  function settle(open){
    opened=open;
+   wrap.classList.remove('reading');
    action.disabled=!open;
    action.tabIndex=open?0:-1;
    wrap.classList.remove('dragging');
@@ -1233,7 +1254,7 @@ function swipeNotice(card,remove){
  }
  function close(){start=null;settle(false)}
  card.addEventListener('pointerdown',e=>{
-   if(!e.isPrimary||e.button!==0||e.target.closest('.noticeRemove'))return;
+   if(!e.isPrimary||e.button!==0||e.target.closest('.noticeRemove')||e.target.closest('.noticeMore')||(x&&selecting))return;
    swiped=false;
    start={id:e.pointerId,x:e.clientX,y:e.clientY,width:card.offsetWidth,offset:opened?reveal:0};
  });
@@ -1242,10 +1263,18 @@ function swipeNotice(card,remove){
    const dx=start.x-e.clientX,dy=Math.abs(start.y-e.clientY);
    if(!swiped){
      if(Math.max(Math.abs(dx),dy)<9)return;
-     if(Math.abs(dx)<dy*1.35||(!opened&&dx<0)){start=null;return}
+     start.right=!opened&&dx<0;
+     if(Math.abs(dx)<dy*1.35||(start.right&&(!x||x.test||!inboxData.actionsEnabled))){start=null;return}
      swiped=true;
      card.setPointerCapture(e.pointerId);
      wrap.classList.add('dragging');
+   }
+   if(start.right){
+     start.distance=Math.min(114,Math.max(0,-dx));
+     wrap.classList.add('reading');
+     wrap.dataset.action=x.seen?'안 읽음':'읽음';
+     wrap.style.setProperty('--shift',start.distance+'px');
+     return;
    }
    const distance=Math.max(0,Math.min(start.width,start.offset+dx));
    start.distance=distance;
@@ -1260,6 +1289,7 @@ function swipeNotice(card,remove){
    const gesture=start;start=null;
    if(e.type!=='pointerup'){settle(opened);return}
    if(!swiped)return;
+   if(gesture.right){settle(false);if(gesture.distance>=72)markItems([x.id],!x.seen);return}
    if(gesture.distance>=gesture.width*.48){settle(false);remove.click()}
    else settle(gesture.distance>=reveal/2);
  }
@@ -1324,7 +1354,8 @@ function noticeCard(x){
  remove.setAttribute('aria-label',title+' 알림 삭제');
  remove.onclick=()=>dismissNotices([x],false);
  card.append(b,remove);
- return swipeNotice(card,remove);
+ noticeExtras(card,x,remove);
+ return swipeNotice(card,remove,x);
 }
 function dismissNotices(rows,confirmFirst=true){
  if(!rows.length||(confirmFirst&&!confirm('이 기기에서 알림 '+rows.length+'건을 삭제할까요? 거래와 일정 기록은 유지됩니다.')))return;
@@ -1336,7 +1367,7 @@ function dismissNotices(rows,confirmFirst=true){
  updateNotices(inboxData);
 }
 function showNoticeView(view){
- noticeView=view;noticeEl('Body').scrollTop=0;
+ resetSelection();noticeView=view;noticeEl('Body').scrollTop=0;
  if(inboxData)updateNotices(inboxData);
 }
 noticeEl('Tabs').onclick=e=>{if(e.target.dataset.filter)showNoticeView(e.target.dataset.filter)};
@@ -1348,7 +1379,8 @@ noticeEl('Clean').onclick=()=>{
  if(rows.some(x=>x.live))note('진행 중인 주문 알림은 전체 정리에서 제외됩니다.');
 };
 function showNoticeSettings(show){
- noticeSettingsOpen=show;
+ resetSelection();noticeSettingsOpen=show;
+ if(!show&&inboxData)updateNotices(inboxData);
  noticeEl('Home').hidden=show;noticeEl('Prefs').hidden=show;noticeEl('Settings').hidden=!show;
  noticeEl('Body').scrollTop=0;
  noticeEl('Enable').hidden=show||noticeEl('Toggle').disabled||!!noticeSub||localStorage.getItem(choiceKey())==='off';
@@ -1526,6 +1558,7 @@ async function updateDeviceLabel(){
  }catch{label.textContent='상태 확인 필요'}
 }
 function startNotices(uid){
+ StudyTools.init(uid);
  noticeUid=uid;noticeReady=true;loadNoticeState();
  async function bootPush(){
    try{
@@ -1550,7 +1583,8 @@ function startNotices(uid){
  navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='sss-notices')noticePoll()});
  window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===refreshFrame.contentWindow&&e.data==='sss-notices')noticePoll()});
 }
-initApp();
 </script>
+<script src="js/mobile-actions.js?v=20261219.5"></script>
+<script>initApp();</script>
 </body>
 </html>

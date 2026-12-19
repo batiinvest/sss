@@ -1,5 +1,5 @@
 const APP_VERSION = '20261127.1';
-const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-uie5a96e6548ba";
+const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-ui01957c4ab948";
 const STYLE_URL = `./css/style.css?v=${APP_VERSION}`;
 
 const APP_SHELL = [
@@ -10,6 +10,9 @@ const APP_SHELL = [
   './top-picks.html',
   './js/top-picks.js',
   './js/notice-policy.js',
+  './js/study-tools.js',
+  './js/mobile-actions.js',
+  './mobile-actions.css',
   './trade.html',
   './members.html',
   './settle.html',

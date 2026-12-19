@@ -28,7 +28,17 @@
   <link rel="stylesheet" href="study.css?v=20261216.1">
 <link rel="stylesheet" href="study-overview.css?v=20261218.12">
 <script src="js/study-overview.js?v=20261218.12"></script>
-</head>
+<style>
+ .studyMenu{border:1px solid var(--border);border-radius:14px;padding:0 12px;margin:10px 0;background:var(--surface);color:inherit}
+ .studyMenu summary{font-size:14px;font-weight:650;padding:13px 0;cursor:pointer;list-style:none}
+ .studyMenu .btn{display:inline-flex;min-height:44px;align-items:center;margin:0 4px 8px 0}
+ .studyQuick{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+ .studyQuick button{background:var(--surface);border-radius:22px;border:1px solid var(--border);color:inherit;font-size:13px;padding:6px 12px;min-height:44px}
+ .studyQuick [aria-pressed=true]{background:#23589a;color:white}
+ .studyMenu summary::-webkit-details-marker{display:none}
+ .studyMenu summary:after{content:'＋';float:right}
+ .studyMenu[open] summary:after{content:'−'}
+ </style></head>
 <body>
 
 <div class="layout layout-page"><main class="main" id="presentationHistoryContent">
@@ -76,6 +86,12 @@
       <label>발표 방식<select id="mobileFilterFormat" onchange="applyMobilePresentationFilters()"><option value="">전체 방식</option><option value="stock">종목 발표</option><option value="free">기타 발표</option></select></label>
       <label>사이클<select id="mobileFilterCycle" onchange="applyMobilePresentationFilters()"><option value="">전체 사이클</option></select></label>
       <button type="button" class="btn" onclick="resetPresentationFilters()">필터 초기화</button>
+    </div>
+    <div class="studyQuick" id="historyShortcuts">
+      <button type="button" id="showSaved" aria-pressed="false">☆ 즐겨찾기</button>
+      <button type="button" id="latestPeriod" aria-pressed="false">최근 3개월</button>
+      <button type="button" id="stockOnly" aria-pressed="false">종목 발표</button>
+      <button type="button" id="chooseSpeaker">발표자 선택</button>
     </div>
     <div class="studyPeriod"><select id="studyYear" aria-label="발표 연도" onchange="applyFilter()"><option value="">전체 연도</option></select><select id="studyMonth" aria-label="발표 월" onchange="applyFilter()"><option value="">전체 월</option></select></div>
     <details class="studyDashboard"><summary><strong id="studyReportTitle">발표 성과</strong><span id="studyReportRate"></span></summary><div id="studyReport"></div></details>
@@ -143,6 +159,11 @@
       <div><h2 id="presentationDetailTitle" class="detail-title">발표종목</h2><p id="presentationDetailSubtitle" class="detail-subtitle"></p></div>
       <button type="button" class="detail-close" onclick="closePresentationDetail()" aria-label="상세 닫기">×</button>
     </div>
+    <div class="studyQuick">
+      <button id="presStar" type="button">☆ 즐겨찾기</button>
+      <button id="presPin" type="button">상단 고정</button>
+      <button id="presShare" type="button">공유</button>
+    </div>
     <div id="presentationDetailBody"></div>
     <div class="detail-actions">
       <button type="button" class="btn" id="presentationShareBtn">공유 링크 복사</button>
@@ -152,6 +173,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/study-tools.js?v=20261219.5"></script>
 <script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
@@ -176,6 +198,7 @@ function todayStr() {
 async function init() {
   const session = await requireAuth();
   if (!session) return;
+  StudyTools.init(session.user.id);
   checkDBConnection();
 
   const tbody = document.getElementById('histTbody');
@@ -286,6 +309,24 @@ function applyMobilePresentationFilters() {
 }
 
 let historyOwner = '';
+const historyRoute=id=>'presentations?view=history&id='+encodeURIComponent(id);
+const isPinned=id=>StudyTools.hasPin(id);
+const historyChoice=id=>document.getElementById(id)?.getAttribute('aria-pressed')==='true';
+for(const id of ['showSaved','latestPeriod','stockOnly']){
+ const b=document.getElementById(id);
+ b.onclick=()=>{
+  const on=!historyChoice(id);
+  b.setAttribute('aria-pressed',String(on));
+  if(id==='stockOnly')document.getElementById('filterFormat').value=on?'stock':'';
+  applyFilter();
+ };
+}
+document.getElementById('chooseSpeaker').onclick=()=>{
+ const mobile=matchMedia('(max-width:768px)').matches;
+ if(mobile&&document.getElementById('presentationMobileFilters').hidden)togglePresentationFilters();
+ const select=document.getElementById(mobile?'mobileFilterMember':'filterMember');
+ select.focus();try{select.showPicker?.()}catch{}
+};
 function quickHistory(key) {
   const mine = key === 'mine';
   const field = document.getElementById(mine ? 'filterMember' : 'filterCategory');
@@ -295,6 +336,7 @@ function quickHistory(key) {
 }
 
 function resetPresentationFilters() {
+  document.querySelectorAll?.('#historyShortcuts [aria-pressed]').forEach(el=>el.setAttribute('aria-pressed','false'));
   presentationSearchTerm = '';
   document.getElementById('presentationSearch').value = '';
   document.getElementById('presentationDesktopSearch').value = '';
@@ -402,10 +444,17 @@ function parseStockName(p) {
 }
 
 function renderAll(data) {
+  document.getElementById('stockOnly')?.setAttribute?.('aria-pressed',String(document.getElementById('filterFormat').value==='stock'));
+  if(typeof StudyTools!=='undefined'){
+   const saved=new Set(StudyTools.saved().map(x=>x.route));
+   const since=new Date();since.setMonth(since.getMonth()-3);
+   data=data.filter(row=>(!historyChoice('showSaved')||saved.has(historyRoute(row.id)))&&(!historyChoice('latestPeriod')||Date.parse(row.presented_at)>=+since));
+   data.sort((a,b)=>Number(isPinned(b.id))-Number(isPinned(a.id)));
+  }
   if (document.querySelectorAll) {
   const member = document.getElementById('filterMember').value;
   const category = document.getElementById('filterCategory').value;
-  const all = !document.getElementById('studyYear')?.value && !document.getElementById('studyMonth')?.value && !member && !category && !presentationSearchTerm && !document.getElementById('filterCycle').value && !document.getElementById('filterFormat').value;
+  const all = !document.querySelector('#historyShortcuts [aria-pressed=true]') && !document.getElementById('studyYear')?.value && !document.getElementById('studyMonth')?.value && !member && !category && !presentationSearchTerm && !document.getElementById('filterCycle').value && !document.getElementById('filterFormat').value;
   document.querySelectorAll('[data-history]').forEach(btn => {
     const key = btn.dataset.history;
     const pressed = key === 'all' ? all : key === 'mine' ? Boolean(member && member === historyOwner) : key === category;
@@ -427,7 +476,7 @@ function renderPresentationCards(data) {
   const container = document.getElementById('mobilePresentationList');
   if (!container) return;
   if (!data.length) {
-    const hasFilter = presentationSearchTerm || ['filterMember', 'filterCategory', 'filterFormat', 'filterCycle','studyYear','studyMonth'].some(id => document.getElementById(id).value);
+    const hasFilter = document.querySelector('#historyShortcuts [aria-pressed=true]') || presentationSearchTerm || ['filterMember', 'filterCategory', 'filterFormat', 'filterCycle','studyYear','studyMonth'].some(id => document.getElementById(id).value);
     container.innerHTML = hasFilter
       ? '<div class="mobile-empty-state"><strong>조건에 맞는 발표가 없습니다.</strong><span>필터를 초기화하거나 다른 주제를 검색해 보세요.</span><button type="button" class="btn" onclick="resetPresentationFilters()">필터 초기화</button></div>'
       : '<div class="mobile-empty-state"><strong>아직 완료된 발표 기록이 없습니다.</strong><span>발표 준비 화면에서 다음 발표를 확인해 보세요.</span><button type="button" class="btn btn-primary" onclick="navigateToAppRoute(\'presentations?view=prepare\')">발표 준비 보기</button></div>';
@@ -441,7 +490,7 @@ function renderPresentationCards(data) {
     const memberName = item.members?.name || '발표자 미정';
     const status = item.status === 'planned' ? '발표 예정' : '발표 완료';
     return `<article class="studyEntry"><button type="button" class="mobile-stock-card recordCard"  onclick="openPresentationDetail('${escapeHtml(item.id)}')">
-      <span class="recordMeta"><span class="recordType">${item.category==='industry'?'산업 분석':isFreePresentation(item)?'기타 발표':'기업 분석'}</span> ${escapeHtml(item.presented_at || '날짜 미정')}</span>
+      <span class="recordMeta">${isPinned(item.id)?"📌 ":""}<span class="recordType">${item.category==='industry'?'산업 분석':isFreePresentation(item)?'기타 발표':'기업 분석'}</span> ${escapeHtml(item.presented_at || '날짜 미정')}</span>
       <span class="mobile-stock-card-head"><strong>${escapeHtml(stockName)}</strong>${item.status==='planned'?'<span class="badge b-warn">'+status+'</span>':'<span aria-hidden="true" class="recordArrow">›</span>'}</span>
       <span class="mobile-stock-card-meta">${escapeHtml(memberName)} ${item.stock_code ? '· ' + escapeHtml(item.stock_code) : ''}</span>
       ${item.reason?.trim()?'<span class="mobile-stock-card-meta presentation-topic-summary">'+escapeHtml(item.reason.trim())+'</span>':''}
@@ -600,6 +649,17 @@ async function openPresentationDetail(id) {
   body.innerHTML = '<div class="search-loading"><span class="loading-spinner"></span>상세 정보를 불러오는 중…</div>';
   modal.querySelector('.detail-close').focus();
 
+  if(typeof StudyTools!=='undefined'){
+    const route=historyRoute(item.id),pin=document.getElementById('presPin');
+    const star=document.getElementById('presStar');
+    StudyTools.star(star,route,title.textContent);
+    const toggle=star.onclick;
+    star.onclick=()=>{toggle();renderAll(getFilteredData())};
+    document.getElementById('presShare').onclick=()=>StudyTools.share(title.textContent,'수지주식스터디 · '+title.textContent,route);
+    const paint=()=>{pin.textContent=isPinned(item.id)?'고정 해제':'상단 고정';pin.setAttribute('aria-pressed',String(isPinned(item.id)))};
+    paint();
+    pin.onclick=()=>{StudyTools.pin(item.id);paint();renderAll(getFilteredData())};
+  }
   document.getElementById('presentationShareBtn').onclick = () => copyShareLink(`presentations?view=history&id=${encodeURIComponent(item.id)}`);
   document.getElementById('presentationConvertBtn').hidden = true;
   if (isFreePresentation(item)) {

@@ -34,6 +34,7 @@ const entries = [
   'study-charts.css',
   'study.css',
   'sss-ui.css',
+  'mobile-actions.css',
   'assets',
   'css',
   'js'

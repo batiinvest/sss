@@ -12,7 +12,17 @@
   <link rel="stylesheet" href="study.css?v=20261216.1">
 <link rel="stylesheet" href="study-overview.css?v=20261218.12">
 <script src="js/study-overview.js?v=20261218.12"></script>
-</head>
+<style>
+ .studyMenu{border:1px solid var(--border);border-radius:14px;padding:0 12px;margin:10px 0;background:var(--surface);color:inherit}
+ .studyMenu summary{font-size:14px;font-weight:650;padding:13px 0;cursor:pointer;list-style:none}
+ .studyMenu .btn{display:inline-flex;min-height:44px;align-items:center;margin:0 4px 8px 0}
+ .studyQuick{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+ .studyQuick button{background:var(--surface);border-radius:22px;border:1px solid var(--border);color:inherit;font-size:13px;padding:6px 12px;min-height:44px}
+ .studyQuick [aria-pressed=true]{background:#23589a;color:white}
+ .studyMenu summary::-webkit-details-marker{display:none}
+ .studyMenu summary:after{content:'＋';float:right}
+ .studyMenu[open] summary:after{content:'−'}
+ </style></head>
 <body>
 <div class="layout" style="display:block;"><main class="main">
   <div id="db-banner" class="db-banner pending">DB 연결 확인 중...</div>
@@ -214,10 +224,13 @@
       <button type="button" class="btn" id="correctRecord">기록 수정</button>
       <button type="button" class="btn btn-danger" id="removeRecord">기록 삭제</button>
     </details>
-    <div class="detail-actions" id="upcomingTools">
+    <div id="upcomingTools">
+      <div class="studyQuick"><button type="button" id="calendarAdd">캘린더에 추가</button><button type="button" id="scheduleShare">공유</button></div>
+      <details class="studyMenu" id="scheduleMore"><summary>••• 더보기</summary>
       <button type="button" class="btn" id="detailScheduleCopyBtn">안내문 복사</button>
       <button type="button" class="btn" id="detailEditBtn">수정</button>
       <button type="button" class="btn btn-danger" id="detailDeleteBtn">삭제</button>
+      </details>
     </div>
   </section>
 </div>
@@ -228,6 +241,7 @@
 try { window.supabase=window.parent.supabase; } catch {}
 if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
 </script>
+<script src="js/study-tools.js?v=20261219.5"></script>
 <script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
@@ -1706,6 +1720,9 @@ async function showDetail(id, e) {
   document.getElementById('detailDeleteBtn').onclick = () => { closeDetail(); confirmDelete(id); };
   document.getElementById('correctRecord').onclick=document.getElementById('detailEditBtn').onclick;
   document.getElementById('removeRecord').onclick=document.getElementById('detailDeleteBtn').onclick;
+  document.getElementById('scheduleMore').open=false;
+  document.getElementById('calendarAdd').onclick=()=>StudyTools.calendar(s,getRenderedScheduleTitle(s));
+  document.getElementById('scheduleShare').onclick=()=>StudyTools.share(getRenderedScheduleTitle(s),buildScheduleClipboardText(s),'schedule-calendar?schedule='+encodeURIComponent(id));
   document.getElementById('detailScheduleCopyBtn').onclick = (event) => copyScheduleToClipboard(id, event);
   document.getElementById('detailPresentationBtn').onclick = () =>
     goToSchedulePage('presentations?view=prepare&schedule=' + encodeURIComponent(id));

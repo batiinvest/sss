@@ -8,6 +8,42 @@
 // ============================================================
 
 const ModalPick = (() => {
+  let draftKey='',saveLocal=null;
+  function attachPickDraft(panel,inp,badge,key){
+    draftKey=key;
+    const fields=['input','buy-price','cur-price','tgt-price','cur-cap','tgt-cap','reason'];
+    const field=name=>document.getElementById('pick-'+name);
+    const status=document.createElement('p');
+    status.setAttribute('role','status');status.className='muted';
+    panel.prepend(status);
+    let stored;
+    try{stored=JSON.parse(localStorage.getItem(key)||'null')}catch{}
+    if(stored?.values&&Date.now()-stored.at<30*86400000){
+      if(confirm('이 기기에 저장한 '+field('month').value+' 탑픽 초안을 복구할까요? 취소하면 초안을 지웁니다.')){
+        for(const name of fields)field(name).value=String(stored.values[name]??'');
+        inp.dataset.stockCode=stored.code||'';inp.dataset.market=stored.market||'';
+        inp.dataset.carriedFrom=stored.from||'';
+        badge.style.display=stored.code?'flex':'none';
+        badge.textContent=inp.value+' · '+inp.dataset.stockCode;
+        const reset=document.createElement('button');reset.type='button';reset.className='btn';reset.textContent='다시 선택';
+        reset.onclick=clearStock;badge.append(reset);
+        for(const id of ['cur-price','tgt-cap'])field(id).dispatchEvent(new Event('input'));
+        status.textContent='초안 복구 완료 · 가격과 내용을 확인한 뒤 저장하세요.';_dirty=true;
+      }else try{localStorage.removeItem(key)}catch{}
+    }
+    saveLocal=()=>{
+      if(draftKey!==key||!inp.isConnected||_submitting)return;
+      _dirty=true;
+      try{
+        const values=Object.fromEntries(fields.map(name=>[name,field(name).value]));
+        localStorage.setItem(key,JSON.stringify({values,at:Date.now(),code:inp.dataset.stockCode,market:inp.dataset.market,from:inp.dataset.carriedFrom}));
+        status.textContent='이 기기에 임시저장됨 · 탑픽 등록 전';
+      }catch{status.textContent='임시저장 실패 · 이동 전에 저장하세요.'}
+    };
+    inp.addEventListener('input',()=>{inp.dataset.stockCode='';inp.dataset.carriedFrom='';badge.style.display='none'});
+    panel.oninput=saveLocal;
+  }
+
   let _dirty = false;
   let _returnFocus = null;
   let _submitting = false;
@@ -44,6 +80,7 @@ const ModalPick = (() => {
     document.getElementById('pick-panel').innerHTML =
       '<div style="font-size:13px;color:var(--muted);padding:1rem;text-align:center;">불러오는 중...</div>';
     let me = await getCurrentMember();
+    const account=me?.id;
     if (opts.member && opts.member.id !== me?.id) {
       if (!await isAdmin()) {
         document.getElementById('pick-panel').textContent = '다른 담당자의 투자종목은 관리자만 등록할 수 있습니다.';
@@ -66,7 +103,7 @@ const ModalPick = (() => {
     const carrySources = existing || me.is_active === false ? [] : await fetchCarryForwardSourcePicks(thisMonth);
     const prevPick = carrySources.find(p => p.member_id === me.id) || null;
     if (existing && !opts.prefill) opts = { ...opts, prefill: { ...existing, price: existing.price_at, market_cap: existing.current_cap } };
-    renderPanel(me, { ...opts, prevPick, thisMonth });
+    renderPanel(me, { ...opts, prevPick, thisMonth, account });
     document.getElementById('pick-modal-title').textContent = me.name + ' · 탑픽 등록';
   }
 
@@ -81,6 +118,7 @@ const ModalPick = (() => {
 
   // ── 패널 렌더
   function renderPanel(me, opts = {}) {
+    saveLocal=null;draftKey='';
     const mon      = opts.thisMonth || opts.month || currentMonth();
     const prevPick = opts.prevPick || null;
     const panel    = document.getElementById('pick-panel');
@@ -167,6 +205,7 @@ const ModalPick = (() => {
     const dd    = document.getElementById('pick-dd');
     const badge = document.getElementById('pick-badge');
     bindStockSearch(inp, dd, s => {
+      inp.dataset.carriedFrom='';
       inp.value = s.stock_name;
       inp.dataset.stockCode = s.stock_code;
       inp.dataset.market    = s.market || 'KOSPI';
@@ -180,6 +219,7 @@ const ModalPick = (() => {
       if (s.price)      curP.value = s.price;
       if (s.market_cap) curC.value = s.market_cap;
       curP.dispatchEvent(new Event('input'));
+      saveLocal?.();
     });
 
     // 상승여력 계산
@@ -208,7 +248,7 @@ const ModalPick = (() => {
     document.getElementById('pick-cur-cap').addEventListener('input', calcCap);
     document.getElementById('pick-tgt-cap').addEventListener('input', calcCap);
 
-    panel.addEventListener('input', () => { _dirty = true; });
+    panel.oninput=()=>{_dirty=true};
 
     const prefill = opts.prefill || null;
     if (prefill?.stock_name) {
@@ -234,6 +274,7 @@ const ModalPick = (() => {
       document.getElementById('prev-pick-banner')?.style.setProperty('display', 'none');
       _dirty = true;
     }
+    if(opts.account)attachPickDraft(panel,inp,badge,'sss:pick-draft:'+opts.account+':'+me.id+':'+mon);
     setTimeout(() => (prefill?.stock_name ? document.getElementById('pick-tgt-price') : inp)?.focus(), 0);
   }
 
@@ -297,6 +338,7 @@ const ModalPick = (() => {
     // 이월 마킹
     if (inp) inp.dataset.carriedFrom = banner.dataset.fromMonth || '';
 
+    saveLocal?.();
     // 배너 숨기기 (이미 선택됨)
     banner.style.display = 'none';
     toast('자동 연장 종목 정보를 불러왔습니다. 변경 내용을 확인해 주세요.');
@@ -314,6 +356,8 @@ const ModalPick = (() => {
     ['pick-price-prev','pick-cap-prev'].forEach(id => {
       const el = document.getElementById(id); if (el) el.style.display = 'none';
     });
+    if(inp)inp.dataset.carriedFrom='';
+    saveLocal?.();
   }
 
   // ── 제출
@@ -377,6 +421,8 @@ const ModalPick = (() => {
         saved = await submitPick(payload);
       }
       toast('탑픽을 저장했습니다. 실제 매수는 매수·매도에서 별도로 등록하세요.');
+      if(draftKey)try{localStorage.removeItem(draftKey)}catch{}
+      draftKey='';saveLocal=null;
       _dirty = false;
       _submitting = false;
       close();

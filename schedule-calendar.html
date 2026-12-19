@@ -78,7 +78,7 @@
       <div class="form-row">
         <div class="form-group">
           <label for="s-date">날짜 *</label>
-          <input type="date" id="s-date" required onchange="updateScheduleSeriesPreview()" />
+          <input type="date" id="s-date" required onchange="updateScheduleSeriesPreview()" oninput="syncStudyVenue()" />
         </div>
         <div class="form-group">
           <label for="s-time">시간</label>
@@ -98,7 +98,8 @@
       <div class="form-row">
         <div class="form-group">
           <label for="s-location">장소</label>
-          <input type="text" id="s-location" placeholder="예: 강남 스터디카페" />
+          <input type="text" id="s-location" placeholder="장소 입력" aria-describedby="venueHint" />
+          <small class="schedule-field-help" id="venueHint" hidden>정기·추가 스터디는 같은 장소에서 진행합니다.</small>
         </div>
         <div class="form-group">
           <label for="s-member">등록자</label>
@@ -1100,6 +1101,23 @@ function getSelectedScheduleEventType() {
   return type === 'cycle' ? 'study' : type || 'study';
 }
 
+const STUDY_VENUE='슈가맨워크 수지성복역점';
+function usesStudyVenue(type,date,original){
+  if(type!=='study')return false;
+  // An unrelated edit must not rewrite an earlier meeting's venue.
+  return !(original?.id && isPresentationSchedule(original) && date===original.event_date && date<studyClock().day);
+}
+function syncStudyVenue(){
+  const input=document.getElementById('s-location');
+  if(!input)return;
+  const original=editingScheduleId?schedules.find(row=>String(row.id)===String(editingScheduleId)):null;
+  const fixed=usesStudyVenue(getSelectedScheduleEventType(),document.getElementById('s-date').value,original);
+  if(fixed&&!input.readOnly)input.dataset.manual=input.value;
+  if(!fixed&&input.readOnly)input.value=input.dataset.manual||'';
+  input.readOnly=fixed;
+  if(fixed)input.value=STUDY_VENUE;
+  document.getElementById('venueHint').hidden=!fixed;
+}
 function getSelectedScheduleCategory() {
   return getScheduleCategoryForEventType(
     getSelectedScheduleEventType(),
@@ -1129,6 +1147,7 @@ function updateScheduleTypeFields(resetSeries = false) {
   const isStudy = eventType === 'study';
   const isOther = eventType === 'other';
 
+  syncStudyVenue();
   themeGroup.hidden = !isStudy;
   themeSelect.disabled = !isStudy;
   otherTitleGroup.hidden = !isOther;
@@ -1267,7 +1286,10 @@ function openForm(prefill={}) {
   document.getElementById('s-time').value     = prefill.event_time
     ? prefill.event_time.slice(0,5)
     : (editingScheduleId ? '' : '20:00');
-  document.getElementById('s-location').value = prefill.location    || '';
+  const venueInput=document.getElementById('s-location');
+  venueInput.readOnly=false;
+  venueInput.value=prefill.location||'';
+  if(eventType==='study'&&usesStudyVenue(eventType,prefill.event_date,prefill))venueInput.value='';
   document.getElementById('s-member').value   = prefill.created_by  || '';
   const descriptionParts = splitScheduleDescription(prefill.description);
   const hasStoredTopics = prefill.id && getLinkedSchedulePresentations(
@@ -1322,7 +1344,6 @@ async function saveSchedule(event) {
   const title    = getResolvedScheduleTitle();
   const date     = document.getElementById('s-date').value;
   const time     = document.getElementById('s-time').value || null;
-  const location = document.getElementById('s-location').value.trim() || null;
   const memberId = document.getElementById('s-member').value || null;
   const memo     = document.getElementById('s-desc').value.trim();
   const desc     = [formLegacyPresentationPrefix, memo].filter(Boolean).join('\n\n') || null;
@@ -1330,6 +1351,8 @@ async function saveSchedule(event) {
     ? schedules.find(schedule => String(schedule.id) === String(editingScheduleId))
     : null;
   const previousCategory = previousSchedule?.category || null;
+  const fixedVenue=usesStudyVenue(getSelectedScheduleEventType(),date,previousSchedule);
+  const location=fixedVenue?STUDY_VENUE:(document.getElementById('s-location').value.trim()||null);
 
   showScheduleFormError('');
 
@@ -1362,6 +1385,18 @@ async function saveSchedule(event) {
     const payload = { title, category, event_date: date, event_time: time, location, created_by: memberId, description: desc };
     let savedSchedule = null;
     const wasEditing = Boolean(editingScheduleId);
+    // Saving a prefilled venue alone should not recalculate the roster or replace other fields.
+    if(fixedVenue && previousSchedule && previousSchedule.location!==location && !isScheduleFormDirty()){
+      const {data,error}=await sb.from('schedules').update({location})
+        .eq('id',previousSchedule.id).eq('event_date',previousSchedule.event_date)
+        .eq('category',previousSchedule.category).select('id,location').single();
+      if(error||data?.location!==location)throw Error('장소를 저장하지 못했습니다. 일정을 다시 확인하세요.');
+      previousSchedule.location=data.location;
+      closeForm(true);
+      refreshSchedulePageViews();
+      toast('스터디 장소를 저장했습니다.');
+      return;
+    }
     if (editingScheduleId) {
       if (previousSchedule && (previousSchedule.event_date !== date || previousSchedule.category !== category)) {
         const names = getSchedulePresentations(previousSchedule.id, previousSchedule.event_date)

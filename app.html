@@ -129,7 +129,7 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 .mobile-bottom-nav:has(#adminTab:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}
 .mobile-bottom-nav button{min-width:0;padding-inline:1px;white-space:nowrap}
 #adminTab[hidden],[data-admin-only][hidden]{display:none!important}
-</style><link rel="stylesheet" href="mobile-actions.css?v=20261219.5">
+</style><link rel="stylesheet" href="mobile-actions.css?v=20261219.6">
 </head>
 <body>
 <style>
@@ -503,7 +503,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.19.5';
+const screenBuild='2026.12.19.6';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -1584,7 +1584,7 @@ function startNotices(uid){
  window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===refreshFrame.contentWindow&&e.data==='sss-notices')noticePoll()});
 }
 </script>
-<script src="js/mobile-actions.js?v=20261219.5"></script>
+<script src="js/mobile-actions.js?v=20261219.6"></script>
 <script>initApp();</script>
 </body>
 </html>

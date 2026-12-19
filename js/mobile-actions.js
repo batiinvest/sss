@@ -179,9 +179,9 @@ document.querySelector('.mobile-bottom-nav')?.addEventListener('click',e=>{
  if(!tab)return;
  const doc=document.getElementById('page-frame')?.contentDocument;
  if(!doc||!doc.scrollingElement)return;
- const scrollers=[doc.scrollingElement,...doc.querySelectorAll('main,.main,.layout')].filter(el=>el.scrollTop>0);
+ const scrollers=[...new Set([doc.scrollingElement,doc.body,doc.documentElement,...doc.querySelectorAll('main,.main,.layout')])].filter(el=>el?.scrollTop>0);
  if(!scrollers.length&&tab.getAttribute('aria-current')==='location')return;
- if(!scrollers.length&&tab.dataset.page!==currentPage)return;
+ if(!scrollers.length&&tab.dataset.page!==currentPage&&currentPage!=='presentations')return;
  e.preventDefault();e.stopImmediatePropagation();
  for(const area of scrollers)area.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 },true);

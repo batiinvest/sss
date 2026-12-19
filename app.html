@@ -112,6 +112,7 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 #pwaGuide #pwaInstall{color:white;background:#185fa5;border:none;width:100%;margin:0 0 12px}
 #pwaGuide .pwa-steps{padding:13px 15px 13px 34px;background:#f3f7fb;margin:12px 0;border-radius:13px}
 #pwaGuide li{padding:4px}
+#pwaGuide .pwa-steps{word-break:keep-all;overflow-wrap:anywhere}
 #pwaGuide li::marker{font-weight:700;color:#185fa5}
 #pwaGuide #pwaHint{padding:10px 12px;background:#fff4d9;color:#784511;border-radius:10px}
 #pwaGuide summary{cursor:pointer;text-align:center;color:#245e9e;font-weight:650;padding:10px 0}
@@ -178,7 +179,8 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 #noticeChannels label{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:52px;cursor:pointer;border-bottom:1px solid #8697ae40;font-size:14px;font-weight:650}
 #noticeChannels small{display:block;font-size:12px;font-weight:400;opacity:.82;line-height:1.6}
 #noticeChannels input{flex:none;appearance:auto;width:21px;height:21px;accent-color:#3974c9}
-#noticePanel .noticeOpen{overflow-wrap:anywhere}
+#noticeChannels .scheduleOption{margin-left:14px;padding:3px 0 3px 12px;border-left:2px solid #6292d54a;font-weight:500;min-height:46px}
+#noticeChannels .scheduleOption:has(input:disabled){opacity:.58}
 #noticeSettings .noticeActions{margin-bottom:12px}
 #noticeSettings .noticeActions button{flex:auto;background:var(--bg)}
 #noticePanel #noticeDiagnosis{color:var(--text);font-weight:600}
@@ -253,7 +255,7 @@ function openInstallGuide(landing=false){
    by('Ios').setAttribute('aria-pressed',String(ios));by('Android').setAttribute('aria-pressed',String(!ios));
  };
  by('Heading').textContent=standalone?'수지주식스터디 설치 링크 공유':'홈 화면에 추가 · 수지주식스터디';
- by('Setup').hidden=standalone;
+ by('Setup').hidden=false;
  by('Ios').onclick=()=>select(true);by('Android').onclick=()=>select(false);select(!android);
  by('Hint').hidden=!/KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|; wv\)/i.test(ua);
  by('Install').hidden=!installOffer||standalone;
@@ -478,7 +480,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.19.2';
+const screenBuild='2026.12.19.3';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -1108,7 +1110,13 @@ function recordSeen(items){
  if(changed)saveNoticeState();
 }
 const channelLabels={
- study:['일정','등록·변경·취소, 스터디 7일 전 20시, 전날 20시, 시작 2시간 전'],
+ study:['일정','전체 켜기·끄기 · 개별 선택은 유지됩니다.'],
+ study_new:['일정 등록','등록 즉시'],
+ study_change:['일정 변경','변경 즉시'],
+ study_cancel:['일정 취소','취소 즉시'],
+ study_group_week:['스터디 7일 전','오후 8시 · 회식과 기타 일정 제외'],
+ study_day:['전날','오후 8시'],
+ study_soon:['시작 2시간 전','시작 시간이 있는 일정'],
  speaker:['내 발표','배정 시, 7일 전과 3일 전 20시'],
  orders:['내 매매 신청','주문 처리 시작, 반려, 종료'],
  fills:['매매 체결','회원들의 매수·매도 체결 확인'],
@@ -1120,24 +1128,31 @@ function updateChannels(data){
  box.hidden=!data.preferences;
  if(box.hidden)return;
  for(const [key,[title,hint]] of Object.entries(channelLabels)){
+   const sub=key.startsWith('study_');
+   if(sub&&!data.scheduleOptions)continue;
    let input=box.querySelector('input[name="'+key+'"]');
    if(key==='admin'&&!data.noticeAdmin){input?.closest('label').remove();continue}
    if(!input){
      const row=document.createElement('label'),caption=document.createElement('span'),help=document.createElement('small');
+     if(sub)row.className='scheduleOption';
      input=document.createElement('input');input.type='checkbox';input.name=key;
      input.setAttribute('aria-label',title);caption.textContent=title;help.textContent=hint;
      caption.append(help);row.append(caption,input);box.append(row);
      input.onchange=async()=>{
-       const enabled=input.checked;input.disabled=true;
+       const enabled=input.checked;input.dataset.saving='1';input.disabled=true;
+       if(key==='study')for(const child of box.querySelectorAll('.scheduleOption input'))child.disabled=true;
        try{
          const saved=await noticeFetch({action:'preference',channel:key,enabled});
          if(saved?.preferences?.[key]!==enabled)throw Error();
          note(title+' 알림을 '+(enabled?'켰습니다.':'껐습니다.'));
        }catch{input.checked=!enabled;note('설정 저장 실패 · 다시 시도하세요.')}
-       finally{input.disabled=false}
+       finally{delete input.dataset.saving;updateChannels(inboxData)}
      };
    }
-   if(!input.disabled)input.checked=data.preferences[key]!==false;
+   if(!input.dataset.saving){
+     input.checked=data.preferences[key]!==false;
+     input.disabled=sub&&(data.preferences.study===false||!!box.querySelector('input[name="study"][data-saving]'));
+   }
  }
 }
 function updateNotices(data){
@@ -1303,7 +1318,7 @@ async function checkPush(auto){
  const toggle=noticeEl('Toggle'),enable=noticeEl('Enable'),diagnosis=noticeEl('Diagnosis');
  toggle.disabled=true;enable.hidden=true;noticeEl('Privacy').hidden=true;
  diagnosis.textContent='앱 내 알림 켜짐 · 기기 연결 확인 중';
- noticeEl('Help').textContent='스터디는 7일 전 오후 8시에 알려드립니다. 발표자는 같은 시간에 발표 안내 한 건만 받습니다. 모든 일정은 전날 오후 8시에도 알리고, 시작 시간이 있으면 2시간 전에 한 번 더 알립니다.';
+ noticeEl('Help').textContent='아래에서 받을 일정 알림을 선택하세요. 내 발표 알림은 별도입니다. 7일 전 두 알림을 모두 켜면 발표자는 발표 안내 한 건만 받습니다.';
  if(!pushAllowed()){
    diagnosis.textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!installedSSS()?'앱 내 알림 켜짐 · 홈 화면에 추가한 앱에서 푸시를 켜세요.':'앱 내 알림 켜짐 · 이 환경은 푸시를 지원하지 않습니다.';return;
  }

@@ -1,4 +1,17 @@
 #noticePanel .noticeCard{position:relative;flex-wrap:wrap}
+#noticePanel .noticeCard{--notice-warn:#975006;--notice-red:#bb3038;--notice-blue:#1759b8}
+.sss-dark #noticePanel .noticeCard{--notice-warn:#ffd08c;--notice-red:#ff969e;--notice-blue:#94c5ff}
+#noticePanel .noticeOpen{padding:14px 0 14px 14px;line-height:1.5;word-break:keep-all;text-wrap:pretty}
+#noticePanel .noticeOpen .noticeMeta{font-size:12px;line-height:1.55;letter-spacing:0;margin:0 0 7px}
+#noticePanel .noticeHeading{display:block;font-size:16px;line-height:1.45;font-weight:750;margin-bottom:6px}
+#noticePanel .noticeLine{display:block;font-size:14px;font-weight:450;white-space:pre-line;margin-top:4px;overflow-wrap:anywhere}
+#noticePanel .noticeLine:is(.key,.gain,.loss,.change){font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+#noticePanel .noticeLine.gain,#noticePanel [data-tone=negative] .noticeHeading{color:var(--notice-red)}
+#noticePanel .noticeLine.loss{color:var(--notice-blue)}
+#noticePanel .noticeLine.change{color:var(--notice-warn);padding:6px 8px;border-radius:8px;background:#e39a1314}
+#noticePanel .noticeCTA,#noticePanel .noticeMap{display:block;font-size:14px;font-weight:700;color:var(--notice-blue);margin-top:10px}
+#noticePanel .noticeMap{display:flex;align-items:center;justify-content:center;min-height:44px;border-top:1px solid var(--border);margin:0;width:100%;text-decoration:none}
+#noticePanel .noticeOpen .noticeDue{background:#6496ef1f;color:var(--text);font-size:13px;border-radius:8px;padding:6px 8px;font-weight:650;margin-top:10px}
 #noticePanel .noticeMore{flex:none;width:44px}
 #noticePanel .noticeMore summary{cursor:pointer;height:44px;display:grid;place-items:center;list-style:none;color:var(--muted)}
 .noticeMore summary::-webkit-details-marker{display:none}

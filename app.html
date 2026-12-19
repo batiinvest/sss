@@ -129,7 +129,7 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 .mobile-bottom-nav:has(#adminTab:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}
 .mobile-bottom-nav button{min-width:0;padding-inline:1px;white-space:nowrap}
 #adminTab[hidden],[data-admin-only][hidden]{display:none!important}
-</style><link rel="stylesheet" href="mobile-actions.css?v=20261219.6">
+</style><link rel="stylesheet" href="mobile-actions.css?v=20261219.7">
 </head>
 <body>
 <style>
@@ -503,7 +503,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.19.6';
+const screenBuild='2026.12.19.7';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -1229,7 +1229,7 @@ let closeSwipedNotice=null;
 noticePanel.addEventListener('pointerdown',e=>{
  if(!e.target.closest('.noticeSlide.revealed'))closeSwipedNotice?.();
 },true);
-noticePanel.addEventListener('close',()=>closeSwipedNotice?.());
+noticePanel.addEventListener('close',()=>{closeSwipedNotice?.();NoticeCopy.clear()});
 function swipeNotice(card,remove,x){
  const wrap=document.createElement('div'),action=document.createElement('button');
  wrap.className='noticeSlide';
@@ -1330,31 +1330,24 @@ function noticeCard(x){
  const card=document.createElement('article');
  card.className='noticeCard'+(x.unread?' fresh':'');
  const b=document.createElement('button');b.type='button';b.className='noticeOpen';b.dataset.noticeFocus=x.id;
- const label={study_day:'전날 알림',study_soon:'시작 2시간 전',study_test:'테스트'}[x.kind];
- const detail=x.detail;
- const title=detail?.title?.replace(/^SSS \| /,'')||(x.study?label+' · '+x.title:x.stock+' · '+(x.side==='buy'?'매수':'매도')+' '+(noticeKinds[x.kind]||'주문'));
- const meta=document.createElement('small');meta.className='noticeMeta';
- const received=new Date(x.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
- meta.textContent=(x.unread?'● 안 읽음 · ':'')+(x.test?'테스트':x.study?'일정':x.news?'소식':'매매')+' · '+NoticePolicy.elapsed(x.time);
- const desc=document.createElement('small');
- desc.textContent=detail?.body||(x.study?x.when_kst:(x.name||'참여자')+' · '+x.qty+'주');
- const stamp=document.createElement('small');stamp.textContent='수신 '+received;
- b.append(meta,document.createTextNode(title),desc,stamp);
+ const content=NoticeCopy.render(x,card,b),title=content.title;
  b.onclick=async()=>{
    if(x.test){try{await noticeFetch({action:'read',id:x.id});note('테스트 알림을 확인했습니다.')}catch{note('확인 실패 · 다시 시도하세요.')}return}
    if(x.kind==='broadcast'){
+     if(content.long){NoticeCopy.toggle(x.id);updateNotices(inboxData)}
      if(!x.seen)try{await noticeFetch({action:'read',id:x.id})}catch{note('읽음 처리 실패')}
      return;
    }
    noticePanel.close();
    if(!x.seen)noticeFetch({action:'read',id:x.id}).catch(()=>toast('읽음 처리 실패 · 연결 후 다시 확인하세요.'));
-   loadPage(x.news?(x.kind==='signup'?'admin':'admin?view=history'):x.kind==='study_cancel'?'schedule-calendar':x.study?'schedule-calendar?schedule='+encodeURIComponent(x.request_id):x.kind==='filled'?'members?view=trades':'members?desk=1&notice='+encodeURIComponent(x.request_id),{force:true});
+   loadPage(content.route,{force:true});
  };
  const remove=document.createElement('button');remove.className='noticeRemove';remove.textContent='×';remove.dataset.noticeFocus='remove-'+x.id;
  remove.setAttribute('aria-label',title+' 알림 삭제');
  remove.onclick=()=>dismissNotices([x],false);
  card.append(b,remove);
  noticeExtras(card,x,remove);
+ NoticeCopy.mapLink(content.map,card);
  return swipeNotice(card,remove,x);
 }
 function dismissNotices(rows,confirmFirst=true){
@@ -1584,7 +1577,8 @@ function startNotices(uid){
  window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===refreshFrame.contentWindow&&e.data==='sss-notices')noticePoll()});
 }
 </script>
-<script src="js/mobile-actions.js?v=20261219.6"></script>
+<script src="js/notice-copy.js?v=20261219.7"></script>
+<script src="js/mobile-actions.js?v=20261219.7"></script>
 <script>initApp();</script>
 </body>
 </html>

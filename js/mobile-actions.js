@@ -73,7 +73,7 @@ function noticeExtras(card,x,remove){
  const due=inboxData.later?.[x.id];
  if(due){
   const badge=document.createElement('small');
-  badge.textContent='다시 알림 · '+new Date(due).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  badge.className='noticeDue';badge.textContent='⏰ 다시 알림 예약 · '+new Date(due).toLocaleString('ko-KR',{month:'long',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'});
   open.append(badge);
  }
  if(pinned(x))open.querySelector('small').prepend('📌 고정 · ');

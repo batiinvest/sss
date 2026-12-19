@@ -10,6 +10,13 @@
 #opsEvents{padding-left:18px;overflow-wrap:anywhere;font-size:14px}
 #opsEvents li{padding:12px 0;border-bottom:1px solid var(--border)}
 #ops summary{cursor:pointer;font-weight:700;padding-block:10px}
+#noticeDesk{line-height:1.55;padding:10px 0 18px;border-bottom:1px solid #8697ae55}
+#noticeDesk h3{font-size:17px;margin:16px 0 6px}
+#noticeDesk label{display:block;font-size:14px;margin:10px 0}
+#noticeDesk input,#noticeDesk textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;margin-top:5px;padding:10px;border:1px solid #8697ae66;border-radius:12px;color:inherit;background:var(--bg)}
+#dispatchLog{list-style:none;padding:0;max-height:320px;overflow:auto}
+#dispatchLog li{border-top:1px solid #8697ae44;padding:10px 0;font-size:13px;white-space:pre-line}
+#noticeDesk button{min-height:44px}
 #opsRefresh{margin:8px 0}
 #removeMember{color:var(--up);margin-right:auto}
 @media(max-width:768px){
@@ -54,6 +61,20 @@
     <!-- 관리자 전용 안내 배너 (비관리자에게만 표시) -->
     <details class="card mb-card" id="ops" hidden>
       <summary>운영 상태 및 변경 이력</summary>
+      <section id="noticeDesk" hidden>
+        <h3>전체 공지</h3>
+        <p>공지 수신을 켠 전체 회원의 알림함과 연결된 기기로 보냅니다.</p>
+        <form id="announceForm">
+          <label>공지 제목<input required maxlength="48" id="announceTitle" placeholder="48자 이내"></label>
+          <label>내용<textarea required maxlength="500" rows="4" id="announceBody" placeholder="500자 이내"></textarea></label>
+          <button type="submit" class="btn btn-primary">공지 검토 후 발송</button>
+        </form>
+        <p role="status" id="announceStatus"></p>
+        <h3>알림 발송 내역</h3>
+        <p>최근 30일 중 최대 30건 · 푸시 접수는 기기에서 읽었다는 뜻이 아닙니다.</p>
+        <button type="button" class="btn" id="dispatchRefresh">내역 새로고침</button>
+        <ol id="dispatchLog"></ol>
+      </section>
       <button type="button" class="btn" id="opsRefresh">다시 확인</button>
       <p role="status" id="opsStatus"></p>
       <p id="opsAudit"></p><ol id="opsEvents"></ol>
@@ -191,6 +212,44 @@ let settlements = [];
 let currentUserIsAdmin = false;
 let editingMemberBase = null;
 
+function setupNoticeDesk(){
+ const get=id=>document.getElementById(id),form=get('announceForm'),status=get('announceStatus');
+ const names={pending:'주문 승인 요청',approved:'주문 처리 시작',filled:'체결 확인',closed:'신청 종료',rejected:'반려',
+  study_day:'일정 전날',study_soon:'시작 2시간 전',study_test:'수신 테스트'};
+ function render(rows){
+   const log=get('dispatchLog');
+   log.replaceChildren();
+   if(!rows.length)log.textContent='최근 발송 내역이 없습니다.';
+   for(const r of rows){
+     const li=document.createElement('li');
+     const date=new Date(r.stamp).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+     li.textContent=date+' · '+(names[r.kind]||r.label)+' · '+r.recipients+'명\n'+
+      (r.devices?'기기 '+r.devices+' · 접수 '+r.sent+' · 대기 '+(r.devices-r.sent-r.failed)+' · 미발송 '+r.failed+' · 재시도 '+r.retried:'기기 발송 기록 없음');
+     log.append(li);
+   }
+ }
+ async function refresh(){
+   const {data,error}=await sb.rpc('sss_notice_admin',{p:{}});
+   if(error){get('dispatchLog').textContent='발송 기록을 불러올 수 없습니다.';return}
+   render(data.history);
+ }
+ get('noticeDesk').hidden=false;
+ get('dispatchRefresh').onclick=refresh;
+ form.onsubmit=async e=>{
+   e.preventDefault();
+   const title=get('announceTitle').value.trim(),body=get('announceBody').value.trim(),button=form.querySelector('button');
+   if(!title||!body){status.textContent='제목과 내용을 입력하세요.';return}
+   if(button.disabled||!confirm('공지 수신 회원 전체에게 발송할까요?\n\n'+title+'\n'+body))return;
+   button.disabled=true;
+   try{
+    const {data,error}=await sb.rpc('sss_notice_admin',{p:{action:'send',id:crypto.randomUUID(),title,body}});
+    if(error)throw error;
+    render(data.history);status.textContent=data.total+'명의 알림함에 등록했습니다.';form.reset();
+   }catch(err){status.textContent=err.message?.includes('Wait one minute')?'1분 후 다시 시도하세요.':'발송 여부를 내역에서 먼저 확인해 주세요.'}
+   finally{button.disabled=false}
+ };
+ refresh();
+}
 async function init() {
   await requireAuth();
   checkDBConnection();
@@ -198,7 +257,7 @@ async function init() {
   if (currentUserIsAdmin) {
     const box=document.getElementById('ops');
     if(new URLSearchParams(location.search).get('view')==='history'){
-      document.querySelector('main').replaceChildren(box);
+      document.querySelector('main').replaceChildren(box);setupNoticeDesk();
       box.hidden=false;box.open=true;
       box.ontoggle=()=>{if(box.open)checkOperations()};
       document.getElementById('opsRefresh').onclick=checkOperations;

@@ -1,5 +1,5 @@
 const APP_VERSION = '20261127.1';
-const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-uibb5465432158";
+const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-uid45088748d33";
 const STYLE_URL = `./css/style.css?v=${APP_VERSION}`;
 
 const APP_SHELL = [
@@ -146,7 +146,7 @@ self.addEventListener('message',event=>{
 self.addEventListener('push',event=>{
   let data={};
   try{data=event.data.json()}catch{}
-  const study=['study_day','study_soon','study_test'].includes(data.kind);
+  const study=String(data.kind).startsWith('study_');
   const messages={study_day:'내일 스터디 일정이 있습니다. 시간과 장소를 확인하세요.',study_soon:'스터디 일정이 2시간 후에 시작됩니다.',study_test:'[테스트] 일정 알림 수신 확인입니다. 실제 일정 알림이 아닙니다.'};
   const body=study?messages[data.kind]:({pending:'새 매매 주문이 있습니다.',approved:'주문 처리가 시작되었습니다. 접수·체결 여부를 확인하세요.',rejected:'신청이 반려되었습니다.',filled:'체결 내역이 확인되었습니다.',closed:'신청이 종료되었습니다.'})[data.kind]||'매매 주문 내역을 확인하세요.';
   const id=/^[a-f0-9-]{36}$/.test(data.request)?data.request:'';
@@ -162,6 +162,6 @@ self.addEventListener('notificationclick',event=>{
   const url=new URL('app.html',self.registration.scope);
   const kind=event.notification.data?.kind;
   if (/^[a-f0-9-]{36}$/.test(id) && /^[a-z_]{1,24}$/.test(kind)) url.searchParams.set('openedNotice',kind+'.'+id);
-  url.hash=event.notification.data?.study?'schedule-calendar'+(/^[a-f0-9-]{36}$/.test(id)?'?schedule='+id:''):kind==='filled'?'members?view=trades':'members?desk=1'+(/^[a-f0-9-]{36}$/.test(id)?'&notice='+id:'');
+  url.hash=kind==='broadcast'?'home':kind==='signup'?'admin':['sync_alert','price_alert'].includes(kind)?'admin?view=history':kind==='study_cancel'?'schedule-calendar':event.notification.data?.study?'schedule-calendar'+(/^[a-f0-9-]{36}$/.test(id)?'?schedule='+id:''):kind==='filled'?'members?view=trades':'members?desk=1'+(/^[a-f0-9-]{36}$/.test(id)?'&notice='+id:'');
   event.waitUntil(self.clients.openWindow(url.href));
 });

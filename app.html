@@ -175,6 +175,10 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 #noticePanel #noticeFoot{padding:0 16px;flex:none}
 #noticePanel #noticeEnable{margin-bottom:14px;background:#234c80}
 #noticePanel #noticeStatus:empty,#noticePanel [hidden]{display:none!important}
+#noticeChannels label{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:52px;cursor:pointer;border-bottom:1px solid #8697ae40;font-size:14px;font-weight:650}
+#noticeChannels small{display:block;font-size:12px;font-weight:400;opacity:.82;line-height:1.6}
+#noticeChannels input{flex:none;appearance:auto;width:21px;height:21px;accent-color:#3974c9}
+#noticePanel .noticeOpen{overflow-wrap:anywhere}
 #noticeSettings .noticeActions{margin-bottom:12px}
 #noticeSettings .noticeActions button{flex:auto;background:var(--bg)}
 #noticePanel #noticeDiagnosis{color:var(--text);font-weight:600}
@@ -196,7 +200,7 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <div id="noticeBody">
 <div id="noticeHome">
 <div id="noticeTabs" role="group" aria-label="알림 분류">
-<button data-filter="all" aria-pressed="true">전체</button><button data-filter="unread">안 읽음</button><button data-filter="study">일정</button><button data-filter="trade">매매</button>
+<button data-filter="all" aria-pressed="true">전체</button><button data-filter="unread">안 읽음</button><button data-filter="study">일정</button><button data-filter="trade">매매</button><button data-filter="news">소식</button>
 </div>
 <div class="noticeTools"><strong id="noticeTotal"></strong><button id="noticeRead">모두 읽음</button><button id="noticeClean">전체 정리</button></div>
 <div id="noticeItems"></div>
@@ -211,8 +215,10 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <div class="noticeActions"><button type="button" id="noticeToggle" disabled>이 기기 알림 켜기</button><button type="button" id="noticeTest">내게 테스트</button></div>
 <div id="noticeTests"></div>
 <label id="noticePrivacy" hidden style="font-size:13px;line-height:1.6"><input type="checkbox" id="noticeDetail" style="width:auto;vertical-align:middle"> 이 기기에서 상세 알림 받기<br>잠금화면에 이름·종목·거래금액·손익과 일정 장소·발표자가 표시될 수 있습니다.</label>
+<section id="noticeChannels" hidden><h3>받을 알림 선택</h3>
+<p>계정의 모든 기기와 알림함에 적용됩니다. 변경 이후 생기는 알림부터 적용됩니다.</p></section>
 <h3>알림이 정리되는 기준</h3>
-<p>지난 일정은 다음 날부터, 읽은 알림은 3일 후부터 지난 알림에서 볼 수 있습니다. 반려는 7일간, 진행 중인 주문은 처리까지 유지됩니다. 테스트는 이곳에서만 확인합니다.</p>
+<p>지난 일정은 다음 날부터, 읽은 알림은 3일 후부터 지난 알림에서 볼 수 있습니다. 반려는 7일간, 30일이 지난 미확인 알림도 보관합니다. 진행 중인 주문은 처리까지 유지됩니다. 테스트는 이곳에서만 확인합니다.</p>
 <p>삭제와 전체 정리는 이 기기에만 적용됩니다. 거래·일정 원본은 유지됩니다.</p>
 </div>
 </div>
@@ -431,7 +437,7 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/utils/portfolio.js?v=20260921.3"></script>
 <script src="js/fees-auto.js?v=20261127.1"></script>
 <script src="js/admin-overview.js?v=20261218.6"></script>
-<script src="js/notice-policy.js?v=20261218.11"></script>
+<script src="js/notice-policy.js?v=20261219.1"></script>
 <script src="fast-tabs.js?v=1d014e73b27a"></script>
 <script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
@@ -472,7 +478,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.18.14';
+const screenBuild='2026.12.19.1';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -520,7 +526,7 @@ function routeFrameSrc(route, freshToken) {
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
   if (['more','members','admin','mypage','index','picks','top-picks'].includes(parsed.page)) params.set('v',screenBuild);
-  else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261218.14');
+  else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261219.1');
   if (freshToken) params.set('v', freshToken);
   if (parsed.page === 'index') params.set('homeVersion','20261217.6');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
@@ -1101,7 +1107,41 @@ function recordSeen(items){
  for(const [id,s] of Object.entries(noticeState))if(s.created<Date.now()-90*86400000){delete noticeState[id];changed=true}
  if(changed)saveNoticeState();
 }
+const channelLabels={
+ study:['일정','등록·변경·취소, 전날 20시와 시작 2시간 전'],
+ speaker:['내 발표','배정 시, 7일 전과 3일 전 20시'],
+ orders:['내 매매 신청','주문 처리 시작, 반려, 종료'],
+ fills:['매매 체결','회원들의 매수·매도 체결 확인'],
+ news:['관리자 공지','전체 회원에게 보내는 공지'],
+ admin:['관리자 업무','주문·가입 승인 요청, 토스·현재가 지연']
+};
+function updateChannels(data){
+ const box=noticeEl('Channels');
+ box.hidden=!data.preferences;
+ if(box.hidden)return;
+ for(const [key,[title,hint]] of Object.entries(channelLabels)){
+   let input=box.querySelector('input[name="'+key+'"]');
+   if(key==='admin'&&!data.noticeAdmin){input?.closest('label').remove();continue}
+   if(!input){
+     const row=document.createElement('label'),caption=document.createElement('span'),help=document.createElement('small');
+     input=document.createElement('input');input.type='checkbox';input.name=key;
+     input.setAttribute('aria-label',title);caption.textContent=title;help.textContent=hint;
+     caption.append(help);row.append(caption,input);box.append(row);
+     input.onchange=async()=>{
+       const enabled=input.checked;input.disabled=true;
+       try{
+         const saved=await noticeFetch({action:'preference',channel:key,enabled});
+         if(saved?.preferences?.[key]!==enabled)throw Error();
+         note(title+' 알림을 '+(enabled?'켰습니다.':'껐습니다.'));
+       }catch{input.checked=!enabled;note('설정 저장 실패 · 다시 시도하세요.')}
+       finally{input.disabled=false}
+     };
+   }
+   if(!input.disabled)input.checked=data.preferences[key]!==false;
+ }
+}
 function updateNotices(data){
+ updateChannels(data);
  recordSeen(data.items);
  inboxData=data;
  const rows=NoticePolicy.group(data.items,noticeState);
@@ -1150,16 +1190,20 @@ function noticeCard(x){
  const title=detail?.title?.replace(/^SSS \| /,'')||(x.study?label+' · '+x.title:x.stock+' · '+(x.side==='buy'?'매수':'매도')+' '+(noticeKinds[x.kind]||'주문'));
  const meta=document.createElement('small');meta.className='noticeMeta';
  const received=new Date(x.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
- meta.textContent=(x.unread?'● 안 읽음 · ':'')+(x.test?'테스트':x.study?'일정':'매매')+' · '+NoticePolicy.elapsed(x.time);
+ meta.textContent=(x.unread?'● 안 읽음 · ':'')+(x.test?'테스트':x.study?'일정':x.news?'소식':'매매')+' · '+NoticePolicy.elapsed(x.time);
  const desc=document.createElement('small');
  desc.textContent=detail?.body||(x.study?x.when_kst:(x.name||'참여자')+' · '+x.qty+'주');
  const stamp=document.createElement('small');stamp.textContent='수신 '+received;
  b.append(meta,document.createTextNode(title),desc,stamp);
  b.onclick=async()=>{
    if(x.test){try{await noticeFetch({action:'read',id:x.id});note('테스트 알림을 확인했습니다.')}catch{note('확인 실패 · 다시 시도하세요.')}return}
+   if(x.kind==='broadcast'){
+     if(!x.seen)try{await noticeFetch({action:'read',id:x.id})}catch{note('읽음 처리 실패')}
+     return;
+   }
    noticePanel.close();
    if(!x.seen)noticeFetch({action:'read',id:x.id}).catch(()=>toast('읽음 처리 실패 · 연결 후 다시 확인하세요.'));
-   loadPage(x.study?'schedule-calendar?schedule='+encodeURIComponent(x.request_id):x.kind==='filled'?'members?view=trades':'members?desk=1&notice='+encodeURIComponent(x.request_id),{force:true});
+   loadPage(x.news?(x.kind==='signup'?'admin':'admin?view=history'):x.kind==='study_cancel'?'schedule-calendar':x.study?'schedule-calendar?schedule='+encodeURIComponent(x.request_id):x.kind==='filled'?'members?view=trades':'members?desk=1&notice='+encodeURIComponent(x.request_id),{force:true});
  };
  const remove=document.createElement('button');remove.className='noticeRemove';remove.textContent='×';remove.dataset.noticeFocus='remove-'+x.id;
  remove.setAttribute('aria-label',title+' 알림 삭제');
@@ -1368,7 +1412,9 @@ function startNotices(uid){
  async function bootPush(){
    try{
      if(localStorage.getItem('sss-notice-owner')&&localStorage.getItem('sss-notice-owner')!==uid)await removeNoticeDevice();
+     const showNews=openedNotice?.startsWith('broadcast.');
      await noticeFetch();
+     if(showNews){await openNotices();showNoticeView('news')}
      if(pushAllowed()&&Notification.permission==='granted')await inspectPush(true);
      updateDeviceLabel();
    }catch{noticePoll()}

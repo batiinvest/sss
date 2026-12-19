@@ -162,7 +162,16 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 .noticeTools strong{margin-right:auto;color:var(--text)}
 #noticePanel .noticeTools button{padding:0 5px;font-size:13px}
 #noticePanel .noticeGroup{margin:6px 0 8px;color:var(--muted);font-size:13px}
-.noticeCard{display:flex;align-items:flex-start;background:var(--bg);border:1px solid var(--border);border-radius:16px;margin:0 0 9px;overflow:hidden}
+.noticeSlide{position:relative;overflow:hidden;border-radius:16px;margin:0 0 9px;--shift:0px}
+.noticeCard{display:flex;align-items:flex-start;background:var(--bg);border:1px solid var(--border);border-radius:16px;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.noticeSlide .noticeCard,#noticePanel .noticeSwipeDelete{transform:translateX(var(--shift));transition:transform .18s ease-out}
+#noticePanel .noticeSwipeDelete{position:absolute;left:100%;top:0;width:100%;height:100%;background:#b42332;color:white;border-radius:14px;display:flex;align-items:center;justify-content:flex-start;padding:0 21px;gap:8px}
+#noticePanel .noticeSwipeDelete.ready{background:#94192a}
+#noticePanel .noticeSlide.dragging>*{transition:none}
+#noticeUndo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 5px 3px 14px;margin:0 0 12px;border-radius:14px;background:#163459;color:white;font-size:14px}
+#noticePanel #noticeRestore{color:#ffda81;flex:none}
+#noticeUndo:not([hidden])~#noticeEnable{display:none}
+@media(prefers-reduced-motion:reduce){.noticeSlide .noticeCard,#noticePanel .noticeSwipeDelete{transition:none}}
 .noticeCard.fresh{border-left:4px solid #4486dd;background:#5389db14}
 #noticePanel .noticeOpen{flex:1;min-width:0;padding:13px 0 13px 13px;text-align:left;overflow-wrap:anywhere;font-size:15px}
 #noticePanel .noticeOpen small{display:block;font-weight:450;margin:5px 0 0;white-space:pre-line}
@@ -221,10 +230,10 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <p>계정의 모든 기기와 알림함에 적용됩니다. 변경 이후 생기는 알림부터 적용됩니다.</p></section>
 <h3>알림이 정리되는 기준</h3>
 <p>지난 일정은 다음 날부터, 읽은 알림은 3일 후부터 지난 알림에서 볼 수 있습니다. 반려는 7일간, 30일이 지난 미확인 알림도 보관합니다. 진행 중인 주문은 처리까지 유지됩니다. 테스트는 이곳에서만 확인합니다.</p>
-<p>삭제와 전체 정리는 이 기기에만 적용됩니다. 거래·일정 원본은 유지됩니다.</p>
+<p>알림을 왼쪽으로 살짝 밀면 삭제 버튼이 보이고, 절반 이상 밀면 바로 삭제됩니다. 7초 안에 실행 취소할 수 있습니다. 이 기기에서만 삭제되며 거래·일정 원본은 유지됩니다.</p>
 </div>
 </div>
-<div id="noticeFoot"><p role="status" id="noticeStatus"></p><button id="noticeEnable" hidden>이 기기 알림 켜기</button></div>
+<div id="noticeFoot"><div id="noticeUndo" hidden><span id="noticeDeleted" role="status"></span><button type="button" id="noticeRestore">실행 취소</button></div><p role="status" id="noticeStatus"></p><button id="noticeEnable" hidden>이 기기 알림 켜기</button></div>
 
 </dialog>
 <div id="refreshStatus" role="status" aria-live="polite" hidden></div>
@@ -480,7 +489,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.19.3';
+const screenBuild='2026.12.19.4';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -1095,8 +1104,8 @@ const noticeStore=()=> 'sss-inbox-v1:'+noticeUid;
 const choiceKey=()=> 'sss-push-choice:'+noticeUid;
 const note=(text)=>noticeEl('Status').textContent=text;
 function saveNoticeState(){
- try{localStorage.setItem(noticeStore(),JSON.stringify(noticeState))}
- catch{note('이 기기에 정리 상태를 저장하지 못했습니다.')}
+ try{localStorage.setItem(noticeStore(),JSON.stringify(noticeState));return true}
+ catch{note('이 기기에 정리 상태를 저장하지 못했습니다.');return false}
 }
 function loadNoticeState(){
  try{noticeState=JSON.parse(localStorage.getItem(noticeStore())||'{}')||{}}catch{noticeState={}}
@@ -1172,7 +1181,7 @@ function updateNotices(data){
  const focus=document.activeElement?.dataset?.noticeFocus;
  list.replaceChildren();
  for(const b of noticeEl('Tabs').children)b.setAttribute('aria-pressed',String(b.dataset.filter===noticeView));
- noticeEl('Read').hidden=!data.unread||past;
+ noticeEl('Read').hidden=past||(!count&&Number(data.unread)<=rows.filter(x=>!x.seen).length);
  noticeEl('Clean').hidden=!shown.some(x=>!x.live);
  noticeEl('Clean').textContent=noticeView==='all'?'전체 정리':'목록 정리';
  noticeEl('Total').textContent=(past?'지난 알림 ':'현재 ')+shown.length+'건';
@@ -1196,6 +1205,97 @@ function updateNotices(data){
  for(const x of rows.filter(x=>x.test&&!x.hidden&&!x.seen&&!x.archived))tests.append(noticeCard(x));
  if(focus)Array.from(noticePanel.querySelectorAll('[data-notice-focus]')).find(b=>b.dataset.noticeFocus===focus)?.focus({preventScroll:true});
 }
+let closeSwipedNotice=null;
+noticePanel.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('.noticeSlide.revealed'))closeSwipedNotice?.();
+},true);
+noticePanel.addEventListener('close',()=>closeSwipedNotice?.());
+function swipeNotice(card,remove){
+ const wrap=document.createElement('div'),action=document.createElement('button');
+ wrap.className='noticeSlide';
+ action.type='button';action.className='noticeSwipeDelete';action.textContent='삭제';
+ action.disabled=true;action.tabIndex=-1;
+ action.onclick=()=>remove.click();
+ wrap.append(card,action);
+ let start=null,opened=false,swiped=false;
+ const reveal=76;
+ function settle(open){
+   opened=open;
+   action.disabled=!open;
+   action.tabIndex=open?0:-1;
+   wrap.classList.remove('dragging');
+   wrap.classList.toggle('revealed',open);
+   action.classList.remove('ready');
+   action.textContent='삭제';
+   wrap.style.setProperty('--shift',open?-reveal+'px':'0px');
+   if(open)closeSwipedNotice=close;
+   else if(closeSwipedNotice===close)closeSwipedNotice=null;
+ }
+ function close(){start=null;settle(false)}
+ card.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0||e.target.closest('.noticeRemove'))return;
+   swiped=false;
+   start={id:e.pointerId,x:e.clientX,y:e.clientY,width:card.offsetWidth,offset:opened?reveal:0};
+ });
+ card.addEventListener('pointermove',e=>{
+   if(!start||start.id!==e.pointerId)return;
+   const dx=start.x-e.clientX,dy=Math.abs(start.y-e.clientY);
+   if(!swiped){
+     if(Math.max(Math.abs(dx),dy)<9)return;
+     if(Math.abs(dx)<dy*1.35||(!opened&&dx<0)){start=null;return}
+     swiped=true;
+     card.setPointerCapture(e.pointerId);
+     wrap.classList.add('dragging');
+   }
+   const distance=Math.max(0,Math.min(start.width,start.offset+dx));
+   start.distance=distance;
+   wrap.style.setProperty('--shift',-distance+'px');
+   const ready=distance>=start.width*.48;
+   action.classList.toggle('ready',ready);
+   const label=ready?'놓으면 삭제':'삭제';
+   if(action.textContent!==label)action.textContent=label;
+ });
+ function finish(e){
+   if(!start||start.id!==e.pointerId)return;
+   const gesture=start;start=null;
+   if(e.type!=='pointerup'){settle(opened);return}
+   if(!swiped)return;
+   if(gesture.distance>=gesture.width*.48){settle(false);remove.click()}
+   else settle(gesture.distance>=reveal/2);
+ }
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])card.addEventListener(event,finish);
+ card.addEventListener('click',e=>{
+   if(!e.detail||e.target.closest('.noticeRemove'))return;
+   if(swiped||opened){e.preventDefault();e.stopImmediatePropagation();if(!swiped)close();swiped=false}
+ },true);
+ return wrap;
+}
+let undoTimer,undoOwner;
+const deletedNotices=new Map();
+function clearNoticeUndo(){
+ clearTimeout(undoTimer);
+ deletedNotices.clear();
+ noticeEl('Undo').hidden=true;
+}
+function rememberDismissal(rows,stamp){
+ if(undoOwner!==noticeUid)clearNoticeUndo();
+ undoOwner=noticeUid;
+ for(const x of rows)deletedNotices.set(x.id,stamp);
+ noticeEl('Undo').hidden=false;
+ noticeEl('Deleted').textContent='알림 '+deletedNotices.size+'건을 삭제했습니다.';
+ clearTimeout(undoTimer);
+ undoTimer=setTimeout(clearNoticeUndo,7000);
+}
+noticeEl('Restore').onclick=()=>{
+ if(undoOwner!==noticeUid||!inboxData){clearNoticeUndo();return}
+ loadNoticeState();
+ for(const [id,stamp] of deletedNotices){
+   const state=noticeState[id];
+   if(state?.removedAt===stamp){delete state.removed;delete state.removedAt}
+ }
+ if(!saveNoticeState()){loadNoticeState();return}
+ clearNoticeUndo();updateNotices(inboxData);
+};
 function noticeCard(x){
  const card=document.createElement('article');
  card.className='noticeCard'+(x.unread?' fresh':'');
@@ -1222,15 +1322,18 @@ function noticeCard(x){
  };
  const remove=document.createElement('button');remove.className='noticeRemove';remove.textContent='×';remove.dataset.noticeFocus='remove-'+x.id;
  remove.setAttribute('aria-label',title+' 알림 삭제');
- remove.onclick=()=>dismissNotices([x]);
+ remove.onclick=()=>dismissNotices([x],false);
  card.append(b,remove);
- return card;
+ return swipeNotice(card,remove);
 }
-function dismissNotices(rows){
- if(!rows.length||!confirm('이 기기에서 알림 '+rows.length+'건을 삭제할까요? 거래와 일정 기록은 유지됩니다.'))return;
+function dismissNotices(rows,confirmFirst=true){
+ if(!rows.length||(confirmFirst&&!confirm('이 기기에서 알림 '+rows.length+'건을 삭제할까요? 거래와 일정 기록은 유지됩니다.')))return;
  loadNoticeState();
- for(const x of rows)noticeState[x.id]={...noticeState[x.id],removed:true,created:x.time};
- saveNoticeState();updateNotices(inboxData);
+ const stamp=Date.now();
+ for(const x of rows)noticeState[x.id]={...noticeState[x.id],removed:true,removedAt:stamp,created:x.time};
+ if(!saveNoticeState()){loadNoticeState();return}
+ rememberDismissal(rows,stamp);
+ updateNotices(inboxData);
 }
 function showNoticeView(view){
  noticeView=view;noticeEl('Body').scrollTop=0;

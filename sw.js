@@ -1,5 +1,5 @@
 const APP_VERSION = '20261127.1';
-const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-ui10958560ea6d";
+const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-ui5d7561470ae8";
 const STYLE_URL = `./css/style.css?v=${APP_VERSION}`;
 
 const APP_SHELL = [
@@ -27,9 +27,9 @@ const APP_SHELL = [
   './schedule-order.html',
   './offline.html',
   './manifest.webmanifest',
-  './assets/sss-navy-180.png',
-  './assets/sss-navy-512.png',
-  './assets/sss-navy-192.png',
+  './assets/sss-b3-180.png',
+  './assets/sss-b3-512.png',
+  './assets/sss-b3-192.png',
   STYLE_URL,
   './js/config.js',
   './js/db.js',
@@ -50,7 +50,7 @@ const APP_SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(["./offline.html","./assets/sss-navy-180.png","./assets/sss-navy-512.png"]))
+      .then((cache) => cache.addAll(["./offline.html","./assets/sss-b3-180.png","./assets/sss-b3-512.png"]))
       .then(() => self.skipWaiting())
   );
 });
@@ -156,7 +156,7 @@ self.addEventListener('push',event=>{
   const id=/^[a-f0-9-]{36}$/.test(data.request)?data.request:'';
   event.waitUntil(Promise.all([
     syncBadge(),
-    self.registration.showNotification(data.detail?.title||(study?'SSS · 일정 알림':'SSS · 매매 알림'),{body:data.detail?.body||body,icon:'./assets/sss-navy-180.png',tag:'sss-'+(study?data.kind+'-':'')+id,data:{id,study,kind:data.kind}}),
+    self.registration.showNotification(data.detail?.title||(study?'SSS · 일정 알림':'SSS · 매매 알림'),{body:data.detail?.body||body,icon:'./assets/sss-b3-180.png',tag:'sss-'+(study?data.kind+'-':'')+id,data:{id,study,kind:data.kind}}),
     self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>list.forEach(c=>c.postMessage('sss-notices')))
   ]));
 });

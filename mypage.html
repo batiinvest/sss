@@ -113,6 +113,17 @@
         <div>배정 예수금<b id="myCash">—</b></div>
       </div>
       <div class="iv-line">확정손익<b id="myRealized">—</b></div>
+      <div class="iv-line">보유 평가손익<b id="myOpenProfit">—</b></div>
+    </section>
+    <section id="myPerformance" class="card mb-card" aria-labelledby="myPerformanceTitle">
+      <div class="profileHead"><h2 id="myPerformanceTitle">보유 종목 성과</h2></div>
+      <p id="myPerformanceState" role="status">보유 종목을 확인하고 있습니다.</p>
+      <div id="myBreadth" hidden>
+        <div class="breadth-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="breadth-labels"><span id="myGains"></span><span id="myFlat"></span><span id="myLosses"></span></div>
+        <p id="myLeader"></p>
+        <details class="info-note"><summary>ⓘ 계산 기준</summary>보유 건별 평균 매수가와 현재가를 비교합니다. 매도한 종목은 제외합니다.</details>
+      </div>
     </section>
     <div class="card mb-card">
       <div class="profileHead"><h2>나의 스터디 활동</h2>
@@ -177,6 +188,31 @@ async function profileTrades(){
     .order('traded_at',{ascending:false}));
 }
 function signedValue(n){return (n>0?'+':'')+won(n)}
+function holdingPerformance(positions){
+  const rows=positions.filter(p=>p.quantity>0);
+  const priced=rows.filter(p=>Number.isFinite(p.returnRate));
+  const counts=[0,0,0];
+  let best=null;
+  for(const p of priced){
+    counts[p.returnRate>0?0:p.returnRate<0?2:1]++;
+    if(!best||p.returnRate>best.returnRate)best=p;
+  }
+  return {counts,best,missing:rows.length-priced.length,total:rows.length};
+}
+function renderHoldingPerformance(v){
+  const {counts,best,missing,total}=holdingPerformance(v.positions);
+  const state=byId('myPerformanceState'),box=byId('myBreadth');
+  box.hidden=!best;
+  state.textContent=!total?'현재 보유 종목이 없습니다.':missing?'시세 미확인 '+missing+'건 제외':'';
+  if(!best)return;
+  const bars=box.querySelectorAll('.breadth-bar i');
+  ['myGains','myFlat','myLosses'].forEach((id,i)=>{
+    bars[i].style.flex=String(counts[i]);
+    byId(id).textContent=['수익','보합','손실'][i]+' '+counts[i]+'건';
+  });
+  byId('myLeader').textContent=(total-missing>1?'최고 수익률 · ':'')+(best.stock_name||best.stock_code||'보유 종목')+
+    ' '+(best.returnRate>0?'+':'')+best.returnRate.toFixed(2)+'%';
+}
 async function renderMetrics(){
   try{
     const [positions,trades]=await Promise.all([fetchTradePositions({member_id:myMember.id}),profileTrades()]);
@@ -188,12 +224,18 @@ async function renderMetrics(){
     const codes=[...new Set(base.positions.map(p=>p.stock_code).filter(Boolean))];
     const v=value(codes.length?await investmentQuotes(codes,fetchPriceMapByCodes(codes)):{});
     byId('myAssets').textContent=v.hasCompletePricing?won(v.totalAsset):'평가 대기';
+    byId('myOpenProfit').textContent=v.hasCompletePricing&&Number.isFinite(v.unrealizedPnl)?signedValue(v.unrealizedPnl):'평가 대기';
+    renderHoldingPerformance(v);
     if(!v.hasCompletePricing)return;
     byId('myMarket').textContent=won(v.totalAsset-v.cash);
     const rate=v.totalReturnRate;
     byId('myReturnRate').textContent='누적 '+signedValue(v.totalProfit)+(rate==null?'':' ('+(rate>0?'+':'')+rate.toFixed(1)+'%)');
     byId('myReturnRate').style.color=v.totalProfit>0?'#ffacaa':v.totalProfit<0?'#99ceff':'inherit';
-  }catch(e){byId('myAssets').textContent='조회 실패'}
+  }catch(e){
+    byId('myAssets').textContent='조회 실패';
+    byId('myBreadth').hidden=true;
+    byId('myPerformanceState').textContent='보유 종목을 불러오지 못했습니다.';
+  }
 }
 async function renderMyPicks(){
   try{

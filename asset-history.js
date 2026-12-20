@@ -79,6 +79,21 @@
         box.querySelector('i').style.left = coords[i].x/3+'%';
       }
       input.oninput = () => select(+input.value);
+      // Align touches with actual calendar positions when records have gaps.
+      function nearest(event){
+        const rect=input.getBoundingClientRect();
+        if(!rect.width)return;
+        const x=(event.clientX-rect.left)*300/rect.width;
+        select(coords.reduce((best,p,i)=>Math.abs(p.x-x)<Math.abs(coords[best].x-x)?i:best,0));
+      }
+      input.onpointerdown=e=>{
+        if(e.button!==0)return;
+        e.preventDefault();
+        input.focus({preventScroll:true});
+        input.setPointerCapture(e.pointerId);
+        nearest(e);
+      };
+      input.onpointermove=e=>{if(input.hasPointerCapture(e.pointerId))nearest(e)};
       select(points.length-1);
     }
     if (options) box.querySelector('select').onchange = e=>{

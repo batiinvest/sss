@@ -28,7 +28,8 @@ test('mypage cards keep spacing and metrics reuse the responsive three-column va
   assert.match(metricTag, /\bclass="[^"]*\bmetric-grid\b/);
   assert.match(metricTag, /\bmetric-grid-dashboard\b/);
   assert.doesNotMatch(metricTag, /style=/);
-  assert.equal((page.match(/class="card mb-card"/g) || []).length, 3);
+  assert.equal((page.match(/class="card mb-card"/g) || []).length, 4);
+  assert.match(page,/id="myPerformance" class="card mb-card" aria-labelledby="myPerformanceTitle"/);
 });
 
 test('mobile topbar layout targets explicit action containers only', () => {

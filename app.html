@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <link rel="icon" type="image/png" href="assets/sss-navy-180.png">
+  <link rel="icon" type="image/png" href="assets/sss-b3-180.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#081a3d">
   <link rel="preconnect" href="https://xqqrxmxjvvzxcfxmqfks.supabase.co" crossorigin>
@@ -15,8 +15,8 @@
   <meta name="apple-mobile-web-app-title" content="수지주식스터디">
   <meta name="application-name" content="수지주식스터디">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="manifest" href="manifest.webmanifest?v=20261214.4">
-  <link rel="apple-touch-icon" href="assets/sss-navy-180.png">
+  <link rel="manifest" href="manifest.webmanifest?v=20261220.8">
+  <link rel="apple-touch-icon" href="assets/sss-b3-180.png">
   <title>수지주식스터디</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <script>
@@ -32,7 +32,7 @@
     }
     ensureSSSTheme(document);
   </script>
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261220.7">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261220.8">
   <script>
     function attachSSSVisual(doc) {
       if (!doc?.head) return;
@@ -229,10 +229,12 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <div id="noticeTests"></div>
 <label id="noticePrivacy" hidden style="font-size:13px;line-height:1.6"><input type="checkbox" id="noticeDetail" style="width:auto;vertical-align:middle"> 이 기기에서 상세 알림 받기<br>잠금화면에 이름·종목·거래금액·손익과 일정 장소·발표자가 표시될 수 있습니다.</label>
 <section id="noticeChannels" hidden><h3>받을 알림 선택</h3>
-<p>계정의 모든 기기와 알림함에 적용됩니다. 변경 이후 생기는 알림부터 적용됩니다.</p></section>
-<h3>알림이 정리되는 기준</h3>
+<p>모든 기기와 알림함에서 새 알림부터 적용됩니다.</p></section>
+<details class="info-note"><summary>알림 보관 기준</summary>
 <p>지난 일정은 다음 날부터, 읽은 알림은 3일 후부터 지난 알림에서 볼 수 있습니다. 반려는 7일간, 30일이 지난 미확인 알림도 보관합니다. 진행 중인 주문은 처리까지 유지됩니다. 테스트는 이곳에서만 확인합니다.</p>
-<p>오른쪽으로 밀면 읽음 상태가 바뀌고, 길게 누르면 여러 건을 선택할 수 있습니다. 왼쪽으로 살짝 밀면 삭제 버튼이 보이고, 절반 이상 밀면 바로 삭제됩니다. 7초 안에 실행 취소할 수 있습니다. 이 기기에서만 삭제되며 거래·일정 원본은 유지됩니다.</p>
+</details>
+<p>오른쪽으로 밀어 읽음 전환 · 길게 눌러 여러 건 선택</p>
+<p>왼쪽으로 밀면 삭제 버튼이 나타나며 절반 이상 밀면 바로 삭제됩니다. 7초 안에 취소할 수 있습니다. 이 기기의 알림만 삭제되고 거래·일정 원본은 유지됩니다.</p>
 </div>
 </div>
 <div id="noticeFoot"><div id="noticeUndo" hidden><span id="noticeDeleted" role="status"></span><button type="button" id="noticeRestore">실행 취소</button></div><p role="status" id="noticeStatus"></p><button id="noticeEnable" hidden>이 기기 알림 켜기</button></div>
@@ -251,7 +253,7 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 
 <dialog id="pwaGuide" aria-labelledby="pwaHeading">
 <section>
-<header><img width="49" height="49" src="assets/sss-navy-180.png" alt="" style="border-radius:12px"><div><h2 id="pwaHeading">홈 화면에 추가 · 수지주식스터디</h2><p>스터디 펀드 · 멤버용 웹앱</p></div></header>
+<header><img width="49" height="49" src="assets/sss-b3-180.png" alt="" style="border-radius:12px"><div><h2 id="pwaHeading">홈 화면에 추가 · 수지주식스터디</h2><p>스터디 펀드 · 멤버용 웹앱</p></div></header>
 <div id="pwaSetup" style="margin-top:20px">
 <p id="pwaHint" hidden>카카오톡 등에서 열었다면 메뉴에서 외부 브라우저로 열기를 선택하세요. 아이폰은 Safari, 안드로이드는 Chrome을 이용하세요.</p>
 <div class="pwa-row"><button type="button" id="pwaIos">아이폰</button><button type="button" id="pwaAndroid">안드로이드</button></div>
@@ -312,7 +314,7 @@ window.addEventListener('appinstalled',()=>{
   <header class="mobile-appbar" aria-label="모바일 앱 헤더">
     <div class="mobile-brand-wrap">
       <button class="mobile-brand mobile-brand-home" type="button" onclick="loadPage('index')" aria-label="SSS 홈으로 이동">
-        <img class="mobile-brand-mark" src="assets/sss-navy-180.png" alt="" width="32" height="32" style="border-radius:8px;padding:0;box-shadow:none;border:0">
+        <img class="mobile-brand-mark" src="assets/sss-b3-180.png" alt="" width="32" height="32" style="border-radius:8px;padding:0;box-shadow:none;border:0">
       </button>
       <span class="study-heading"><span class="study-name">수지주식스터디</span>
         <span class="mobile-page-title" id="mobilePageTitle" aria-live="polite">홈</span>
@@ -330,7 +332,7 @@ window.addEventListener('appinstalled',()=>{
   <!-- 사이드바: 한 번만 로드, 페이지 이동 시 유지 -->
   <nav class="sidebar">
     <a href="#" onclick="loadPage('index');return false;" class="logo" style="text-decoration:none;color:inherit;cursor:pointer;">
-      <img width="28" height="28" src="assets/sss-navy-180.png" alt="" style="border-radius:7px">
+      <img width="28" height="28" src="assets/sss-b3-180.png" alt="" style="border-radius:7px">
       <strong>SSS</strong> <span class="study-name">수지주식스터디</span>
     </a>
 
@@ -503,7 +505,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.20.7';
+const screenBuild='2026.12.20.8';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -551,13 +553,13 @@ function routeFrameSrc(route, freshToken) {
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
   if (['more','members','admin','mypage','index','picks','top-picks'].includes(parsed.page)) params.set('v',screenBuild);
-  else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261220.7');
+  else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261220.8');
   if (freshToken) params.set('v', freshToken);
-  if (parsed.page === 'index') params.set('homeVersion','20261220.7');
+  if (parsed.page === 'index') params.set('homeVersion','20261220.8');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
   if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261217.1');
   if (parsed.page === 'schedule-calendar') params.set('fundVersion','20261220.1');
-  if (parsed.page === 'members') params.set('fundVersion','20261220.7');
+  if (parsed.page === 'members') params.set('fundVersion','20261220.8');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
     ? 'schedule-order'
     : parsed.page;

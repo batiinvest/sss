@@ -355,6 +355,66 @@ html:root{--panel-pad:clamp(12px,4vw,18px);--action-tint:rgba(82,141,220,.12)}
 .main .viz-comparison{justify-content:space-between;font-variant-numeric:tabular-nums}
 .main .viz-comparison span:first-of-type{border-top:1px solid var(--border);padding-top:8px;flex-basis:100%}
 #pickMissing summary{cursor:pointer;padding-block:8px}
+
+/* Shared reading scale and interaction states */
+html:root{
+  --ui-caption:max(.8125rem,13px);--ui-body:max(.9375rem,15px);
+  --ui-title:max(1.0625rem,17px);--ui-action:650;--ui-heading:720;
+  --ui-ring:#165fbd;--ui-profit:#b32840;--ui-loss:#155aaa
+}
+html:root.sss-dark{--ui-ring:#ffda83;--ui-profit:#ff99a6;--ui-loss:#92c6ff}
+body .main :is(.card-title,.card-head h2,.profileHead h2,.fund-head h2,.page-section-title){
+  font:var(--ui-heading) var(--ui-title)/1.4 var(--sss-font);letter-spacing:-.025em;color:var(--text)
+}
+body .main :is(.fund-note,.info-note,.viz-note,.metric-sub,.updated,.identityText,.rank-meta,.mobile-stock-card-meta){
+  font-size:var(--ui-caption);line-height:1.55;color:var(--muted);overflow-wrap:anywhere
+}
+body .main :is(.btn,.iv-switch button,.fund-nav button,.tab,.profileHead button,.study-nav button,.viz button){
+  font-family:var(--sss-font);font-weight:var(--ui-action);font-size:var(--ui-caption)
+}
+body :is(.main,.mobile-bottom-nav,.app-sheet-panel,.sidebar) :is(input,select,textarea,summary,a,button,[tabindex]):focus-visible{
+  outline:3px solid var(--ui-ring);outline-offset:2px
+}
+#myStocks header :is(button,summary):focus-visible,.iv-hero button:focus-visible{outline-color:#ffda83}
+body :is(button:not(:disabled),a[href],summary,[role=button]:not([aria-disabled=true])):active{
+  filter:brightness(.88);box-shadow:inset 0 0 0 2px var(--ui-ring)
+}
+@media(prefers-reduced-motion:no-preference){
+  :where(button,a[href],summary,[role=button]){transition:filter 90ms ease-out,background-color 120ms ease-out}
+  :where(button:enabled,summary,.mobile-stock-card[role=button],.iv-position[role=button]):active{scale:.985}
+}
+@media(prefers-reduced-motion:reduce){
+  html:root *,html:root *::after,html:root *::before{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+#desk .desk-person,#desk .order-grid label,#desk .meta,#desk .note{font-size:var(--ui-caption);line-height:1.55}
+#desk .desk-person strong{display:flex;align-items:center;min-height:44px;font-size:var(--ui-body);overflow-wrap:anywhere}
+#desk .order-grid :is(input,select){font-size:max(16px,1rem);min-height:44px;background:var(--surface);color:var(--text);min-width:0}
+#desk #deskRatios button,#desk #deskSubmit,#desk #deskViews button,#desk #deskReload{min-height:44px}
+#desk #deskSubmit{width:100%;font-size:var(--ui-body)}
+#desk #deskTotal{font-size:var(--ui-title);font-variant-numeric:tabular-nums}
+#desk :is(#deskQuote,#deskLimit,#deskMsg):empty{display:none}
+body #myPerformance .breadth-bar{display:flex;border-radius:6px;height:10px;overflow:hidden;margin:16px 0 8px}
+.breadth-bar i{background:var(--ui-profit)}
+.breadth-bar i:nth-child(2){background:var(--muted)}
+.breadth-bar i:last-child{background:var(--ui-loss)}
+.breadth-labels{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:var(--ui-caption);font-weight:var(--ui-action)}
+#myGains{color:var(--ui-profit)}#myLosses{color:var(--ui-loss)}
+#myLeader{margin:14px 0 0;font-size:var(--ui-body);font-weight:var(--ui-action);overflow-wrap:anywhere}
+#myPerformanceState:empty,.mask-home #myPerformance{display:none}
+.mask-home :is(#myAssets,#myRealized,#myOpenProfit,#myReturnRate,#myMetricGrid b){visibility:hidden}
+.viz .record-nav{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:4px;text-align:center;font-size:var(--ui-caption);color:var(--muted)}
+.viz .record-nav button{min-width:48px;min-height:44px;color:var(--text);background:var(--action-tint)}
+.viz .record-nav button:disabled{opacity:.55;cursor:default;background:transparent}
+.viz-chart i::before,.viz-chart i.dual::after{content:"";position:absolute;left:-1px;top:var(--current-a);transform:translate(-50%,-50%);width:10px;height:10px;border:2px solid var(--surface);border-radius:50%;background:var(--viz-blue)}
+.viz-chart i.dual::after{top:var(--current-b);background:var(--viz-gold);border-radius:2px}
+.sss-dark .main :is(.home-action,.profileHead button,.info-note summary,.home-entry h3 svg){color:var(--accent)}
+.sss-dark .main .asset-trend:not(#myTrend){color:var(--muted);--plot:var(--accent)}
+.sss-dark .main .asset-trend:not(#myTrend) :is(strong,select){background:var(--surface);color:var(--text)}
+.sss-dark #desk button.primary:enabled,.sss-dark #desk .ratios button[aria-pressed=true]{background:#1554a5;color:white}
+@media(forced-colors:active){
+  .breadth-bar i,.viz-chart i::before,.viz-chart i.dual::after{border:1px solid CanvasText}
+  body button[aria-pressed=true]{outline:2px solid Highlight}
+}
 body #myStocks header .quote-info{min-width:44px;min-height:44px;font-size:20px;color:#dceaff;padding:0;margin:0;background:none}
 body #myStocks #syncDetail[hidden],.syncTimes[hidden],#portfolioPriceCoverage[hidden],#updatedAt[hidden],#priceUpdated[hidden]{display:none!important}
 .info-note{min-width:0;font-size:13px;line-height:1.55;overflow-wrap:anywhere;color:var(--muted);font-weight:400}

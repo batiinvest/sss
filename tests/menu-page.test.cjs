@@ -27,6 +27,16 @@ test('settings label and accessible amount switch are distinct from the profile'
   assert.match(menu,/id="settingsName"/);
   assert.doesNotMatch(menu,/화면 로드/);
 });
+test('holding performance excludes sold positions and separates unknown prices from break-even',()=>{
+  const source=read('mypage.html'),context={};
+  vm.runInNewContext(source.slice(source.indexOf('function holdingPerformance'),source.indexOf('function renderHoldingPerformance')),context);
+  const rows=[-1,0,5,null,2].map(returnRate=>({quantity:1,returnRate}));
+  const result=context.holdingPerformance([...rows,{quantity:0,returnRate:99}]);
+  assert.deepEqual(Array.from(result.counts),[2,1,1]);
+  assert.equal(result.best.returnRate,5);
+  assert.equal(result.missing,1);
+  assert.equal(context.holdingPerformance([]).best,null);
+});
 test('profile masks contacts, separates realized results and waits for missing quotes',async()=>{
   const source=read('mypage.html');
   const fields={},byId=id=>fields[id]??={style:{}};

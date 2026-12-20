@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const src=fs.readFileSync(require.resolve('../app.html'),'utf8');
+const src=require('./page-source.cjs')('app.html');
 function fixture(){
  const els={},state={};let deleted=0;
  function element(){

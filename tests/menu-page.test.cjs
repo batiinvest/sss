@@ -1,6 +1,6 @@
 const test=require('node:test'), assert=require('node:assert/strict'), vm=require('node:vm');
 const read=f=>require('node:fs').readFileSync(require('node:path').join(__dirname,'..',f),'utf8');
-const app=read('app.html'), menu=read('more.html');
+const app=require('./page-source.cjs')('app.html'), menu=read('more.html');
 test('more uses the page router, including back navigation without a second iframe history entry',()=>{
   assert.doesNotMatch(app,/moreMenuSheet|openMoreMenu/);
   assert.match(app,/data-more-nav data-page="more" onclick="loadPage\('more'\)"/);

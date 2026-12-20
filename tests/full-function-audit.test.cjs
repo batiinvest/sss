@@ -118,7 +118,7 @@ test('member signup failure preserves saved member and never reports account cre
   const context = {
     currentUserIsAdmin: true, editingMemberId: null,
     SUPABASE_URL: 'https://example.test', SUPABASE_ANON: 'test',
-    document: { getElementById: id => ({ value: values[id] || '' }) },
+    document: { getElementById: id => ({ value: values[id] || '', checkValidity:()=>true }) },
     toast: message => messages.push(message), closeForm: () => { closed = true; }, loadData: async () => {},
     sb: { from: () => ({ insert: async () => ({ error: null }) }) },
     supabase: { createClient(url, key, config) {

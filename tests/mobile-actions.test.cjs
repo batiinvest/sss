@@ -24,7 +24,7 @@ test('saved stocks, presentations and pins are isolated by user',()=>{
  tools.init('a');tools.toggle('top-picks?search=x','x');assert.equal(tools.saved().length,1);
 });
 test('new scripts parse and each notification element is present',()=>{
- const html=read('app.html'),js=read('js/mobile-actions.js');
+ const html=require('./page-source.cjs')('app.html'),js=read('js/mobile-actions.js');
  for(const name of ['js/mobile-actions.js','js/modal-pick.js'])new vm.Script(read(name));
  for(const [,id] of js.matchAll(/noticeEl\('([^']+)'\)/g)) assert.equal(html.split('id="notice'+id+'"').length,2,id);
  for(const name of ['schedule-calendar.html','presentations.html'])for(const [,script] of read(name).matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(script);

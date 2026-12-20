@@ -30,7 +30,7 @@
   #membersTbody .btn{min-height:44px;font-size:14px!important}
 }
 </style>
-<link rel="stylesheet" href="css/admin-operations.css?v=6c99dc17d92f">
+<link rel="stylesheet" href="css/admin-operations.css?v=1c7f46385fc2">
 </head>
 <body>
 
@@ -71,6 +71,8 @@
         <h3>알림 발송 내역</h3>
         <p>최근 30일 중 최대 30건 · 푸시 접수는 기기에서 읽었다는 뜻이 아닙니다.</p>
         <button type="button" class="btn" id="dispatchRefresh">내역 새로고침</button>
+        <label><input type="checkbox" id="dispatchProblems"> 대기·미발송·재시도만 보기</label>
+        <p id="dispatchSummary" role="status"></p>
         <ol id="dispatchLog"></ol>
       </section>
     </details>
@@ -191,12 +193,12 @@
 <div id="toast" class="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=cd704884c21f"></script>
+<script src="js/config.js?v=34caac0d3145"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
-<script src="js/db.js?v=2fba109d6be2"></script>
+<script src="js/db.js?v=5218a9f53e82"></script>
 <script src="js/toss-sync.js?v=20261212.3"></script>
-<script src="js/admin-operations.js?v=4e661cd6ef02"></script>
+<script src="js/admin-operations.js?v=6140d7de575e"></script>
 <script src="js/toss-admin.js?v=20261212.5"></script>
 <script>
 // 현재 수정 중인 멤버 ID를 전역 변수로 관리 (hidden input 대신)
@@ -212,10 +214,17 @@ function setupNoticeDesk(){
  const get=id=>document.getElementById(id),form=get('announceForm'),status=get('announceStatus');
  const names={pending:'주문 승인 요청',approved:'주문 처리 시작',filled:'체결 확인',closed:'신청 종료',rejected:'반려',
   study_day:'일정 전날',study_soon:'시작 2시간 전',study_test:'수신 테스트'};
+ let historyRows=null;
+ const problems=get('dispatchProblems');
+ problems.onchange=()=>{if(historyRows)render(historyRows)};
  function render(rows){
+   historyRows=rows;
+   const issues=rows.filter(r=>r.failed>0||r.retried>0||r.devices>r.sent);
+   get('dispatchSummary').textContent='최근 '+rows.length+'건 중 대기·미발송·재시도 '+issues.length+'건';
+   if(problems.checked)rows=issues;
    const log=get('dispatchLog');
    log.replaceChildren();
-   if(!rows.length)log.textContent='최근 발송 내역이 없습니다.';
+   if(!rows.length)log.textContent=problems.checked?'해당 내역이 없습니다.':'최근 발송 내역이 없습니다.';
    for(const r of rows){
      const li=document.createElement('li');
      const date=new Date(r.stamp).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -232,7 +241,7 @@ function setupNoticeDesk(){
      const {data,error}=await sb.rpc('sss_notice_admin',{p:{}});
      if(error||!Array.isArray(data?.history))throw Error();
      render(data.history);
-   }catch{get('dispatchLog').textContent='발송 기록을 불러올 수 없습니다.'}
+   }catch{get('dispatchSummary').textContent=historyRows?'조회 실패 · 이전 내역입니다.':'발송 기록을 불러올 수 없습니다.'}
    finally{button.disabled=false}
  }
  get('noticeDesk').hidden=false;
@@ -323,6 +332,7 @@ function renderMembers() {
   }).join('');
 }
 
+let originalMember;
 function openForm(prefill = {}) {
   if (!currentUserIsAdmin) { toast('관리자만 추가/수정할 수 있습니다.'); return; }
   // 수정 시 비밀번호 필드 숨김, 추가 시 표시
@@ -332,6 +342,7 @@ function openForm(prefill = {}) {
   if (pwInput) pwInput.value = '';
   editingMemberId = prefill.id || null;  // 전역 변수에 저장
   editingMemberBase = prefill.base_amount ?? null;
+  originalMember={...prefill};
   const remove=document.getElementById('removeMember');
   remove.hidden=!editingMemberId||!currentUserIsAdmin;
   remove.onclick=()=>confirmDeactivate(prefill.id,prefill.name);
@@ -360,6 +371,7 @@ function editMember(id) {
 }
 
 async function saveMember() {
+  if(document.getElementById('saveBtn').disabled)return;
   if (!currentUserIsAdmin) { toast('관리자만 저장할 수 있습니다.'); return; }
   const name   = document.getElementById('f-name').value.trim();
   const email  = document.getElementById('f-email').value.trim() || null;
@@ -368,6 +380,8 @@ async function saveMember() {
   const joined = document.getElementById('f-joined').value;
   const note   = document.getElementById('f-note').value.trim() || null;
 
+  if(!joined || !Number.isFinite(Date.parse(joined))){toast('가입일을 확인하세요.');return}
+  if(email && !editingMemberId && !document.getElementById('f-email').checkValidity()){toast('이메일을 확인하세요.');return}
   if (!name) { toast('이름을 입력하세요.'); return; }
   if (!Number.isSafeInteger(base) || base < 0 || base > 2147483647) { toast('기준금액은 0 이상의 유효한 원 단위 정수로 입력하세요.'); return; }
 
@@ -381,6 +395,7 @@ async function saveMember() {
       const changingBase = base !== Number(originalBase);
       if (changingBase) patch.base_amount = base;
       let query = sb.from('members').update(patch).eq('id', editingMemberId);
+      query=matchOriginal(query,originalMember,['name','joined_at','note','is_active']);
       // One conditional UPDATE: PostgreSQL checks the balance under its row lock.
       if (changingBase) query = editingMemberBase === null
         ? query.is('base_amount', null) : query.eq('base_amount', editingMemberBase);

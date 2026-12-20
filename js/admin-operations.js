@@ -10,7 +10,7 @@ function setupOperations(historyOnly){
   const actionFilter=document.getElementById('auditAction');
   const sources={members:'참여자',trades:'매매',settlements:'결산',annual_settlements:'연말 결산',study_fees:'회비',study_expenses:'지출',schedules:'일정',presentations:'발표',picks:'탑픽',trade_accounts:'거래 계정'};
   const actions={INSERT:'등록',UPDATE:'수정',DELETE:'삭제'};
-  let events=null;
+  let events=null, stale=false;
   function render(){
     const audit=document.getElementById('opsAudit'),list=document.getElementById('opsEvents');
     list.replaceChildren();
@@ -18,6 +18,7 @@ function setupOperations(historyOnly){
     const matches=filterAuditEvents(events,sourceFilter.value,actionFilter.value);
     audit.textContent=matches.length?'최근 변경 '+events.length+'건 중 '+matches.length+'건 표시':
       events.length?'선택한 조건의 변경 이력이 없습니다.':'최근 변경 이력이 없습니다.';
+    if(stale)audit.textContent='조회 실패 · 이전 이력 · '+audit.textContent;
     for(const event of matches){
       const li=document.createElement('li');
       const source=sources[event.source_table]||event.source_table;
@@ -36,7 +37,7 @@ function setupOperations(historyOnly){
     const status=document.getElementById('opsStatus'),audit=document.getElementById('opsAudit');
     const list=document.getElementById('opsEvents');
     sourceFilter.disabled=actionFilter.disabled=true;
-    button.disabled=true;status.textContent='확인 중…';audit.textContent='';list.replaceChildren();
+    button.disabled=true;status.textContent='확인 중…';audit.textContent='';
     try{
       const [ledger,account,history]=await Promise.allSettled([
         fetchAllTrades(),sb.rpc('sss_toss_money'),sb.rpc('sss_recent_changes')
@@ -51,7 +52,13 @@ function setupOperations(historyOnly){
           '토스 기준 '+new Date(checked).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'토스 자료 없음',
         typeof Notification==='undefined'?'알림 미지원':({granted:'알림 허용',denied:'알림 차단',default:'알림 미설정'})[Notification.permission]
       ].join(' · ');
-      events=!history.value?.error&&Array.isArray(history.value?.data)?history.value.data:null;
+      if(history.value?.error||!Array.isArray(history.value?.data)){
+        stale=true;
+        audit.textContent=events?'조회 실패 · 이전 이력입니다.':'변경 이력을 조회하지 못했습니다. 다시 확인하세요.';
+        return;
+      }
+      stale=false;
+      events=history.value.data;
       const selected=sourceFilter.value;
       sourceFilter.replaceChildren(new Option('전체',''));
       for(const table of new Set((events||[]).map(event=>event.source_table))){

@@ -38,7 +38,7 @@ test('unchanged schedule registration and draft cycle issue reads only',async()=
   assert.equal((await ctx.ensurePresentationDraftCycle('initial')).cycleKey,'initial');
 });
 test('restored view remains reusable during a single background refresh',async()=>{
-  const html=fs.readFileSync(require.resolve('../app.html'),'utf8');
+  const html=require('./page-source.cjs')('app.html');
   let finish, calls=0;
   const resume=()=>{calls++;return new Promise(resolve=>{finish=resolve})};
   const frame={contentWindow:{sssResume:resume},contentDocument:{getElementById:()=>null}};
@@ -54,7 +54,7 @@ test('restored view remains reusable during a single background refresh',async()
   assert.equal(frame.refreshingDoc,null);
 });
 test('automatic returns reuse successful reads for less than ten seconds only',async()=>{
-  const html=fs.readFileSync(require.resolve('../app.html'),'utf8');
+  const html=require('./page-source.cjs')('app.html');
   let now=0, calls=0;
   const frame={contentWindow:{sssResume:async()=>{calls++}},contentDocument:{getElementById:()=>null}};
   const ctx={refreshFrame:frame,performance:{now:()=>now},SssRuntime:{epoch:1}};
@@ -215,7 +215,7 @@ test('corporate action changes still evict cached views',async()=>{
 });
 test('history and display reads exclude financial authority and order RPCs',()=>{
   for(const file of ['members.html','index.html','picks.html','js/top-picks.js']){
-    const source=fs.readFileSync(require.resolve('../'+file),'utf8');
+    const source=require('./page-source.cjs')(file);
     assert.doesNotMatch(source,/sharedRead[^\n]+(?:sss_trade_desk|sss_toss_money|sss-limit-order)/);
   }
 });

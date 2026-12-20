@@ -184,7 +184,7 @@ test('schedule copy UI has no Kakao SDK dependency or Kakao-only naming', () => 
   assert.match(calendar, /async function copyScheduleToClipboard/);
   assert.match(calendar, /id="detailScheduleCopyBtn"/);
   assert.equal((calendar.match(/>안내문 복사<\/button>/g) || []).length, 4);
-  assert.match(read('app.html'), /id="page-frame"[^>]*allow="clipboard-write"/);
+  assert.match(require('./page-source.cjs')('app.html'), /id="page-frame"[^>]*allow="clipboard-write"/);
 });
 
 test('schedule creation uses the 20:00 default and local calendar dates', () => {
@@ -459,7 +459,7 @@ test('generated presentation blocks are removed from editable memo text', () => 
 });
 
 test('one study tab covers calendar, preparation and history', () => {
-  const source = read('app.html');
+  const source = require('./page-source.cjs')('app.html');
   assert.match(source, /data-page="schedule-calendar" onclick="loadPage\('schedule-calendar'\)"/);
   assert.match(source, /schedule-calendar\?action=new/);
   assert.match(source, /'schedule-calendar': '스터디'/);
@@ -513,7 +513,7 @@ test('study summary follows the next unfinished assignment and carries its id to
 });
 
 test('legacy presentation routes normalize to the integrated canonical views', () => {
-  const source = read('app.html');
+  const source = require('./page-source.cjs')('app.html');
   const assetVersion = source.match(/includes\(parsed.page\)\) params.set\('v','([^']+)'\)/)?.[1];
   const helperSource = sourceSection(source, 'const APP_PAGES', 'function updateActiveNavigation');
   const context = { URLSearchParams };
@@ -558,7 +558,7 @@ test('presentation management uses prepare and history views without a duplicate
   assert.match(dashboard, /presentations\?view=prepare/);
   assert.match(dashboard, /presentations\?view=history&id=/);
   assert.match(dashboard, /item\.status === 'planned'[\s\S]*presentations\?view=prepare/);
-  assert.match(read('app.html'), /item\.status === 'planned'[\s\S]*presentations\?view=prepare/);
+  assert.match(require('./page-source.cjs')('app.html'), /item\.status === 'planned'[\s\S]*presentations\?view=prepare/);
 });
 
 test('schedule details reuse the complete in-memory presentation list', () => {
@@ -770,13 +770,13 @@ test('industry names persist independently and legacy topics stay outside the ne
 });
 
 test('schedule UI cache versions stay aligned', () => {
-  const app = read('app.html');
+  const app = require('./page-source.cjs')('app.html');
   const canonical = app.match(/href="css\/style\.css\?v=([^"]+)"/)?.[1];
   assert.ok(canonical, 'app.html must declare the canonical CSS cache key');
   assert.match(app, new RegExp(`js/pwa\\.js\\?v=${canonical.replaceAll('.', '\\.')}`));
   assert.match(app, new RegExp(`params\\.set\\('v', '${canonical.replaceAll('.', '\\.')}'\\)`));
   assert.match(app, new RegExp(`sss-sw-refresh-${canonical.replaceAll('.', '\\.')}`));
-  assert.match(read('app.html'), /controllerchange[\s\S]*location\.reload\(\)/);
+  assert.match(require('./page-source.cjs')('app.html'), /controllerchange[\s\S]*location\.reload\(\)/);
   const htmlFiles = fs.readdirSync(root).filter(file => file.endsWith('.html'));
   for (const file of htmlFiles) {
     const matches = [...read(file).matchAll(/href="css\/style\.css\?v=([^"]+)"/g)];
@@ -788,7 +788,7 @@ test('schedule UI cache versions stay aligned', () => {
   for (const file of ['index.html', 'schedule-calendar.html', 'schedule-order.html']) {
     assert.equal(read(file).match(/js\/schedule-shared\.js\?v=([^"]+)"/)?.[1], scheduleVersion);
   }
-  assert.doesNotMatch(read('app.html'), /js\/schedule-shared\.js/);
+  assert.doesNotMatch(require('./page-source.cjs')('app.html'), /js\/schedule-shared\.js/);
   const serviceWorker = read('sw.js');
   assert.match(serviceWorker, new RegExp(`APP_VERSION = '${canonical.replaceAll('.', '\\.')}'`));
   assert.match(serviceWorker, /CACHE_NAME = `sss-pwa-v\$\{APP_VERSION\}`/);

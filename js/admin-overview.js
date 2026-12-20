@@ -1,14 +1,4 @@
 'use strict';
-function adminQuantityMatch(valuations,prices){
-  if(!prices)return false;
-  const totals=new Map();
-  for(const v of valuations)for(const p of v.positions){
-    totals.set(p.stock_code,(totals.get(p.stock_code)||0)+p.quantity);
-  }
-  return totals.size===Object.keys(prices).length&&
-    [...totals].every(([code,qty])=>prices[code]?.quantity===qty);
-}
-
 function adminOrderSummary(data){
   if(!data?.admin||!Array.isArray(data.items))throw Error('매매 조회 실패');
   const pending=data.items.filter(x=>x.state==='pending').length;
@@ -22,7 +12,11 @@ function adminSyncSummary(money,values,now){
   if(!Number.isFinite(time)||time>now+300000)
     return {label:'확인 필요',stamp:'토스 기준 시각 확인 불가',issue:'동기화 시각 확인 필요'};
   const issues=[];
-  if(!adminQuantityMatch(values,money.prices))issues.push('수량 확인 필요');
+  if(!portfolioQuantityMatch(values,money.prices))issues.push('수량 확인 필요');
+  if(Number.isFinite(money.power)&&values.length&&values.every(v=>Number.isFinite(v.cash))){
+    const gap=money.power-Math.round(values.reduce((sum,v)=>sum+v.cash,0));
+    if(gap!==0)issues.push('주문가능금액과 장부 현금 차이 · 대조 필요');
+  }
   if(money.unmatched>0)issues.push('비용 미연결 '+money.unmatched+'건');
   if(now-time>86400000)issues.push('동기화 24시간 초과');
   const stamp=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(time);
@@ -51,7 +45,7 @@ async function readAdminOverview(today){
       if(result.error)throw result.error;
       return adminSyncSummary(result.data,rows.map(m=>buildMemberPortfolioValuation(m,positions,trades,{},0)),Date.now());
     },
-    dateBadge:async()=> (await fetchSchedules({strict:true})).map(row=>row.event_date).filter(date=>date>=today).sort()[0]||null
+    dateBadge:async()=>fetchNextScheduleDate(today)
   };
   const results=await Promise.allSettled(Object.values(reads).map(read=>read()));
   return Object.fromEntries(Object.keys(reads).map((key,i)=>[key,results[i]]));
@@ -63,6 +57,16 @@ function renderAdminOverview(doc,results){
   const sources={sync:['토스 연동','members?reconcile=1'],waiting:['주문','members?desk=1&view=manage'],
     people:['참여자','admin'],balance:['회비','fees?manage=1'],dateBadge:['일정','schedule-calendar']};
   const queue=[];
+  const errors=el('opsErrors');
+  if(errors?.querySelector){
+    const items=globalThis.SssRuntime?.diagnostics?.()||[];
+    errors.hidden=!items.length;
+    errors.querySelector('ol').replaceChildren(...items.reverse().map(item=>{
+      const li=doc.createElement('li');
+      li.textContent=new Date(item.at).toLocaleTimeString('ko-KR')+' · '+item.area+' · '+item.status;
+      return li;
+    }));
+  }
   const failed=Object.keys(sources).filter(k=>results[k].status==='rejected');
   const {people,balance,waiting,sync,dateBadge}=results;
   for(const key of failed){

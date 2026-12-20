@@ -52,3 +52,12 @@
 .sss-dark .adminMenu button[data-action*="settle"],.sss-dark .adminMenu button[data-action="trade"]{--ink:#ffbf69}
 .adminMenu button:has(b:not([hidden]))::after,.adminMenu button:has(#dateBadge)::after{margin-left:0!important}
 @media(max-width:380px){.adminMenu button span small{font-size:11px!important}.adminMenu button b{padding-inline:4px}}
+
+#opsErrors {margin:12px 0 0;font-size:14px;overflow-wrap:anywhere}
+#opsErrors summary,#noticeDesk label:has(#dispatchProblems) {display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+#opsErrors summary::before {content:"›"}
+#opsErrors[open] summary::before {transform:rotate(90deg)}
+#dispatchProblems {width:18px;height:18px;accent-color:var(--accent)}
+#dispatchSummary {font-variant-numeric:tabular-nums}
+:is(#ops,#noticeDesk,#memberForm,#confirmModal) :is(button,select,input:not([type=checkbox])) {min-height:44px;border-radius:var(--r-md,10px)}
+:is(#ops,#noticeDesk,#memberForm,#confirmModal) button:disabled {opacity:.65;cursor:wait}

@@ -1,0 +1,481 @@
+const noticePanel=document.getElementById('noticePanel');
+const noticeEl=id=>document.getElementById('notice'+id);
+let noticeKey='',noticeReg,noticeSub,noticeUid,noticeSeq=0,noticeReady=false;
+function syncNoticeBadge(count){
+  noticeEl('Count').textContent=count?'안 읽음 '+count:'';
+  try{
+    const worker=navigator.serviceWorker?.controller;
+    if(worker) worker.postMessage({type:'sss-unread',count});
+    if(!worker || count===0){
+      const task=count?navigator.setAppBadge?.(count):navigator.clearAppBadge?.();
+      task?.catch(()=>{});
+    }
+  }catch{}
+}
+let openedNotice=new URL(location.href).searchParams.get('openedNotice');
+const noticeKinds={pending:'승인 요청',approved:'주문 처리 중 · 체결 확인 전',rejected:'반려',filled:'체결 확인',closed:'신청 종료'};
+let inboxData,noticeView='all',noticeState={},noticeSettingsOpen=false,noticeDeviceBusy=false;
+const noticeStore=()=> 'sss-inbox-v1:'+noticeUid;
+const choiceKey=()=> 'sss-push-choice:'+noticeUid;
+const note=(text)=>noticeEl('Status').textContent=text;
+function saveNoticeState(){
+ try{localStorage.setItem(noticeStore(),JSON.stringify(noticeState));return true}
+ catch{note('이 기기에 정리 상태를 저장하지 못했습니다.');return false}
+}
+function loadNoticeState(){
+ try{noticeState=JSON.parse(localStorage.getItem(noticeStore())||'{}')||{}}catch{noticeState={}}
+}
+function recordSeen(items){
+ let changed=false;
+ for(const x of items)if(x.seen&&!noticeState[x.id]?.read){
+   noticeState[x.id]={...noticeState[x.id],read:inboxData?.items.some(old=>old.id===x.id&&!old.seen)?Date.now():Date.parse(x.created),created:Date.parse(x.created)};changed=true;
+ }
+ for(const [id,s] of Object.entries(noticeState))if(s.created<Date.now()-90*86400000){delete noticeState[id];changed=true}
+ if(changed)saveNoticeState();
+}
+const channelLabels={
+ study:['일정','전체 켜기·끄기 · 개별 선택은 유지됩니다.'],
+ study_new:['일정 등록','등록 즉시'],
+ study_change:['일정 변경','변경 즉시'],
+ study_cancel:['일정 취소','취소 즉시'],
+ study_group_week:['스터디 7일 전','오후 8시 · 회식과 기타 일정 제외'],
+ study_day:['전날','오후 8시'],
+ study_soon:['시작 2시간 전','시작 시간이 있는 일정'],
+ speaker:['내 발표','배정 시, 7일 전과 3일 전 20시'],
+ orders:['내 매매 신청','주문 처리 시작, 반려, 종료'],
+ fills:['매매 체결','회원들의 매수·매도 체결 확인'],
+ news:['관리자 공지','전체 회원에게 보내는 공지'],
+ admin:['관리자 업무','주문·가입 승인 요청, 토스·현재가 지연']
+};
+function updateChannels(data){
+ const box=noticeEl('Channels');
+ box.hidden=!data.preferences;
+ if(box.hidden)return;
+ for(const [key,[title,hint]] of Object.entries(channelLabels)){
+   const sub=key.startsWith('study_');
+   if(sub&&!data.scheduleOptions)continue;
+   let input=box.querySelector('input[name="'+key+'"]');
+   if(key==='admin'&&!data.noticeAdmin){input?.closest('label').remove();continue}
+   if(!input){
+     const row=document.createElement('label'),caption=document.createElement('span'),help=document.createElement('small');
+     if(sub)row.className='scheduleOption';
+     input=document.createElement('input');input.type='checkbox';input.name=key;
+     input.setAttribute('aria-label',title);caption.textContent=title;help.textContent=hint;
+     caption.append(help);row.append(caption,input);box.append(row);
+     input.onchange=async()=>{
+       const enabled=input.checked;input.dataset.saving='1';input.disabled=true;
+       if(key==='study')for(const child of box.querySelectorAll('.scheduleOption input'))child.disabled=true;
+       try{
+         const saved=await noticeFetch({action:'preference',channel:key,enabled});
+         if(saved?.preferences?.[key]!==enabled)throw Error();
+         note(title+' 알림을 '+(enabled?'켰습니다.':'껐습니다.'));
+       }catch{input.checked=!enabled;note('설정 저장 실패 · 다시 시도하세요.')}
+       finally{delete input.dataset.saving;updateChannels(inboxData)}
+     };
+   }
+   if(!input.dataset.saving){
+     input.checked=data.preferences[key]!==false;
+     input.disabled=sub&&(data.preferences.study===false||!!box.querySelector('input[name="study"][data-saving]'));
+   }
+ }
+}
+function updateNotices(data){
+ updateChannels(data);
+ recordSeen(data.items);
+ inboxData=data;
+ const rows=NoticePolicy.group(data.items,noticeState);
+ const count=rows.filter(r=>r.unread).length;
+ if(noticeReady)syncNoticeBadge(count);
+ document.querySelectorAll('.noticeBell').forEach(b=>{
+   b.setAttribute('aria-label','일정·매매 알림'+(count?' · 읽지 않은 알림 '+count+'건':''));
+   const badge=b.querySelector('b');badge.hidden=!count;badge.textContent=count;
+ });
+ if(!noticePanel.open)return;
+ const list=noticeEl('Items'),past=noticeView==='past';
+ const shown=NoticePolicy.filter(rows,noticeView).sort((a,b)=>Number(pinned(b))-Number(pinned(a)));
+ selectionBar(shown);
+ const focus=document.activeElement?.dataset?.noticeFocus;
+ list.replaceChildren();
+ for(const b of noticeEl('Tabs').children){
+   const kind=b.dataset.filter;
+   b.setAttribute('aria-pressed',String(kind===noticeView));
+   const unread=NoticePolicy.filter(rows,kind).filter(row=>row.unread).length;
+   b.dataset.label ||= b.textContent;
+   b.textContent=b.dataset.label+(unread && kind!=='all'?' '+unread:'');
+ }
+ noticeEl('Read').hidden=past||(!count&&Number(data.unread)<=rows.filter(x=>!x.seen).length);
+ noticeEl('Clean').hidden=!shown.some(x=>!x.live);
+ noticeEl('Clean').textContent=noticeView==='all'?'전체 정리':'목록 정리';
+ noticeEl('Total').textContent=(past?'지난 알림 ':'현재 ')+shown.length+'건';
+ noticeEl('Past').textContent=past?'최근 알림으로 돌아가기':'지난 알림 보기  '+NoticePolicy.filter(rows,'past').length+'건  ›';
+ const extra=Math.max(0,Number(data.unread)-rows.filter(x=>!x.seen).length);
+ noticeEl('Limit').textContent='최근 90일 · 최신 50건 기준'+(extra?' · 목록 밖 미확인 '+extra+'건':'');
+ let day='';
+ for(const x of shown){
+   const section=pinned(x)?'상단 고정':x.section;
+   if(day!==section){
+     day=section;
+     const h=document.createElement('h3');h.className='noticeGroup';h.textContent=day;list.append(h);
+   }
+   list.append(noticeCard(x));
+ }
+ if(!shown.length){
+   const empty=document.createElement('div');empty.className='noticeEmpty';
+   empty.textContent=past?'지난 알림이 없습니다.':noticeView==='unread'?'모든 알림을 확인했습니다.':noticeView==='all'?'확인할 새 알림이 없습니다.':'해당 알림이 없습니다.';
+   list.append(empty);
+ }
+ const tests=noticeEl('Tests');tests.replaceChildren();
+ for(const x of rows.filter(x=>x.test&&!x.hidden&&!x.seen&&!x.archived))tests.append(noticeCard(x));
+ if(focus)Array.from(noticePanel.querySelectorAll('[data-notice-focus]')).find(b=>b.dataset.noticeFocus===focus)?.focus({preventScroll:true});
+}
+let closeSwipedNotice=null;
+noticePanel.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('.noticeSlide.revealed'))closeSwipedNotice?.();
+},true);
+noticePanel.addEventListener('close',()=>{closeSwipedNotice?.();NoticeCopy.clear()});
+function swipeNotice(card,remove,x){
+ const wrap=document.createElement('div'),action=document.createElement('button');
+ wrap.className='noticeSlide';
+ action.type='button';action.className='noticeSwipeDelete';action.textContent='삭제';
+ action.disabled=true;action.tabIndex=-1;
+ action.onclick=()=>remove.click();
+ wrap.append(card,action);
+ let start=null,opened=false,swiped=false;
+ const reveal=76;
+ function settle(open){
+   opened=open;
+   wrap.classList.remove('reading');
+   action.disabled=!open;
+   action.tabIndex=open?0:-1;
+   wrap.classList.remove('dragging');
+   wrap.classList.toggle('revealed',open);
+   action.classList.remove('ready');
+   action.textContent='삭제';
+   wrap.style.setProperty('--shift',open?-reveal+'px':'0px');
+   if(open)closeSwipedNotice=close;
+   else if(closeSwipedNotice===close)closeSwipedNotice=null;
+ }
+ function close(){start=null;settle(false)}
+ card.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0||e.target.closest('.noticeRemove')||e.target.closest('.noticeMore')||(x&&selecting))return;
+   swiped=false;
+   start={id:e.pointerId,x:e.clientX,y:e.clientY,width:card.offsetWidth,offset:opened?reveal:0};
+ });
+ card.addEventListener('pointermove',e=>{
+   if(!start||start.id!==e.pointerId)return;
+   const dx=start.x-e.clientX,dy=Math.abs(start.y-e.clientY);
+   if(!swiped){
+     if(Math.max(Math.abs(dx),dy)<9)return;
+     start.right=!opened&&dx<0;
+     if(Math.abs(dx)<dy*1.35||(start.right&&(!x||x.test||!inboxData.actionsEnabled))){start=null;return}
+     swiped=true;
+     card.setPointerCapture(e.pointerId);
+     wrap.classList.add('dragging');
+   }
+   if(start.right){
+     start.distance=Math.min(114,Math.max(0,-dx));
+     wrap.classList.add('reading');
+     wrap.dataset.action=x.seen?'안 읽음':'읽음';
+     wrap.style.setProperty('--shift',start.distance+'px');
+     return;
+   }
+   const distance=Math.max(0,Math.min(start.width,start.offset+dx));
+   start.distance=distance;
+   wrap.style.setProperty('--shift',-distance+'px');
+   const ready=distance>=start.width*.48;
+   action.classList.toggle('ready',ready);
+   const label=ready?'놓으면 삭제':'삭제';
+   if(action.textContent!==label)action.textContent=label;
+ });
+ function finish(e){
+   if(!start||start.id!==e.pointerId)return;
+   const gesture=start;start=null;
+   if(e.type!=='pointerup'){settle(opened);return}
+   if(!swiped)return;
+   if(gesture.right){settle(false);if(gesture.distance>=72)markItems([x.id],!x.seen);return}
+   if(gesture.distance>=gesture.width*.48){settle(false);remove.click()}
+   else settle(gesture.distance>=reveal/2);
+ }
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])card.addEventListener(event,finish);
+ card.addEventListener('click',e=>{
+   if(!e.detail||e.target.closest('.noticeRemove'))return;
+   if(swiped||opened){e.preventDefault();e.stopImmediatePropagation();if(!swiped)close();swiped=false}
+ },true);
+ return wrap;
+}
+let undoTimer,undoOwner;
+const deletedNotices=new Map();
+function clearNoticeUndo(){
+ clearTimeout(undoTimer);
+ deletedNotices.clear();
+ noticeEl('Undo').hidden=true;
+}
+function rememberDismissal(rows,stamp){
+ if(undoOwner!==noticeUid)clearNoticeUndo();
+ undoOwner=noticeUid;
+ for(const x of rows)deletedNotices.set(x.id,stamp);
+ noticeEl('Undo').hidden=false;
+ noticeEl('Deleted').textContent='알림 '+deletedNotices.size+'건을 삭제했습니다.';
+ clearTimeout(undoTimer);
+ undoTimer=setTimeout(clearNoticeUndo,7000);
+}
+noticeEl('Restore').onclick=()=>{
+ if(undoOwner!==noticeUid||!inboxData){clearNoticeUndo();return}
+ loadNoticeState();
+ for(const [id,stamp] of deletedNotices){
+   const state=noticeState[id];
+   if(state?.removedAt===stamp){delete state.removed;delete state.removedAt}
+ }
+ if(!saveNoticeState()){loadNoticeState();return}
+ clearNoticeUndo();updateNotices(inboxData);
+};
+function noticeCard(x){
+ const card=document.createElement('article');
+ card.className='noticeCard'+(x.unread?' fresh':'');
+ const b=document.createElement('button');b.type='button';b.className='noticeOpen';b.dataset.noticeFocus=x.id;
+ const content=NoticeCopy.render(x,card,b),title=content.title;
+ b.onclick=async()=>{
+   if(x.test){try{await noticeFetch({action:'read',id:x.id});note('테스트 알림을 확인했습니다.')}catch{note('확인 실패 · 다시 시도하세요.')}return}
+   if(x.kind==='broadcast'){
+     if(content.long){NoticeCopy.toggle(x.id);updateNotices(inboxData)}
+     if(!x.seen)try{await noticeFetch({action:'read',id:x.id})}catch{note('읽음 처리 실패')}
+     return;
+   }
+   noticePanel.close();
+   if(!x.seen)noticeFetch({action:'read',id:x.id}).catch(()=>toast('읽음 처리 실패 · 연결 후 다시 확인하세요.'));
+   loadPage(content.route,{force:true});
+ };
+ const remove=document.createElement('button');remove.className='noticeRemove';remove.textContent='×';remove.dataset.noticeFocus='remove-'+x.id;
+ remove.setAttribute('aria-label',title+' 알림 삭제');
+ remove.onclick=()=>dismissNotices([x],false);
+ card.append(b,remove);
+ noticeExtras(card,x,remove);
+ NoticeCopy.mapLink(content.map,card);
+ return swipeNotice(card,remove,x);
+}
+function dismissNotices(rows,confirmFirst=true){
+ if(!rows.length||(confirmFirst&&!confirm('이 기기에서 알림 '+rows.length+'건을 삭제할까요? 거래와 일정 기록은 유지됩니다.')))return;
+ loadNoticeState();
+ const stamp=Date.now();
+ for(const x of rows)noticeState[x.id]={...noticeState[x.id],removed:true,removedAt:stamp,created:x.time};
+ if(!saveNoticeState()){loadNoticeState();return}
+ rememberDismissal(rows,stamp);
+ updateNotices(inboxData);
+}
+function showNoticeView(view){
+ resetSelection();noticeView=view;noticeEl('Body').scrollTop=0;
+ if(inboxData)updateNotices(inboxData);
+}
+noticeEl('Tabs').onclick=e=>{if(e.target.dataset.filter)showNoticeView(e.target.dataset.filter)};
+noticeEl('Past').onclick=()=>showNoticeView(noticeView==='past'?'all':'past');
+noticeEl('Clean').onclick=()=>{
+ if(!inboxData)return;
+ const rows=NoticePolicy.filter(NoticePolicy.group(inboxData.items,noticeState),noticeView);
+ dismissNotices(rows.filter(x=>!x.live));
+ if(rows.some(x=>x.live))note('진행 중인 주문 알림은 전체 정리에서 제외됩니다.');
+};
+function showNoticeSettings(show){
+ resetSelection();noticeSettingsOpen=show;
+ if(!show&&inboxData)updateNotices(inboxData);
+ noticeEl('Home').hidden=show;noticeEl('Prefs').hidden=show;noticeEl('Settings').hidden=!show;
+ noticeEl('Body').scrollTop=0;
+ noticeEl('Enable').hidden=show||noticeEl('Toggle').disabled||!!noticeSub||localStorage.getItem(choiceKey())==='off';
+ if(show)noticeEl('Back').focus();else noticeEl('Prefs').focus();
+}
+noticeEl('Prefs').onclick=()=>showNoticeSettings(true);
+noticeEl('Back').onclick=()=>showNoticeSettings(false);
+noticeEl('Enable').onclick=()=>{showNoticeSettings(true);noticeEl('Toggle').click()};
+
+let noticeRequests=0,noticeRetry=0,noticeFailures=0,noticeQueue=Promise.resolve();
+function noticeFetch(p={}){
+ noticeRequests++;
+ const task=noticeQueue.then(()=>requestInbox(p));
+ noticeQueue=task.catch(()=>{});
+ return task.finally(()=>noticeRequests--);
+}
+async function requestInbox(p){
+ const seq=++noticeSeq;
+ let {data,error}=await sb.rpc('sss_inbox',{p});
+ if(error?.code==='PGRST202' && p.action!=='test') ({data,error}=await sb.rpc('sss_notices',{p}));
+ if(error||!data)throw Error('알림 조회 실패');
+ if(seq!==noticeSeq)return;
+ noticeKey=data.key;
+ if(openedNotice && noticeReady){
+   const match=data.items.find(x=>x.kind+'.'+x.request_id===openedNotice&&!x.seen);
+   openedNotice=null;
+   const clean=new URL(location.href);clean.searchParams.delete('openedNotice');
+   history.replaceState(history.state,'',clean);
+   if(match)return requestInbox({action:'read',id:match.id});
+ }
+ if(noticeReady){
+   loadNoticeState();
+   updateNotices(data);
+   if(p.action==='read')try{localStorage.setItem('sss-inbox-sync:'+noticeUid,String(Date.now()))}catch{}
+ }
+ return data;
+}
+function noticePoll(){
+ if(!noticeReady||document.hidden||noticeRequests||navigator.onLine===false)return;
+ clearTimeout(noticeRetry);
+ noticeFetch().then(()=>{if(noticeFailures&&noticePanel.open&&noticeEl('Status').textContent.startsWith('알림 조회 실패'))note('');noticeFailures=0}).catch(()=>{
+   if(++noticeFailures<=3)noticeRetry=setTimeout(noticePoll,2500*2**(noticeFailures-1));
+   if(noticePanel.open)noticeEl('Status').textContent='알림 조회 실패 · 연결 후 다시 확인합니다.';
+ });
+}
+function pushAllowed(){
+ return !(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!installedSSS())&&'Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator;
+}
+async function connectPush(){
+ const bytes=Uint8Array.from(atob(noticeKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+ const sub=await noticeReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+ try{
+   if(!noticeReady)throw Error();
+   await noticeFetch({action:'subscribe',subscription:sub.toJSON(),key:noticeKey});
+   if(!noticeReady)throw Error();
+   localStorage.setItem('sss-notice-owner',noticeUid);
+   localStorage.setItem(choiceKey(),'on');
+   noticeSub=sub;
+ }catch(error){
+   await sub.unsubscribe().catch(()=>{});noticeSub=null;throw error;
+ }
+}
+let deviceCheck=null;
+function inspectPush(auto=false){
+ if(deviceCheck)return deviceCheck;
+ deviceCheck=checkPush(auto).finally(()=>{deviceCheck=null});
+ return deviceCheck;
+}
+async function checkPush(auto){
+ const toggle=noticeEl('Toggle'),enable=noticeEl('Enable'),diagnosis=noticeEl('Diagnosis');
+ toggle.disabled=true;enable.hidden=true;noticeEl('Privacy').hidden=true;
+ diagnosis.textContent='앱 내 알림 켜짐 · 기기 연결 확인 중';
+ noticeEl('Help').textContent='아래에서 받을 일정 알림을 선택하세요. 내 발표 알림은 별도입니다. 7일 전 두 알림을 모두 켜면 발표자는 발표 안내 한 건만 받습니다.';
+ if(!pushAllowed()){
+   diagnosis.textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!installedSSS()?'앱 내 알림 켜짐 · 홈 화면에 추가한 앱에서 푸시를 켜세요.':'앱 내 알림 켜짐 · 이 환경은 푸시를 지원하지 않습니다.';return;
+ }
+ if(!noticeKey){diagnosis.textContent='앱 내 알림 켜짐 · 푸시 서버 준비 중';return}
+ if(Notification.permission==='denied'){diagnosis.textContent='앱 내 알림 켜짐 · 푸시 차단됨. 기기 설정에서 알림 권한을 허용하세요.';return}
+ try{
+   noticeReg=await navigator.serviceWorker.getRegistration();
+   if(!noticeReg?.active)noticeReg=await Promise.race([navigator.serviceWorker.ready,new Promise(resolve=>setTimeout(()=>resolve(null),5000))]);
+   if(!noticeReg?.active)throw Error();
+   noticeSub=await noticeReg.pushManager.getSubscription();
+   const owner=localStorage.getItem('sss-notice-owner'),choice=localStorage.getItem(choiceKey());
+   if(auto&&!noticeSub&&NoticePolicy.automatic(Notification.permission,choice,owner,noticeUid)&&noticeReady){
+     try{await connectPush()}catch{diagnosis.textContent='자동 연결 실패 · 이 기기 알림 켜기로 재시도하세요.';toggle.disabled=false;enable.hidden=noticeSettingsOpen;return}
+   }
+   const on=!!noticeSub&&localStorage.getItem('sss-notice-owner')===noticeUid&&Notification.permission==='granted';
+   toggle.textContent=on?'이 기기 알림 끄기':'이 기기 알림 켜기';
+   toggle.disabled=false;
+   enable.hidden=noticeSettingsOpen||on||choice==='off';
+   diagnosis.textContent='앱 내 알림 켜짐 · '+(on?'기기 푸시 연결됨':Notification.permission==='default'?'푸시 권한 허용 필요':'기기 푸시 꺼짐');
+   if(on&&noticePanel.open)await detailPreference();
+ }catch{diagnosis.textContent='앱 내 알림 켜짐 · 기기 연결 확인 실패. 다시 열어 주세요.'}
+}
+async function openNotices(settings=false){
+ noticeEl('Toggle').disabled=true;noticeEl('Enable').hidden=true;
+ noticePanel.showModal();showNoticeSettings(settings===true);showNoticeView('all');
+ note('알림 확인 중…');
+ try{
+   await noticeFetch();note('');
+   await inspectPush(true);
+ }catch{note('알림 조회 실패 · 연결을 확인하세요.');noticeEl('Diagnosis').textContent='서버 연결 확인 필요'}
+}
+
+async function detailPreference(enabled=null){
+ const box=noticeEl('Detail'),sub=noticeSub;
+ if(!sub||localStorage.getItem('sss-notice-owner')!==noticeUid)return;
+ box.disabled=true;noticeEl('Toggle').disabled=true;
+ try{
+   const {data,error}=await sb.rpc('sss_device_detail',{ep:sub.endpoint,enabled});
+   if(error||typeof data!=='boolean')throw Error();
+   if(sub!==noticeSub)return;
+   box.checked=data;noticeEl('Privacy').hidden=false;noticeEl('Diagnosis').textContent='앱 내 알림 켜짐 · 푸시 구독 확인 완료';
+   if(enabled!==null)noticeEl('Status').textContent=data?'상세 알림을 켰습니다.':'기본 문구로 알립니다.';
+ }catch{
+   noticeEl('Diagnosis').textContent='푸시 서버 등록 확인 실패 · 네트워크와 구독을 확인하세요.';
+   if(enabled!==null)box.checked=!enabled;
+   noticeEl('Status').textContent='상세 알림 설정을 확인하지 못했습니다. 알림함을 다시 열어 확인하세요.';
+ }finally{box.disabled=false;noticeEl('Toggle').disabled=false}
+}
+noticeEl('Detail').onchange=event=>detailPreference(event.target.checked);
+async function removeNoticeDevice(){
+ noticeEl('Privacy').hidden=true;
+ if(!('serviceWorker' in navigator))return;
+ const reg=await navigator.serviceWorker.getRegistration();
+ const sub=await reg?.pushManager?.getSubscription();
+ if(sub){
+   try{await noticeFetch({action:'remove',endpoint:sub.endpoint})}finally{await sub.unsubscribe()}
+ }
+ localStorage.removeItem('sss-notice-owner');noticeSub=null;
+}
+noticeEl('Toggle').onclick=async()=>{
+ if(noticeDeviceBusy)return;
+ noticeDeviceBusy=true;
+ const toggle=noticeEl('Toggle');toggle.disabled=true;
+ try{
+   if(noticeSub&&localStorage.getItem('sss-notice-owner')===noticeUid&&Notification.permission==='granted'){
+     localStorage.setItem(choiceKey(),'off');
+     await removeNoticeDevice();note('이 기기 알림을 껐습니다.');
+   }else{
+     if(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted'){note('기기 알림 권한이 필요합니다.');return}
+     if(noticeSub){await noticeSub.unsubscribe();noticeSub=null}
+     await connectPush();note('이 기기에서 일정·매매 알림을 받습니다.');
+   }
+ }catch{note('알림 설정을 저장하지 못했습니다. 권한과 연결을 확인하세요.')}
+ finally{noticeDeviceBusy=false;await inspectPush();updateDeviceLabel()}
+};
+
+noticeEl('Test').onclick=async()=>{
+ const button=noticeEl('Test');button.disabled=true;
+ try{
+   const result=await noticeFetch({action:'test'});
+   noticeEl('Status').textContent=({queued:'내 기기로 테스트 발송을 요청했습니다.',inbox:'알림함에만 도착했습니다. 기기 알림을 켜 주세요.',empty:'테스트할 예정 일정이 없습니다.',wait:'1분 후 다시 시도하세요.'})[result?.test]||'알림함을 확인하세요.';
+ }catch{noticeEl('Status').textContent='테스트를 요청하지 못했습니다.'}
+ finally{button.disabled=false}
+};
+noticeEl('Read').onclick=async()=>{
+ if(!inboxData)return;
+ if(inboxData.unread>inboxData.items.filter(x=>!x.seen).length&&!confirm('목록에 보이지 않는 알림까지 모두 읽음 처리할까요?'))return;
+ try{await noticeFetch({action:'read',id:'all'});note('모든 알림을 읽음 처리했습니다.')}catch{note('읽음 처리 실패 · 다시 시도하세요.')}
+};
+async function updateDeviceLabel(){
+ const label=refreshFrame.contentDocument?.getElementById('deviceLabel');
+ if(!label)return;
+ try{
+   if(!('Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator)){
+     label.dataset.state='unsupported';label.textContent='앱 내 알림만';return;
+   }
+   const reg=await navigator.serviceWorker.getRegistration();
+   const sub=await reg?.pushManager?.getSubscription();
+   const enabled=Notification.permission==='granted'&&sub&&localStorage.getItem('sss-notice-owner')===noticeUid;
+   label.dataset.state=enabled?'on':Notification.permission==='denied'?'blocked':'off';
+   label.textContent=enabled?'켜짐':Notification.permission==='denied'?'권한 차단':'꺼짐';
+ }catch{label.textContent='상태 확인 필요'}
+}
+function startNotices(uid){
+ StudyTools.init(uid);
+ noticeUid=uid;noticeReady=true;loadNoticeState();
+ async function bootPush(){
+   try{
+     if(localStorage.getItem('sss-notice-owner')&&localStorage.getItem('sss-notice-owner')!==uid)await removeNoticeDevice();
+     const showNews=openedNotice?.startsWith('broadcast.');
+     await noticeFetch();
+     if(showNews){await openNotices();showNoticeView('news')}
+     if(pushAllowed()&&Notification.permission==='granted')await inspectPush(true);
+     updateDeviceLabel();
+   }catch{noticePoll()}
+ }
+ bootPush();setInterval(noticePoll,60000);
+ window.addEventListener('storage',e=>{
+   if(e.key===noticeStore()&&inboxData){loadNoticeState();updateNotices(inboxData)}
+   if(e.key==='sss-inbox-sync:'+uid)noticePoll();
+ });
+ window.addEventListener('pageshow',noticePoll);
+ window.addEventListener('online',()=>{noticeFailures=0;noticePoll();if(!noticeDeviceBusy&&noticeReady&&pushAllowed()&&Notification.permission==='granted')inspectPush(true);updateDeviceLabel()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDeviceLabel()});
+ navigator.serviceWorker?.addEventListener('controllerchange',noticePoll);
+ document.addEventListener('visibilitychange',noticePoll);
+ navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='sss-notices')noticePoll()});
+ window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===refreshFrame.contentWindow&&e.data==='sss-notices')noticePoll()});
+}

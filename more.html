@@ -82,7 +82,7 @@ main:is(:has(#settingsName),.adminMenu){padding-top:15px}
  .build{padding-left:38px}
 }
  </style>
-<link rel="stylesheet" href="css/admin-operations.css?v=6c99dc17d92f">
+<link rel="stylesheet" href="css/admin-operations.css?v=1c7f46385fc2">
 </head>
 <body class="menu-page">
 <template id="adminLinks">
@@ -97,6 +97,7 @@ main:is(:has(#settingsName),.adminMenu){padding-top:15px}
     <header><h2 id="queueTitle">확인할 항목</h2><small id="opsTime"></small></header>
     <p id="queueStatus" role="status">운영 자료를 확인하고 있습니다.</p>
     <div id="queueRows"></div>
+    <details id="opsErrors" hidden><summary>이 세션의 요청 오류</summary><ol></ol></details>
   </section>
   <section><h2>스터디 운영</h2><div class="links">
     <button type="button" data-action="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M17 5q6 3 0 6M18 15q4 2 3 6"/></svg><span>참여자 관리</span></button>

@@ -79,7 +79,7 @@ test('opening an existing zero-balance member keeps zero and locks their email',
 });
 
 test('clearing global search invalidates an already running request', async () => {
-  const source = read('app.html');
+  const source = require('./page-source.cjs')('app.html');
   let resolvePrices;
   const node = { innerHTML: '' };
   const query = { select() { return this; }, or() { return this; }, not() { return this; }, order() { return this; },

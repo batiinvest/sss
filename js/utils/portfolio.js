@@ -409,3 +409,13 @@ function sortPortfolioHoldings(rows, key = 'currentValue', direction = 'desc') {
     return comparison * sign || String(a.stock_name || '').localeCompare(String(b.stock_name || ''), 'ko');
   });
 }
+
+function portfolioQuantityMatch(valuations,prices){
+  if(!prices)return false;
+  const totals=new Map();
+  for(const v of valuations)for(const p of v.positions){
+    totals.set(p.stock_code,(totals.get(p.stock_code)||0)+p.quantity);
+  }
+  return totals.size===Object.keys(prices).length&&
+    [...totals].every(([code,qty])=>prices[code]?.quantity===qty);
+}

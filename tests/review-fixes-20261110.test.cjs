@@ -88,20 +88,22 @@ function memberForm(baseInput, serverBase) {
   const values = { 'f-name': 'Renamed', 'f-email': '', 'f-base': String(baseInput), 'f-joined': '2026-01-01', 'f-note': '' };
   const state = { base_amount: serverBase, name: 'Original' }, messages = [];
   let patch;
-  const ctx = vm.createContext({ currentUserIsAdmin: true, editingMemberId: 'm', editingMemberBase: 500000,
+  const ctx = vm.createContext({ currentUserIsAdmin: true, editingMemberId: 'm', editingMemberBase: 500000, originalMember:{name:'Original'},
     document: { getElementById: id => ({ value: values[id] || '' }) },
     toast: message => messages.push(message), closeForm() {}, loadData: async () => {},
     sb: { from: () => ({ update(data) {
       patch = data;
-      let expected;
-      return { eq(field, value) { if (field === 'base_amount') expected = value; return this; },
+      let expected,expectedName;
+      return { eq(field, value) { if(field==='name')expectedName=value; if (field === 'base_amount') expected = value; return this; },
         select() { return this; }, async maybeSingle() {
+          if (expectedName!==state.name)return {data:null};
           if (expected !== undefined && expected !== state.base_amount) return { data: null };
           Object.assign(state, data);
           return { data: { id: 'm' } };
         } };
     } }) },
   });
+  vm.runInContext(read('js/db.js'),ctx);
   const source = read('admin.html');
   vm.runInContext(source.slice(source.indexOf('async function saveMember'), source.indexOf('function confirmDeactivate')), ctx);
   return { ctx, state, messages, patch: () => patch };
@@ -159,3 +161,11 @@ for (const type of ['buy', 'sell']) {
     assert.equal(writes[0].quantity, 2);
   });
 }
+
+test('stale name edits cannot overwrite another administrator', async()=>{
+  const form=memberForm(500000,500000);
+  form.state.name='Other';
+  await form.ctx.saveMember();
+  assert.equal(form.state.name,'Other');
+  assert.ok(form.messages.some(m=>m.includes('다시 불러온 뒤')));
+});

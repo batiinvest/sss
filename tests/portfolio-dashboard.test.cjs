@@ -238,7 +238,7 @@ test('home combines fund totals and holdings in the final section', () => {
   assert.doesNotMatch(index, /id="(?:portfolioHoldingsTbody|holdingSort|fundTrend)"/);
   assert.match(index, /id="homeScore"/);
   assert.match(index, /id="homeActivity"/);
-  assert.match(read('members.html'), /id="fundTrend"/);
+  assert.match(require('./page-source.cjs')('members.html'), /id="fundTrend"/);
   assert.match(index, /function renderPortfolioOverview\(/);
   assert.match(index, /renderPortfolioOverview\(currentPortfolioContext, globalPriceMap\)/);
   assert.match(index, /js\/utils\/portfolio\.js\?v=/);

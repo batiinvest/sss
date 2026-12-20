@@ -21,7 +21,7 @@ test('failed, incomplete, duplicate and changing ledgers are rejected',async()=>
   }
 });
 test('Toss failure keeps last checked values and recovery clears warning',()=>{
-  const src=read('members.html');
+  const src=require('./page-source.cjs')('members.html');
   const ctx={money:{checked:'old',power:30}};
   vm.runInNewContext(src.slice(src.indexOf('function updateMoney('),src.indexOf('async function loadLedger')),ctx);
   ctx.updateMoney({error:true});

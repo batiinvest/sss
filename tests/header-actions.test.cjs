@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
-const html=require('fs').readFileSync(require.resolve('../app.html'),'utf8');
+const html=require('./page-source.cjs')('app.html');
 const routes=['presentations?view=prepare&focus=mine','top-picks?action=new','schedule-calendar?action=new','members?desk=1&side=buy','members?desk=1&side=sell'];
 function launch(options={}){
   const calls=[];

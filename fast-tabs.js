@@ -1,6 +1,52 @@
 // Scoped to this app instance. Never persist private results in HTTP or disk caches.
 (() => {
   let owner, generation=0;
+  const failures=[];
+  function recordFailure(area,status){
+    // Session only. No URLs, payloads, stack traces or user identifiers.
+    if(!owner)return;
+    if(failures.length>=30)failures.shift();
+    failures.push({area,status,at:Date.now()});
+  }
+  const investmentTables=new Set(['trades','trade_accounts','settlements','stock_prices','annual_settlements']);
+  function invalidate(scope){
+    if(scope!=='investment')return clear();
+    generation++;
+    reads.clear();
+    for(const [route,item] of frames){
+      if(route==='schedule-calendar'||route==='top-picks'){
+        item.epoch=generation;
+        if(item.lastRead)item.lastRead.epoch=generation;
+      }else{
+        frames.delete(route);
+        item.remove();
+      }
+    }
+  }
+  async function requestWithRecovery(input,init,method,path){
+    const session=owner;
+    const safe=(method==='GET'||method==='HEAD') && path.startsWith('/rest/v1/');
+    const area=investmentTables.has(path.split('/')[3])?'투자':path.startsWith('/rest/v1/rpc/')?'서버 함수':'데이터';
+    for(let attempt=0;;attempt++){
+      try{
+        const response=await fetch(input,init);
+        if(response.ok)return response;
+        if(!safe || attempt || ![502,503,504].includes(response.status)){
+          recordFailure(area,response.status);
+          return response;
+        }
+      }catch(error){
+        if(error?.name==='AbortError'||init?.signal?.aborted)throw error;
+        if(!safe||attempt||globalThis.navigator?.onLine===false){
+          recordFailure(area,'연결 실패');
+          throw error;
+        }
+      }
+      await new Promise(resolve=>setTimeout(resolve,250));
+      if(owner!==session)throw Error('Session changed');
+      if(init?.signal?.aborted)throw init.signal.reason;
+    }
+  }
   const reads=new Map(), frames=new Map();
   const timing=new URL(location.href).searchParams.has('tabTiming');
   const mobile=()=>window.matchMedia?.('(max-width: 768px)').matches;
@@ -38,6 +84,7 @@
   function identify(id){
     if(owner===id)return;
     const changed=!!owner;
+    failures.length=0;
     owner=id;
     clear();
     if(changed){
@@ -69,7 +116,7 @@
   }
   let channel;
   try{channel=new BroadcastChannel('sss-data-changed')}catch{}
-  if(channel)channel.onmessage=clear;
+  if(channel)channel.onmessage=e=>invalidate(e.data);
   async function request(input,init){
     const path=new URL(input.url||input,location.href).pathname;
     const method=init?.method||input.method||'GET';
@@ -81,10 +128,11 @@
     const deskRead=path.endsWith('/sss_trade_desk')&&body?.p&&!Object.keys(body.p).length;
     const status=path.endsWith('/sss-limit-order')&&body?.command==='status';
     const tossStatus=path==='/rest/v1/rpc/sss_toss_refresh' && body?.p_request===false;
-    const result=await fetch(input,init);
+    const result=await requestWithRecovery(input,init,method,path);
     if(write&&!deskRead&&!status&&!tossStatus&&result.ok){
-      clear();
-      try{channel?.postMessage('reset')}catch{}
+      const scope=investmentTables.has(path.split('/')[3])||path==='/rest/v1/rpc/sss_submit_trade'?'investment':'reset';
+      invalidate(scope);
+      try{channel?.postMessage(scope)}catch{}
     }
     return result;
   }
@@ -168,5 +216,5 @@
     function stop(){observer.disconnect();clearTimeout(timer)}
     observer.observe(row);
   }
-  window.SssRuntime={read,clear,identify,request,swap,measureHoldings,get epoch(){return generation}};
+  window.SssRuntime={diagnostics:()=>failures.map(row=>({...row})),read,clear,identify,request,swap,measureHoldings,get epoch(){return generation}};
 })();

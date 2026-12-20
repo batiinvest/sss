@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
-const html=fs.readFileSync(require.resolve('../app.html'),'utf8');
+const html=require('./page-source.cjs')('app.html');
 test('installed and mobile web share the three Safari instructions',()=>{
  assert.match(html,/by\('Setup'\).hidden=false/);
  const steps=html.match(/<ol id="pwaApple"[^>]*>(.*?)<\/ol>/)[1];

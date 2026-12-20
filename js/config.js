@@ -26,11 +26,27 @@ const sharedRuntime = (()=>{try{return window.parent?.SssRuntime}catch{return nu
 const sb = sharedRuntime?.client || createClient(SUPABASE_URL, SUPABASE_ANON,
   sharedRuntime ? {global:{fetch:sharedRuntime.request}} : undefined);
 if(sharedRuntime && window===window.parent)sharedRuntime.client=sb;
+// A missing module must not leave an empty page after a release.
+if(typeof window!=='undefined' && window.addEventListener){
+  window.addEventListener('error',event=>{
+    if(event.target?.tagName!=='SCRIPT'||!document.body||document.getElementById('moduleFailure'))return;
+    const panel=document.createElement('div'), button=document.createElement('button');
+    panel.id='moduleFailure';
+    panel.className='warn-banner';
+    panel.setAttribute('role','alert');
+    panel.style.cssText='position:fixed;inset:10px 10px auto;z-index:2147483647';
+    button.className='btn';button.textContent='다시 열기';
+    button.onclick=()=>location.reload();
+    panel.append('화면 파일을 불러오지 못했습니다. 연결을 확인하세요. ',button);
+    document.body.prepend(panel);
+  },true);
+}
+const readPolicy=Object.freeze({prices:30000,profile:600000,history:1800000});
 function sharedRead(key,ms,load){
   return sharedRuntime ? sharedRuntime.read(key,ms,load) : load();
 }
 function displayPrices(codes,load){
-  return sharedRead('prices:'+Array.from(new Set(codes)).sort().join(','),30000,async()=>{
+  return sharedRead('prices:'+Array.from(new Set(codes)).sort().join(','),readPolicy.prices,async()=>{
     const rows=await load();
     if(codes.length&&!Object.keys(rows).length)return null;
     return rows;
@@ -273,10 +289,13 @@ async function doLogout() {
 }
 
 // ── 관리자 확인
+function isAdminEmail(email){
+  return !!email && ADMIN_EMAILS.includes(email);
+}
 async function isAdmin() {
   const { data } = await sb.auth.getSession();
   const email = data?.session?.user?.email || '';
-  return ADMIN_EMAILS.includes(email);
+  return isAdminEmail(email);
 }
 
 // ── 현재 로그인 멤버 (세션 내 캐싱)
@@ -284,7 +303,7 @@ let _currentMember = undefined;
 
 async function getCurrentMember() {
   if (_currentMember !== undefined && !sharedRuntime) return _currentMember;
-  return sharedRead('profile',600000,lookupMember);
+  return sharedRead('profile',readPolicy.profile,lookupMember);
 }
 async function lookupMember(){
   const { data } = await sb.auth.getSession();

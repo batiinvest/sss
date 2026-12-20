@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const read = file => fs.readFileSync(require('node:path').join(__dirname,'..',file),'utf8');
 
 test('admin navigation uses the menu page and provides all eight tools', () => {
-  const app = read('app.html');
+  const app = require('./page-source.cjs')('app.html');
   assert.match(app,/id="adminTab" data-admin-only hidden onclick="loadPage[(]'more[?]section=admin'/);
   assert.doesNotMatch(app,/mobileAdminMenu|매매 승인/);
   assert.match(app,/adminMenu .* && !currentUserIsAdmin/);
@@ -15,7 +15,7 @@ test('admin navigation uses the menu page and provides all eight tools', () => {
 });
 
 test('management counts open orders consistently and offers no approval actions', () => {
-  const desk = read('members.html');
+  const desk = require('./page-source.cjs')('members.html');
   assert.doesNotMatch(desk,/승인 및 실주문|button[(]'approve'|button[(]'reject'/);
   assert.match(desk,/sendOrder[(][{]mode:'member'/);
   assert.match(desk,/sss_free_budget/);
@@ -31,20 +31,20 @@ test('management counts open orders consistently and offers no approval actions'
 });
 
 test('overview compares aggregated positions and rejects missing or extra quotes',()=>{
-  const ctx={};vm.runInNewContext(read('js/admin-overview.js'),ctx);
+  const ctx={};vm.runInNewContext(read('js/utils/portfolio.js')+read('js/admin-overview.js'),ctx);
   const values=[1,3].map(quantity=>({positions:[{stock_code:'A',quantity}]}));
-  assert.equal(ctx.adminQuantityMatch(values,{A:{quantity:4}}),true);
-  assert.equal(ctx.adminQuantityMatch(values,{A:{quantity:3}}),false);
-  assert.equal(ctx.adminQuantityMatch(values,{A:{quantity:4},B:{quantity:2}}),false);
-  assert.equal(ctx.adminQuantityMatch([],null),false);
+  assert.equal(ctx.portfolioQuantityMatch(values,{A:{quantity:4}}),true);
+  assert.equal(ctx.portfolioQuantityMatch(values,{A:{quantity:3}}),false);
+  assert.equal(ctx.portfolioQuantityMatch(values,{A:{quantity:4},B:{quantity:2}}),false);
+  assert.equal(ctx.portfolioQuantityMatch([],null),false);
 });
 test('unavailable data does not turn into zero orders or a balanced account',async()=>{
   const els={},doc={createElement:()=>({}),getElementById(key){return els[key]??={classList:{toggle(){}},replaceChildren(...rows){this.rows=rows}}}};
   const ctx={canShowAdminMenu:()=>true,navigator:{onLine:true},fetchMembers:async()=>[{is_active:true}],
-    fetchTradePositions:async()=>[],fetchAllTrades:async()=>[],fetchSchedules:async()=>[],
+    fetchTradePositions:async()=>[],fetchAllTrades:async()=>[],fetchNextScheduleDate:async()=>null,
     readLedgerRows:async()=>[],SSSFeeAutomation:require('../js/fees-auto.js'),
     sb:{rpc:async()=>({error:true})}};
-  vm.runInNewContext(read('js/admin-overview.js'),ctx);
+  vm.runInNewContext(read('js/utils/portfolio.js')+read('js/admin-overview.js'),ctx);
   await ctx.setupAdminOverview(doc);
   assert.deepEqual(els.queueRows.rows.map(row=>row.textContent),['토스 연동 조회 실패','주문 조회 실패','예정된 일정 없음']);
   assert.equal(els.people.textContent,'1명');
@@ -56,13 +56,13 @@ test('unavailable data does not turn into zero orders or a balanced account',asy
 
 test('non-admin views do not bind controls or start administrator reads',()=>{
   const ctx={canShowAdminMenu:()=>false,currentUserIsAdmin:false};
-  vm.runInNewContext(read('js/admin-overview.js')+read('js/admin-operations.js'),ctx);
+  vm.runInNewContext(read('js/utils/portfolio.js')+read('js/admin-overview.js')+read('js/admin-operations.js'),ctx);
   ctx.setupAdminOverview(null);
   ctx.setupOperations(true);
 });
 
 test('dashboard counts both live states and flags a delayed matching balance',()=>{
-  const ctx={};vm.runInNewContext(read('js/admin-overview.js'),ctx);
+  const ctx={};vm.runInNewContext(read('js/utils/portfolio.js')+read('js/admin-overview.js'),ctx);
   const orders=ctx.adminOrderSummary({admin:true,items:['pending','approved','filled','closed'].map(state=>({state}))});
   assert.equal(orders.count,2);
   assert.throws(()=>ctx.adminOrderSummary({admin:false,items:[]}));
@@ -89,13 +89,13 @@ test('refresh coalesces duplicate clicks, routes to read-only screens and rechec
   let allowed=true,requests=0,route='';
   const ctx={canShowAdminMenu:()=>allowed,loadPage:path=>route=path,navigator:{onLine:true},
     fetchMembers:async()=>[],fetchTradePositions:async()=>[],fetchAllTrades:async()=>[],
-    fetchSchedules:async()=>[{event_date:'2099-12-15'},{event_date:'2099-01-20'}],
+    fetchNextScheduleDate:async()=>'2099-01-20',
     readLedgerRows:async()=>[],SSSFeeAutomation:require('../js/fees-auto.js'),
     sb:{rpc:async name=>{
       requests++;
       return {data:name==='sss_trade_desk'?{admin:true,items:[{state:'approved'}]}:{checked:new Date().toISOString(),prices:{}}};
     }}};
-  vm.runInNewContext(read('js/admin-overview.js'),ctx);
+  vm.runInNewContext(read('js/utils/portfolio.js')+read('js/admin-overview.js'),ctx);
   const first=ctx.setupAdminOverview(doc);
   await fields.retryOps.onclick();
   await first;

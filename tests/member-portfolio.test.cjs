@@ -11,7 +11,7 @@ function read(file) {
 }
 
 test('member portfolio page keeps valid inline JavaScript', () => {
-  const html = read('members.html');
+  const html = require('./page-source.cjs')('members.html');
   const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
     .map(match => match[1])
     .filter(code => code.trim());
@@ -22,7 +22,7 @@ test('member portfolio page keeps valid inline JavaScript', () => {
 });
 
 test('member cards expose live valuation and accessible holding details', () => {
-  const html = read('members.html');
+  const html = require('./page-source.cjs')('members.html');
   const css = read('css/style.css');
 
   assert.match(html, /js\/services\/price-service\.js\?v=/);
@@ -44,7 +44,7 @@ test('member cards expose live valuation and accessible holding details', () => 
 });
 
 test('missing prices stay visibly pending instead of using cost as market value', () => {
-  const html = read('members.html');
+  const html = require('./page-source.cjs')('members.html');
 
   assert.match(html, /평가 대기/);
   assert.match(html, /현재가 미확인/);

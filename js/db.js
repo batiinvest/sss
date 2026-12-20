@@ -37,6 +37,10 @@ function readLedgerRows(table, columns, date) {
 
 // ── 멤버
 async function fetchMembers(opts = {}) {
+  if(typeof sharedRead==='function' && !opts.direct && opts.strict){
+    const key=opts.includeInactive?'members:all':'members:active';
+    return sharedRead(key,0,()=>fetchMembers({...opts,direct:true}));
+  }
   let query = sb.from('members').select('*');
   if (!opts.includeInactive) query = query.eq('is_active', true);
   const { data, error } = await query.order('joined_at');
@@ -342,6 +346,13 @@ async function fetchStockPrices() {
 }
 
 // ── 일정
+async function fetchNextScheduleDate(today){
+  const {data,error}=await sb.from('schedules').select('event_date')
+    .gte('event_date',today).order('event_date').limit(1);
+  if(error)throw error;
+  return data?.[0]?.event_date||null;
+}
+
 async function fetchSchedules(opts = {}) {
   return readAllRows(()=>sb.from('schedules').select('*',{count:'exact'}).order('event_date',{ascending:true}));
 }
@@ -361,14 +372,29 @@ async function submitSchedules(payloads) {
   return data || [];
 }
 
-async function updateSchedule(id, payload) {
-  const { data, error } = await sb.from('schedules').update(payload).eq('id', id).select().single();
+// Compare original values in the UPDATE itself, including nullable fields.
+function matchOriginal(query,original,fields){
+  for(const field of fields){
+    if(!Object.hasOwn(original,field))continue;
+    const value=original[field];
+    query=value===null?query.is(field,null):query.eq(field,value);
+  }
+  return query;
+}
+async function updateSchedule(id, payload, original) {
+  let query=sb.from('schedules').update(payload).eq('id', id);
+  if(original)query=matchOriginal(query,original,Object.keys(payload));
+  const { data, error } = await query.select().maybeSingle();
+  if(!error&&!data)throw Error('다른 사용자가 일정을 변경했습니다. 다시 조회한 후 수정하세요.');
   if (error) throw new Error(error.message);
   return data;
 }
 
-async function deleteSchedule(id) {
-  const { error } = await sb.from('schedules').delete().eq('id', id);
+async function deleteSchedule(id, original) {
+  let query=sb.from('schedules').delete().eq('id', id);
+  if(original)query=matchOriginal(query,original,['title','category','event_date','event_time','location','description']);
+  const { data,error } = await query.select('id').maybeSingle();
+  if(!error&&!data)throw Error('일정이 변경되어 삭제하지 않았습니다. 다시 조회하세요.');
   if (error) throw new Error(error.message);
 }
 

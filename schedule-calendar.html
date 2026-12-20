@@ -242,11 +242,11 @@ try { window.supabase=window.parent.supabase; } catch {}
 if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
 </script>
 <script src="js/study-tools.js?v=20261219.5"></script>
-<script src="js/config.js?v=cd704884c21f"></script>
+<script src="js/config.js?v=34caac0d3145"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
-<script src="js/db.js?v=2fba109d6be2"></script>
+<script src="js/db.js?v=5218a9f53e82"></script>
 <script src="js/schedule-shared.js?v=a9d378950d41"></script>
 <script>
 // ← 공통 변수는 js/schedule-shared.js 참조
@@ -1268,6 +1268,7 @@ function isScheduleFormDirty() {
   return Boolean(formInitialState) && getScheduleFormState() !== formInitialState;
 }
 
+let originalSchedule;
 function openForm(prefill={}) {
   if(!scheduleAdmin)return;
   if (!scheduleDataReady) {
@@ -1275,6 +1276,7 @@ function openForm(prefill={}) {
     return;
   }
   formReturnFocus = document.activeElement;
+  originalSchedule={...prefill};
   editingScheduleId = prefill.id || null;
   const eventSelect = document.getElementById('s-event-type');
   const cycleOption = eventSelect.querySelector('option[value="cycle"]');
@@ -1385,6 +1387,7 @@ async function saveSchedule(event) {
     }
   }
   const btn = document.getElementById('saveScheduleBtn');
+  if(btn.disabled)return;
   btn.textContent = saveAsSeries ? '스터디 저장 중...' : '저장 중...';
   btn.disabled = true;
 
@@ -1403,7 +1406,8 @@ async function saveSchedule(event) {
     if(fixedVenue && previousSchedule && previousSchedule.location!==location && !isScheduleFormDirty()){
       const {data,error}=await sb.from('schedules').update({location})
         .eq('id',previousSchedule.id).eq('event_date',previousSchedule.event_date)
-        .eq('category',previousSchedule.category).select('id,location').single();
+        .eq('category',previousSchedule.category)
+        .filter('location',previousSchedule.location==null?'is':'eq',previousSchedule.location??'null').select('id,location').single();
       if(error||data?.location!==location)throw Error('장소를 저장하지 못했습니다. 일정을 다시 확인하세요.');
       previousSchedule.location=data.location;
       closeForm(true);
@@ -1443,7 +1447,7 @@ async function saveSchedule(event) {
         }
       }
       try {
-        await updateSchedule(editingScheduleId, payload);
+        await updateSchedule(editingScheduleId, payload, originalSchedule);
       } catch (updateError) {
         if (reopenedDoneRows) {
           const { error: rollbackError } = await sb.from('presentations')
@@ -1635,7 +1639,7 @@ async function confirmDelete(id) {
       if (error) throw error;
       historyDetached = true;
     }
-    await deleteSchedule(id);
+    await deleteSchedule(id,s);
     scheduleDeleted = true;
     schedules = await fetchSchedules({ strict: true });
     presentations = await reloadPresentations({ strict: true });

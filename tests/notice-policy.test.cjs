@@ -27,7 +27,7 @@ test('relative time boundaries',()=>{
  assert.equal(policy.elapsed(now-3600000,now),'1시간 전');assert.equal(policy.elapsed(now-day,now),'1일 전');
 });
 test('dialog controls exist once and inline scripts parse',()=>{
- const html=fs.readFileSync(require.resolve('../app.html'),'utf8');
+ const html=require('./page-source.cjs')('app.html');
  for(const [,code] of html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(code);
  for(const [,name] of html.matchAll(/noticeEl\('([^']+)'\)/g))assert.equal(html.split('id="notice'+name+'"').length,2,name);
 });

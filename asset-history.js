@@ -186,7 +186,7 @@
     busy=true;
     try {
       const load=()=>sb.rpc('sss_daily_assets');
-      const {data,error}=await (!failed&&typeof sharedRead==='function'?sharedRead('history',1800000,load):load());
+      const {data,error}=await (!failed&&typeof sharedRead==='function'?sharedRead('history',readPolicy.history,load):load());
       if (error || !Array.isArray(data)) throw Error();
       const seen=new Set();
       for(const row of data){

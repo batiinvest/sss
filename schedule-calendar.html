@@ -11,7 +11,7 @@
 <style>html:not(.can-schedule) :is(button[onclick*="openForm("],button[onclick*="editSchedule("],button[onclick*="confirmDelete("],#detailEditBtn,#detailDeleteBtn){display:none!important}</style>
   <link rel="stylesheet" href="study.css?v=20261216.1">
 <link rel="stylesheet" href="study-overview.css?v=20261218.12">
-<script src="js/study-overview.js?v=20261218.12"></script>
+<script src="js/study-overview.js?v=20261220.7"></script>
 <style>
  .studyMenu{border:1px solid var(--border);border-radius:14px;padding:0 12px;margin:10px 0;background:var(--surface);color:inherit}
  .studyMenu summary{font-size:14px;font-weight:650;padding:13px 0;cursor:pointer;list-style:none}
@@ -952,7 +952,7 @@ function renderRecords(archive,list,roster) {
       escapeHtml(getRenderedScheduleTitle(s,talks))+'</strong><small>종료</small><span aria-hidden="true">›</span></span>'+lines+'</button>';
   }).join('');
   if(!list.length)content.textContent='조건에 맞는 지난 일정이 없습니다.';
-  if(rows.length)content.insertAdjacentHTML('afterbegin','<p>발표 이후 수익률 · 최근 저장 시세 기준<br>기준가 또는 시세가 없으면 — 로 표시합니다.</p>');
+  if(rows.length)content.insertAdjacentHTML('afterbegin','<details class="info-note"><summary>ⓘ 수익률 기준</summary>발표 이후 최근 저장 시세 기준입니다. — 표시는 기준가 또는 시세가 없는 경우입니다.</details>');
   content.onclick=e=>{
     const row=e.target.closest('button[data-event]');
     if(row)showDetail(row.dataset.event,e);
@@ -1810,7 +1810,7 @@ async function loadPlannedItems(scheduleId, s) {
   });
   listEl.appendChild(details);
   if(rates.length){
-    details.insertAdjacentHTML('afterbegin','<p class="muted" style="font-size:12px;margin-bottom:8px">발표 이후 수익률 · 최근 저장 시세 기준</p>');
+    details.insertAdjacentHTML('afterbegin','<details class="info-note"><summary>ⓘ 수익률 기준</summary>발표 이후 최근 저장 시세 기준입니다. — 표시는 기준가 또는 시세가 없는 경우입니다.</details>');
     fillRecordRates(details,rates);
   }
 }

@@ -11,6 +11,7 @@
   const byId=id=>document.getElementById(id);
   const color=v=>v>0?'positive':v<0?'negative':'';
   const note=s=>'<p class="viz-note">'+esc(s)+'</p>';
+  const help=s=>'<details class="info-note"><summary>ⓘ 계산 기준</summary>'+esc(s)+'</details>';
   const change=(a,b)=>(b-a)/a*100;
   let history=[],principal=0,compare=false,period='30',allocation=false,selectedKey='',failed=false;
   function series(rows,compare,period,today){
@@ -42,7 +43,7 @@
       '<strong>전체보다 내 자산 증가율이 높았던 날</strong>'+
       '<b>'+stats.ahead+' / '+stats.count+'일</b>'+
       '<span>최대 낙폭</span><span>나 '+pct(stats.mineDrop)+' · 전체 '+pct(stats.fundDrop)+'</span></section>'+
-      note('첫날 이후 공통 기록일만 집계합니다. 최대 낙폭은 기간 중 이전 최고 자산 대비 가장 큰 하락률입니다. 입출금도 반영됩니다.');
+      help('첫날 이후 공통 기록일만 집계합니다. 최대 낙폭은 기간 중 이전 최고 자산 대비 가장 큰 하락률입니다. 입출금도 반영됩니다.');
   }
   function months(rows,today){
     const groups=new Map(),out=[];
@@ -184,7 +185,7 @@
     el.innerHTML=
       (full.length?note('완료 월 중 상승 '+wins+'/'+full.length+'개월 ('+(100*wins/full.length).toFixed(0)+'%) · 최고 '+ranks[0].key+' '+pct(ranks[0].value)+' · 최저 '+ranks.at(-1).key+' '+pct(ranks.at(-1).value)):note('월말 기록이 쌓이면 상승 월 비율과 최고·최저 월을 표시합니다.'))+
       bars(items.map(i=>({...i,label:i.key.replace('-','.')+(i.full?'':' · 부분 집계'),meta:md(i.from)+' ~ '+md(i.to)+'　'+signed(i.amount)})),pct)+
-      note('전월 말 대비 총자산 변동 · 입출금 포함. 부분 집계는 표시된 두 날짜 기준이며 월 통계에서 제외됩니다.');
+      help('전월 말 대비 총자산 변동 · 입출금 포함. 부분 집계는 표시된 두 날짜 기준이며 월 통계에서 제외됩니다.');
   }
   function group(snapshot,members){
     const names=new Map(members.map(m=>[String(m.id),m.name]));
@@ -212,7 +213,7 @@
       el.insertAdjacentHTML('beforeend',note('전체 종목의 현재가와 참여자 정보를 확인한 뒤 표시합니다.'));return;
     }
     if(!allocation){
-      el.insertAdjacentHTML('beforeend',note('전체 보유 종목 기준 · 확정손익 제외')+(groups.length?bars(groups,signed):note('보유 종목이 없습니다.')));
+      el.insertAdjacentHTML('beforeend',help('전체 보유 종목 기준 · 확정손익 제외')+(groups.length?bars(groups,signed):note('보유 종목이 없습니다.')));
       return;
     }
     const rows=snapshot.allocations;
@@ -258,7 +259,7 @@
       const price=Number(prices[r.stock_code]?.price),base=Number(r.price_at);
       return {label:r.stock_name,meta:r.member_name,value:price>0&&base>0?change(base,price):null};
     }).filter(i=>finite(i.value)).sort((a,b)=>b.value-a.value);
-    el.innerHTML=note('추천 기준가 대비 현재가 · 자동 연장은 기존 기준가 유지')+
+    el.innerHTML=help('추천 기준가 대비 현재가 · 자동 연장은 기존 기준가 유지')+
       bars(items.map(i=>({...i,label:(items.findIndex(x=>x.value===i.value)+1)+'위　'+i.label})),pct)+
       (items.length<rows.length?note('가격 미확인 '+(rows.length-items.length)+'건 제외'):'');
   }

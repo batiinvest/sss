@@ -46,7 +46,8 @@ globalThis.StudyOverview=(()=>{
     document.getElementById('studyReportTitle').textContent='발표 성과 · '+all.n+'건';
     document.getElementById('studyReportRate').textContent=all.valid?'평균 '+avg(all):'';
     panel.innerHTML=all.n?'<div class="studyNumbers"><div>평균 수익률<b class="'+tone(all)+'">'+avg(all)+'</b></div><div>상승 비율<b>'+(all.valid?(100*all.positive/all.valid).toFixed(1)+'%':'—')+'</b></div><div>산출 대상<b>'+all.valid+'건</b></div></div>'+
-      '<p>선택 조건의 완료 발표 기준 · 발표일 기준가 대비 현재가 등락률의 단순 평균입니다. 자동 가격은 수정종가를 사용합니다. 기타 발표와 가격 미확인 '+(all.n-all.valid)+'건은 수익률에서 제외했습니다.</p>'+
+      '<details class="info-note"><summary>ⓘ 평균 수익률 기준</summary>완료 발표의 발표일 기준가 대비 현재가 등락률을 단순 평균합니다. 자동 가격은 수정종가를 사용합니다.</details>'+
+      (all.n>all.valid?'<p>기타 발표·가격 미확인 '+(all.n-all.valid)+'건 제외</p>':'')+
       '<h3>발표자별 횟수와 평균 수익률</h3>'+breakdown(members)+
       (sectors.length?'<h3>산업 분석 주제별 성과</h3>'+breakdown(sectors):''):'<p>선택한 조건에 완료된 발표가 없습니다.</p>';
   }

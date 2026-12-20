@@ -30,9 +30,10 @@ function setupTossRefresh() {
       const stamp=new Date(data.checked_at).toLocaleString('ko-KR',{
         timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'
       });
-      status.textContent='마지막 매매 조회 '+stamp+' · 매일 20:30 자동 조회';
+      document.getElementById('tradeSyncDetail').textContent='마지막 매매 조회 '+stamp+' · 매일 20:30 자동 조회';
+      status.textContent=globalThis.SssPerformance?.freshness(data.checked_at,'toss')?'매매내역 갱신 지연':'';
     } catch {
-      if (!bar.hidden) status.textContent='조회 상태를 확인할 수 없습니다. 잠시 후 다시 시도하세요.';
+      bar.hidden=false;status.textContent='조회 상태를 확인할 수 없습니다. 잠시 후 다시 시도하세요.';
     } finally {button.disabled=false;}
   }
   button.onclick=()=>update(true);

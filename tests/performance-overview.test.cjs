@@ -1,6 +1,23 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const ctx={};vm.runInNewContext(require('fs').readFileSync(require.resolve('../invest.js'),'utf8'),ctx);
 const api=ctx.SssPerformance;
+test('closed days retain the previous session but never a prior stale quote',()=>{
+ const check=(price,now)=>api.freshness(price+'+09:00','quote',Date.parse(now+'+09:00'));
+ assert.equal(check('2026-12-18T15:30','2026-12-20T12:00'),'');
+ assert.equal(check('2026-12-17T15:30','2026-12-20T12:00'),'지연');
+ assert.equal(check('2026-12-24T15:30','2026-12-28T09:15'),'');
+ assert.equal(check('2026-12-24T15:30','2026-12-28T09:31'),'지연');
+ assert.equal(check('2026-12-30T15:30','2027-01-04T10:15'),'');
+ assert.equal(check('2027-02-05T15:30','2027-02-09T14:00'),'');
+ assert.equal(check('2027-02-05T12:00','2027-02-09T14:00'),'지연');
+});
+test('only missing and stale prices appear in normal view',()=>{
+ const now=Date.parse('2026-12-20T12:00+09:00');
+ const prices={a:{price:100,updatedAt:'2026-12-18T15:30+09:00'},b:{price:90,updatedAt:'2026-12-17T15:30+09:00'}};
+ const warning=(...codes)=>api.quoteWarning(codes.map(stock_code=>({stock_code})),prices,now);
+ assert.equal(warning('a'),'');
+ assert.equal(warning('a','b','c'),'시세 미확인 1건 · 시세 지연 1건');
+});
 test('KST day comparison requires previous calendar day and preserves zero',()=>{
  const now=Date.parse('2026-12-17T15:00:01Z');
  assert.equal(api.prior([{day:'2026-12-16',mine:4}],7,now),null);

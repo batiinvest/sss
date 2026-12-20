@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 홈</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261220.6">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261220.7">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
 <link rel="stylesheet" id="appearance" href="appearance.css?v=20261213.14a">
 <script>
@@ -246,7 +246,7 @@ html.mask-home #myStocks .trend-fold{display:none}
   <div class="topbar desktop-home-dashboard">
     <div>
       <h1 class="page-title">홈</h1>
-      <div class="updated" id="updatedAt">불러오는 중...</div>
+      <div class="updated" id="updatedAt" hidden>불러오는 중...</div>
     </div>
     <button type="button" class="desk-lookup" onclick="window.parent.openGlobalSearch()">종목 검색</button>
     <div class="btn-row topbar-actions">
@@ -308,7 +308,7 @@ html.mask-home #myStocks .trend-fold{display:none}
 
   <div id="tossRefreshBar" hidden>
     <div style="display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:8px 0 14px">
-      <span id="tossRefreshStatus" role="status" class="updated"></span>
+      <details class="info-note"><summary>ⓘ 매매 조회 정보</summary><span id="tradeSyncDetail"></span></details><span id="tossRefreshStatus" role="status" class="updated"></span>
       <button class="btn" type="button" id="tossRefreshButton">매매내역 새로고침</button>
     </div>
   </div>
@@ -378,7 +378,7 @@ html.mask-home #myStocks .trend-fold{display:none}
 
   <div class="card top-picks-card desktop-home-dashboard">
     <div class="card-head">
-      <div class="card-title">이번 달 탑픽 <span id="priceUpdated" style="font-size:11px;color:var(--muted);font-weight:400;"></span></div>
+      <div class="card-title">이번 달 탑픽 <span hidden id="priceUpdated" style="font-size:11px;color:var(--muted);font-weight:400;"></span></div>
       <div style="display:flex;align-items:center;gap:8px;">
         <a href="picks.html?view=ideas" style="font-size:12px;color:#185fa5;text-decoration:none;">전체 →</a>
       </div>
@@ -446,7 +446,7 @@ html.mask-home #myStocks .trend-fold{display:none}
     <div id="portfolioDonut" role="img" aria-label="주식과 현금 비중"></div>
     </div>
     <span id="portfolioHoldingCount"></span>
-      <p class="portfolio-price-note" id="portfolioPriceCoverage">가격 기준 시각 확인 중</p>
+      <p class="portfolio-price-note" role="status" id="portfolioPriceCoverage" hidden></p>
   <section class="rank-summary" id="homeScore" hidden>
     <div class="score-head"><h2>내 수익률 순위</h2><span id="homeRank"></span></div>
     <dl id="homeRates"></dl>
@@ -520,21 +520,21 @@ if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@s
 </script>
 <script src="js/home-insights.js?v=7383728f570a"></script>
 <script src="js/view-state.js?v=1c3e48cf9a3f"></script>
-<script src="study-charts.js?v=eaa94093e8fe"></script>
+<script src="study-charts.js?v=d8ae4d3ccac8"></script>
 <script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/portfolio.js?v=70c71890798e"></script>
-<script src="invest.js?v=20261218.8"></script>
+<script src="invest.js?v=20261220.7"></script>
 <script src="asset-history.js?v=90e3e37b11d3"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
 <script src="js/db.js?v=2fba109d6be2"></script>
 <script src="js/schedule-shared.js?v=a9d378950d41"></script>
 <script src="js/modal-pick.js?v=20261219.5"></script>
 <script src="js/modal-pres.js?v=20261127.1"></script>
-<script src="js/toss-refresh.js?v=20261212.1"></script>
+<script src="js/toss-refresh.js?v=20261220.7"></script>
 <script>
 let currentPicks   = [];
 let currentMembers = [];
@@ -949,8 +949,6 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}, valuations
     account.totalReturnRate,account.initialAmount,owner.base_amount,account.cash,account.totalCost,
     positions.map(p=>[p.stock_code,p.stock_name,p.quantity,p.buyPrice,p.returnRate,p.hasLivePrice,p.currentPrice])]);
   if(!box.hidden && box.viewKey===viewKey && box.querySelector('.own-list')){
-    const quote=box.querySelector('.quote-time');
-    if(quote)quote.textContent=portfolioPriceAsOf(positions,globalPriceMap||{});
     globalThis.SssPerformance?.status(box.querySelector('#syncTimes'),positions,globalPriceMap);
     globalThis.SssHistory?.refresh();
     return;
@@ -959,9 +957,9 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}, valuations
   const result=priced?'누적 손익 <span class="profit-won">'+sign+won(account.totalProfit)+'</span>  (<span class="profit-rate">'+pct(account.totalReturnRate)+'</span>)':'시세와 잔액을 확인하고 있습니다';
   const tone=priced && account.totalProfit ? (account.totalProfit>0?' gain':' loss') : '';
   box.innerHTML='<header><h2 id="ownTitle">'+escapeHtml(me.name||'회원')+'님의 투자 자산</h2><button type="button">내 거래 내역 ›</button>' +
-    '<div class="own-total"><span>'+(priced?won(account.totalAsset):'평가 대기')+'</span><button type="button" data-mask class="eye-toggle" aria-label="홈 금액 숨기기"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3L21 21"/></svg></button></div><div class="own-result'+tone+'">'+result+'</div>'+
+    '<div class="own-total"><span>'+(priced?won(account.totalAsset):'평가 대기')+'</span><button type="button" data-mask class="eye-toggle" aria-label="홈 금액 숨기기"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3L21 21"/></svg></button><button type="button" class="quote-info" aria-expanded="false" aria-controls="syncDetail" aria-label="시세 정보" onclick="const panel=document.getElementById(&quot;syncDetail&quot;);panel.hidden=!panel.hidden;this.setAttribute(&quot;aria-expanded&quot;,String(!panel.hidden))">ⓘ</button></div><div class="own-result'+tone+'">'+result+'</div>'+
     '<div id="dayChange" data-value="'+(priced?account.totalAsset:'')+'">전일 기록 확인 중</div><div id="syncTimes" class="syncTimes"></div>'+
-    (positions.length?'<small class="quote-time">'+escapeHtml(portfolioPriceAsOf(positions,globalPriceMap||{}))+'</small>':'')+
+    '<small id="syncDetail" class="quote-time" hidden></small>'+
     '<dl class="asset-facts"><div><dt>투자 원금</dt><dd>'+won(account.initialAmount)+'</dd></div>' +
     '<div><dt>배정 예수금</dt><dd>'+(owner.base_amount==null?'—':won(account.cash))+'</dd></div>' +
     '<div><dt>매수 금액</dt><dd>'+won(account.totalCost)+'</dd></div></dl><div id="myTrend" class="asset-trend"></div></header>' +
@@ -1205,8 +1203,9 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
     throw Error('참여자별 자산 합계 불일치');
   const countEl = document.getElementById('portfolioHoldingCount');
   countEl.textContent = '참여자 '+context.members.length+'명 · 보유 '+snapshot.allocations.filter(row=>row.type==='holding').length+'종목';
-  coverageEl.textContent = portfolioPriceAsOf(snapshot.positions, prices) +
-    (snapshot.hasCompletePricing ? '' : ` · 가격 미확인 ${snapshot.holdingCount - snapshot.priceMatchedCount}건`);
+  coverageEl.textContent=globalThis.SssPerformance?.quoteWarning(snapshot.positions,prices)||'';
+  coverageEl.hidden=!coverageEl.textContent;
+  countEl.title=portfolioPriceAsOf(snapshot.positions,prices);
 
   const fundAssetEl = document.getElementById('totalAsset');
   const fundProfitEl = document.getElementById('totalProfit');

@@ -355,6 +355,15 @@ html:root{--panel-pad:clamp(12px,4vw,18px);--action-tint:rgba(82,141,220,.12)}
 .main .viz-comparison{justify-content:space-between;font-variant-numeric:tabular-nums}
 .main .viz-comparison span:first-of-type{border-top:1px solid var(--border);padding-top:8px;flex-basis:100%}
 #pickMissing summary{cursor:pointer;padding-block:8px}
+body #myStocks header .quote-info{min-width:44px;min-height:44px;font-size:20px;color:#dceaff;padding:0;margin:0;background:none}
+body #myStocks #syncDetail[hidden],.syncTimes[hidden],#portfolioPriceCoverage[hidden],#updatedAt[hidden],#priceUpdated[hidden]{display:none!important}
+.info-note{min-width:0;font-size:13px;line-height:1.55;overflow-wrap:anywhere;color:var(--muted);font-weight:400}
+.info-note summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600;color:var(--text)}
+.info-note summary::-webkit-details-marker{display:none}
+.info-note[open]{padding-bottom:8px}
+.info-note[open] summary{text-decoration:underline;text-underline-offset:4px}
+.member-price-actions .info-note{flex:1}
+#memberPriceStatus:empty,#tossRefreshStatus:empty,.fund-price-note:empty{display:none}
 body .main :is(.card,.fund-box,.viz-box,.mobile-stock-card,.iv-idea,.asset-panel,.home-block,#homeActivity,#portfolioOverview){
   box-shadow:var(--panel-shadow);border-color:var(--border);scroll-margin-top:12px
 }

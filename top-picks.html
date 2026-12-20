@@ -6,12 +6,12 @@
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <script>if(window!==window.parent){document.documentElement.classList.add('in-iframe');}</script>
 <link rel="stylesheet" href="study-charts.css?v=20261217.5">
-<script src="study-charts.js?v=eaa94093e8fe"></script>
+<script src="study-charts.js?v=d8ae4d3ccac8"></script>
 </head>
 <body>
 <div class="layout layout-page"><main class="main">
 <link rel="stylesheet" href="invest.css?v=20261215.8">
-<script src="invest.js?v=20261218.8"></script>
+<script src="invest.js?v=20261220.7"></script>
 <nav class="fund-nav sss-invest" aria-label="투자 메뉴">
 <button data-fund="members"  onclick="navigateToAppRoute('members')">투자 현황</button>
 <button data-fund="ideas" aria-current="page" onclick="navigateToAppRoute('top-picks')">탑픽</button>
@@ -29,7 +29,7 @@
   <p id="ideaNotice" role="status">탑픽을 불러오는 중...</p>
   <details class="viz-box" hidden><summary>탑픽 수익률 순위</summary><div id="pickGraph" class="viz"></div></details>
   <details class="viz-box performance"><summary>역대 탑픽 · 추천자별 성적</summary>
-    <p>전체 기간 · 월 필터와 무관합니다. 직접 추천별 기준가 대비 현재 등락률의 단순 평균입니다. 자동 연장과 가격 미확인 건은 제외합니다.</p>
+    <details class="info-note"><summary>ⓘ 전체 기간 수익률 기준</summary>전체 기간 · 월 필터와 무관합니다. 직접 추천별 기준가 대비 현재 등락률의 단순 평균입니다. 자동 연장과 가격 미확인 건은 제외합니다.</details>
     <div id="ideaHistory">기록 확인 중…</div>
   </details>
   <div id="ideaList" class="investment-card-grid"><div class="sss-loading-card" role="status" aria-label="불러오는 중"></div></div>

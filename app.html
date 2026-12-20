@@ -32,7 +32,7 @@
     }
     ensureSSSTheme(document);
   </script>
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261220.6">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261220.7">
   <script>
     function attachSSSVisual(doc) {
       if (!doc?.head) return;
@@ -503,7 +503,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.19.7';
+const screenBuild='2026.12.20.7';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -551,13 +551,13 @@ function routeFrameSrc(route, freshToken) {
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
   if (['more','members','admin','mypage','index','picks','top-picks'].includes(parsed.page)) params.set('v',screenBuild);
-  else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261219.5');
+  else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261220.7');
   if (freshToken) params.set('v', freshToken);
-  if (parsed.page === 'index') params.set('homeVersion','20261220.6');
+  if (parsed.page === 'index') params.set('homeVersion','20261220.7');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
   if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261217.1');
   if (parsed.page === 'schedule-calendar') params.set('fundVersion','20261220.1');
-  if (parsed.page === 'members') params.set('fundVersion','20261220.6');
+  if (parsed.page === 'members') params.set('fundVersion','20261220.7');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
     ? 'schedule-order'
     : parsed.page;

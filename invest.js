@@ -38,7 +38,7 @@ const SssPerformance=(()=>{
     const total=el.dataset.value;
     const result=prior(rows,total===''?null:Number(total));
     el.textContent=failed?'전일 기록 조회 실패':!total?'전일 대비 평가 대기':!result?'어제 자산 기록 없음':
-      '전일 대비 '+signed(result.diff)+(result.rate==null?'':' ('+pct(result.rate)+')')+' · 어제 '+won(result.previous);
+      '전일 대비 '+signed(result.diff)+(result.rate==null?'':' ('+pct(result.rate)+')');
     el.title='어제 기록 대비 자산 증감입니다. 입출금 및 기준금액 변동이 포함됩니다.';
   }
   function sales(trades,settles,member){
@@ -85,13 +85,44 @@ const SssPerformance=(()=>{
     el.innerHTML=groups.length?renderRows(groups)+'<details '+(open?'open':'')+'><summary>추천 월별 평균 수익률</summary>'+
       renderRows(ideas(rows,prices,true))+'</details>':'직접 추천 기록이 없습니다.';
   }
+  // KST weekdays, including substitute holidays. Review the KASI calendar annually.
+  const closed=new Set([
+    '2026-02-16','2026-02-17','2026-02-18','2026-03-02','2026-05-25','2026-06-03',
+    '2026-08-17','2026-09-24','2026-09-25','2026-10-05',
+    '2027-02-08','2027-02-09','2027-05-03','2027-05-13','2027-07-19',
+    '2027-08-16','2027-09-14','2027-09-15','2027-09-16','2027-10-04','2027-10-11','2027-12-27'
+  ]);
+  const fixed=new Set(['01-01','03-01','05-01','05-05','06-06','07-17','08-15','10-03','10-09','12-25']);
+  function tradingDay(day){
+    const d=new Date(day),iso=d.toISOString().slice(0,10);
+    if(d.getUTCDay()%6===0||closed.has(iso)||fixed.has(iso.slice(5)))return false;
+    // Last weekday of December is the exchange's year-end closure.
+    return !(d.getUTCMonth()===11 && d.getUTCDate()+(d.getUTCDay()===5?3:1)>31);
+  }
   function freshness(time,kind,now=Date.now()){
     const stamp=Date.parse(time),age=now-stamp;
     if(!Number.isFinite(stamp)||age< -300000)return '확인 불가';
-    const k=new Date(now+32400000),minutes=k.getUTCHours()*60+k.getUTCMinutes();
-    const session=k.getUTCDay()%6!==0&&minutes>=570&&minutes<=930;
-    const limit=kind==='quote'&&session?30:1440;
-    return age>limit*60000?'지연':'';
+    if(kind!=='quote')return age>86400000?'지연':'';
+    const local=now+32400000;
+    let day=local-local%86400000;
+    const minutes=(local-day)/60000;
+    const firstSession=new Date(day).toISOString().slice(5,10);
+    const start=['01-02','01-03','01-04'].includes(firstSession)&&
+      !tradingDay(day-86400000)?630:570;
+    if(tradingDay(day)&&minutes>=start&&minutes<=930)return age>1800000?'지연':'';
+    if(minutes<start)day-=86400000;
+    while(!tradingDay(day))day-=86400000;
+    return stamp+32400000<day+900*60000?'지연':'';
+  }
+  function quoteWarning(positions,prices,now=Date.now()){
+    let missing=0,late=0;
+    for(const {stock_code} of positions){
+      const q=prices[stock_code];
+      const result=freshness(q?.updatedAt||q?.updated_at,'quote',now);
+      if(!(Number(q?.price)>0)||result==='확인 불가')missing++;
+      else if(result)late++;
+    }
+    return [missing?'시세 미확인 '+missing+'건':'',late?'시세 지연 '+late+'건':''].filter(Boolean).join(' · ');
   }
   let lastToss, timer;
   function status(el,positions,prices,money){
@@ -99,19 +130,20 @@ const SssPerformance=(()=>{
     clearInterval(timer);
     const checked=money?money.checked:lastToss;
     function paint(){
-      const list=positions.map(p=>prices[p.stock_code]).map(q=>q?.updatedAt||q?.updated_at);
-      const warnings=list.map(t=>freshness(t,'quote')).filter(Boolean);
+      const warning=quoteWarning(positions,prices);
       const toss=money?.unavailable?'조회 실패':freshness(checked,'toss');
       const date=Date.parse(checked);
       const label=Number.isFinite(date)?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(date):'';
-      el.textContent=[warnings.length?'시세 지연·미확인 '+warnings.length+'건':list.length?'시세 '+list.length+'건 확인':'',
-        '토스 '+label+' '+toss].filter(Boolean).join(' · ');
-      el.classList.toggle('delayed',!!(warnings.length||toss));
+      const detail=document.getElementById('syncDetail');
+      if(detail)detail.textContent=[positions.length?portfolioPriceAsOf(positions,prices):'',label?'토스 '+label:''].filter(Boolean).join(' · ');
+      el.textContent=[warning,toss?'토스 '+toss:''].filter(Boolean).join(' · ');
+      el.hidden=!el.textContent;
+      el.classList.toggle('delayed',!el.hidden);
     }
     paint();
     timer=setInterval(()=>{if(!el.isConnected)clearInterval(timer);else if(!document.hidden)paint()},60000);
   }
-  return {prior,compare,sales,salePanel,ideas,ideaPanel,freshness,status,remember(value){lastToss=value}};
+  return {prior,compare,sales,salePanel,ideas,ideaPanel,freshness,quoteWarning,status,remember(value){lastToss=value}};
 })();
 globalThis.SssPerformance=SssPerformance;
 

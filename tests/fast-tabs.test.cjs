@@ -3,6 +3,29 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const code=fs.readFileSync(require.resolve('../fast-tabs.js'),'utf8');
+test('home preserves an unchanged holding and clears it when membership is lost',()=>{
+  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+  const title={},list={querySelector:()=>({after(){}}),append(){}};
+  let writes=0;
+  const box={hidden:true,replaceChildren(){writes++},set innerHTML(value){writes++},
+    querySelector:s=>s==='.own-list'?list:title};
+  const ctx={document:{getElementById:id=>id==='myStocks'?box:null,
+    createElement:()=>({insertAdjacentHTML(){},setAttribute(){},append(){}})},
+    won:String,pct:String,escapeHtml:String,portfolioPriceAsOf:()=>'',globalPriceMap:{}};
+  vm.runInNewContext(html.slice(html.indexOf('function renderMyStocks('),html.indexOf('function nextHomeEvent(')),ctx);
+  const me={id:'a',name:'member',base_amount:100};
+  const position={member_id:'a',quantity:1,stock_code:'000001',currentPrice:110};
+  const render=()=>ctx.renderMyStocks({me},[{memberId:'a',positions:[position]}]);
+  render();render();
+  assert.equal(writes,1);
+  position.quantity=2;
+  render();
+  assert.equal(writes,2);
+  me.is_active=false;
+  render();
+  assert.equal(box.hidden,true);
+  assert.equal(writes,3);
+});
 test('unchanged schedule registration and draft cycle issue reads only',async()=>{
   const ctx={
     getConfigStrict:async key=>key==='presentation_cycles_v1'
@@ -63,15 +86,20 @@ test('failed queries retry and late results cannot cross accounts',async()=>{
 test('only read-only routes can be retained; mutations evict views',async()=>{
   const {api}=start();
   const frame=()=>({validUntil:100,epoch:api.epoch,contentWindow:{location:{href:'x'},sssResume(){}},
-    style:{},classList:{contains:()=>false,add(){}},contentDocument:{querySelectorAll:()=>[],body:{classList:{contains:()=>false}}},
+    style:{cssText:'flex:1'},getBoundingClientRect:()=>({width:375,height:720}),
+    classList:{contains:()=>false,add(){}},contentDocument:{querySelectorAll:()=>[],body:{classList:{contains:()=>false}}},
     removeAttribute(){},remove(){this.removed=true},cloneNode:frame});
   const home=frame();
   const first=api.swap(home,'index','members','members.html',false);
-  assert.equal(home.style.display,'none');
+  assert.equal(home.inert,true);
+  assert.equal(home.style.visibility,'hidden');
+  assert.equal(home.style.width,'375px');
   assert.equal(api.swap(first.next,'members','more','more.html',false),null);
   assert.equal(home.removed,undefined);
   const back=api.swap(first.next,'members','index','index.html',false);
   assert.equal(back.next,home);
+  assert.equal(home.inert,false);
+  assert.equal(home.style.cssText,'flex:1');
   assert.equal(back.saved,true);
   for(const name of ['sss_corporate_actions_version','sss_corporate_positions','sss_corporate_actions_list']){
     await api.request('/rest/v1/rpc/'+name,{method:'POST',body:'{}'});

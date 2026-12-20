@@ -463,7 +463,7 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/admin-overview.js?v=20261218.6"></script>
 <script src="js/study-tools.js?v=20261219.5"></script>
 <script src="js/notice-policy.js?v=20261219.1"></script>
-<script src="fast-tabs.js?v=3787b422f448"></script>
+<script src="fast-tabs.js?v=8f48a80d27f3"></script>
 <script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
@@ -553,7 +553,7 @@ function routeFrameSrc(route, freshToken) {
   if (['more','members','admin','mypage','index','picks','top-picks'].includes(parsed.page)) params.set('v',screenBuild);
   else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261219.5');
   if (freshToken) params.set('v', freshToken);
-  if (parsed.page === 'index') params.set('homeVersion','20261220.1');
+  if (parsed.page === 'index') params.set('homeVersion','20261220.2');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
   if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261217.1');
   if (parsed.page === 'schedule-calendar') params.set('fundVersion','20261220.1');
@@ -636,9 +636,10 @@ function loadPage(route, options = {}) {
     const next=refreshFrame=change.next;
     edited=0;
     if(change.saved){
-      next.contentWindow.focus();
-      syncRouteFromFrame();
+      // swap already verified the URL. Restore appearance before the first paint.
       updateActiveNavigation(parsed.page);
+      window.SssDisplay?.attach(next.contentDocument);
+      next.focus({preventScroll:true});
       // Paint the restored document before starting network work.
       const restoredDoc=next.contentDocument;
       if(parsed.route==='index')globalThis.SssRuntime?.measureHoldings?.(next,navigationStart);

@@ -595,7 +595,7 @@ async function refreshHomeData(showSkeleton,resuming) {
   currentHomeDashboardData = dashboardData;
   renderStudyEvents(dashboardData);
   renderDashboard(dashboardData);
-  renderHomePriorities(dashboardData, null, true);
+  if(!dashboardData.myData)renderHomePriorities(dashboardData, null, true);
   try {
     if(!resuming)await activatePresentationDraftCycle(members, dashboardData.turnData);
   } catch (error) {
@@ -605,7 +605,7 @@ async function refreshHomeData(showSkeleton,resuming) {
 
   currentHomeMyData = null;
   if (me) {
-    const myData = await loadMyDashboardData(me.id);
+    const myData = dashboardData.myData ?? await loadMyDashboardData(me.id);
     currentHomeMyData = myData;
     document.getElementById('mySection').style.display = 'grid';
     document.getElementById('myMemberNotice').style.display = 'none';
@@ -753,7 +753,7 @@ function renderMobileActiveInvestments(items) {
   }).join('');
 }
 
-async function loadHomeAssets(memberTask = fetchMemberStats()) {
+async function loadHomeAssets(memberTask = fetchMemberStats(), profileTask = getCurrentMember()) {
   const tossTask=sb.rpc('sss_toss_money').then(r=>r.data||{},()=>({}));
   const positionsTask=fetchTradePositions();
   const quotesTask=Promise.all([memberTask,positionsTask]).then(([members,holdings])=>{
@@ -762,7 +762,7 @@ async function loadHomeAssets(memberTask = fetchMemberStats()) {
     return investmentQuotes(codes,codes.length?displayPrices(codes,()=>fetchPriceMapByCodes(codes)):{},tossTask);
   });
   const [members, holdings, allTradesData, me, prices] = await Promise.all([
-    memberTask, positionsTask, fetchAllTrades(), getCurrentMember(), quotesTask
+    memberTask, positionsTask, fetchAllTrades(), profileTask, quotesTask
   ]);
   const core={members, holdings, allTradesData, me, trades:allTradesData.slice(0,8)};
   currentMembers=members;
@@ -778,13 +778,16 @@ async function loadHomeAssets(memberTask = fetchMemberStats()) {
 async function loadDashboardData(resuming=false) {
   const month=currentMonth();
   const members=fetchMemberStats();
-  const [core,picks,turnData]=await Promise.all([
-    loadHomeAssets(members),
+  const profile=getCurrentMember();
+  // Initial loads must finish draft recovery first. Resume performs reads only.
+  const [core,picks,turnData,myData]=await Promise.all([
+    loadHomeAssets(members,profile),
     loadDashboardPicks(month,members),
-    loadPresentationOrderData(members,resuming)
+    loadPresentationOrderData(members,resuming),
+    resuming ? profile.then(me=>me ? loadMyDashboardData(me.id) : null) : null
   ]);
   const allPicks=[...core.holdings,...picks.filter(p=>p._isCarryFallback)];
-  return {...core,picks,allPicks,turnData};
+  return {...core,picks,allPicks,turnData,myData};
 }
 
 async function loadPresentationOrderData(memberTask,resuming=false) {
@@ -959,13 +962,26 @@ function renderStudyEvents(data) {
 
 function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}, valuations) {
   const box=document.getElementById('myStocks');
-  box.hidden=true;
-  box.replaceChildren();
-  if(!me?.id || me.is_active===false) return;
+  if(!me?.id || me.is_active===false) {
+    box.hidden=true;
+    box.replaceChildren();
+    delete box.viewKey;
+    return;
+  }
   const owner=members.find(m=>String(m.id)===String(me.id))||me;
   const account=valuations?.find(v=>v.memberId===String(me.id)) ?? buildMemberPortfolioValuation(owner,holdings,allTradesData,globalPriceMap||{},typeof BASE_AMOUNT==='undefined'?500000:BASE_AMOUNT);
   const positions=account.positions.filter(p=>p.quantity>0 && String(p.member_id)===String(me.id));
   const priced=owner.base_amount!=null && account.totalAsset!=null && account.totalReturnRate!=null;
+  const viewKey=JSON.stringify([me.id,me.name,priced,account.totalAsset,account.totalProfit,
+    account.totalReturnRate,account.initialAmount,owner.base_amount,account.cash,account.totalCost,
+    positions.map(p=>[p.stock_code,p.stock_name,p.quantity,p.buyPrice,p.returnRate,p.hasLivePrice,p.currentPrice])]);
+  if(!box.hidden && box.viewKey===viewKey && box.querySelector('.own-list')){
+    const quote=box.querySelector('.quote-time');
+    if(quote)quote.textContent=portfolioPriceAsOf(positions,globalPriceMap||{});
+    globalThis.SssPerformance?.status(box.querySelector('#syncTimes'),positions,globalPriceMap);
+    globalThis.SssHistory?.refresh();
+    return;
+  }
   const sign=account.totalProfit>0?'+':'';
   const result=priced?'누적 손익 <span class="profit-won">'+sign+won(account.totalProfit)+'</span>  (<span class="profit-rate">'+pct(account.totalReturnRate)+'</span>)':'시세와 잔액을 확인하고 있습니다';
   const tone=priced && account.totalProfit ? (account.totalProfit>0?' gain':' loss') : '';
@@ -1001,6 +1017,7 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}, valuations
     ownList.append(row);
   }
   if(!positions.length)ownList.insertAdjacentHTML('beforeend','<p>현재 보유 중인 종목이 없습니다.</p>');
+  box.viewKey=viewKey;
   box.hidden=false;
   document.getElementById('homeWait')?.remove();
   globalThis.parent?.SssDisplay?.home?.(box);

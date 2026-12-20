@@ -91,8 +91,13 @@
     const next=saved||frame.cloneNode(false);
     if(!saved)next.removeAttribute('aria-busy');
     if(keep){
+      // Preserve the iframe viewport and scroll layout while it is parked.
+      const {width,height}=frame.getBoundingClientRect();
+      frame.activeStyle=frame.style.cssText;
+      frame.inert=true;
       frame.removeAttribute('id');
-      frame.style.display='none';
+      Object.assign(frame.style,{position:'fixed',left:'0',top:'0',visibility:'hidden',
+        pointerEvents:'none',width:width+'px',height:height+'px'});
       frame.savedUrl=frame.contentWindow.location.href;
       frames.set(from,frame);
       if(frames.size>3){
@@ -101,7 +106,10 @@
       }
     }else frame.remove();
     next.id='page-frame';
-    next.style.display='';
+    if(saved){
+      next.style.cssText=next.activeStyle;
+      next.inert=false;
+    }
     if(!saved){
       next.classList.add('switching');
       next.src=src;

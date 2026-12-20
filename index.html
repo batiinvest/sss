@@ -608,9 +608,10 @@ async function refreshHomeData(showSkeleton,resuming) {
   const { members, picks, allPicks, trades, allTradesData, me } = dashboardData;
   currentPicks = picks;
   allCurrentPicks = allPicks;
+  const previous=resuming ? currentHomeDashboardData : null;
   currentHomeDashboardData = dashboardData;
   renderStudyEvents(dashboardData);
-  renderDashboard(dashboardData);
+  renderDashboard(dashboardData,previous);
   if(!dashboardData.myData)renderHomePriorities(dashboardData, null, true);
   try {
     if(!resuming)await activatePresentationDraftCycle(members, dashboardData.turnData);
@@ -1210,14 +1211,26 @@ async function loadMyDashboardData(memberId) {
   return {picks,presentations};
 }
 
-function renderDashboard({ members, picks, holdings, trades, allTradesData, turnData }) {
+function renderDashboard(data,previous) {
+  const { members, picks, holdings, trades, allTradesData, turnData }=data;
   currentPortfolioContext = { members, holdings: holdings || [], allTradesData };
   renderDashboardPresentationOrder(members, turnData);
-  renderMetrics(members, picks, holdings, allTradesData);
-  renderPicksTable(picks, globalPriceMap);
-  renderMemberBars(members);
-  renderNotices(members, picks);
-  renderTradesTable(trades);
+  if(!renderDashboard.lastPrices)previous=null;
+  const changed=key=>!previous || JSON.stringify(previous[key])!==JSON.stringify(data[key]);
+  const priceKey=JSON.stringify(globalPriceMap);
+  const prices=!previous || renderDashboard.lastPrices!==priceKey;
+  renderDashboard.lastPrices=null;
+  const people=changed('members'), selections=changed('picks');
+  const panels=[
+    [people||selections,()=>renderMetrics(members, picks, holdings, allTradesData)],
+    [selections||prices,()=>renderPicksTable(picks, globalPriceMap)],
+    [people||prices||changed('allPicks'),()=>renderMemberBars(members)],
+    [people||selections,()=>renderNotices(members, picks)],
+    [changed('trades'),()=>renderTradesTable(trades)]
+  ];
+  for(const [dirty,draw] of panels)if(dirty)draw();
+  renderDashboard.lastPrices=priceKey;
+  window.sssRenderStats=panels.filter(([dirty])=>dirty).length+'/'+panels.length;
   if (!mobileHomeQuery.matches) loadTopPresentationReturns();
 }
 

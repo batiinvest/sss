@@ -3,7 +3,33 @@
   let owner, generation=0;
   const reads=new Map(), frames=new Map();
   const timing=new URL(location.href).searchParams.has('tabTiming');
+  const mobile=()=>window.matchMedia?.('(max-width: 768px)').matches;
+  let expiry;
+  function trim(){
+    window.clearTimeout?.(expiry);
+    const now=Date.now(), small=mobile();
+    let next=Infinity, budget=small?16:64;
+    // Pending requests are shared until completion and never count as cached results.
+    for(const [key,slot] of [...reads].reverse()){
+      if(slot.until===Infinity)continue;
+      if(slot.until<=now||budget--<=0)reads.delete(key);
+      else next=Math.min(next,slot.until);
+    }
+    for(const [route,item] of frames){
+      if(item.parkedUntil<=now){
+        frames.delete(route);
+        item.remove();
+      }else next=Math.min(next,item.parkedUntil);
+    }
+    while(frames.size>(small?2:3)){
+      const [route,item]=frames.entries().next().value;
+      frames.delete(route);
+      item.remove();
+    }
+    if(Number.isFinite(next))expiry=window.setTimeout?.(trim,next-now);
+  }
   function clear(){
+    window.clearTimeout?.(expiry);
     generation++;
     reads.clear();
     for(const frame of frames.values()) frame.remove();
@@ -21,14 +47,19 @@
   }
   async function read(key,ttl,load){
     if(!owner)return load();
-    if(reads.size>64)reads.clear();
     let slot=reads.get(key);
     if(!slot || slot.until<=Date.now()){
       slot={until:Infinity,task:Promise.resolve().then(load)};
       reads.set(key,slot);
       slot.task.then(value=>{
         slot.until=Date.now()+ttl;
-        if((!ttl||value==null||value.error)&&reads.get(key)===slot)reads.delete(key);
+        if(reads.get(key)!==slot)return;
+        if(!ttl||value==null||value.error)reads.delete(key);
+        else {
+          // Keep data in the parent realm so discarded documents can be collected.
+          try{slot.task=Promise.resolve(structuredClone(value))}catch{reads.delete(key)}
+          trim();
+        }
       },()=>{if(reads.get(key)===slot)reads.delete(key)});
     }
     const id=owner;
@@ -65,7 +96,7 @@
     }
     const now=Date.now();
     for(const [route,item] of frames){
-      if(now>=item.validUntil||item.contentWindow.location.href!==item.savedUrl){
+      if(now>=item.parkedUntil||item.contentWindow.location.href!==item.savedUrl){
         frames.delete(route);item.remove();
       }
     }
@@ -99,11 +130,9 @@
       Object.assign(frame.style,{position:'fixed',left:'0',top:'0',visibility:'hidden',
         pointerEvents:'none',width:width+'px',height:height+'px'});
       frame.savedUrl=frame.contentWindow.location.href;
+      frame.parkedUntil=Math.min(frame.validUntil,now+(mobile()?120000:300000));
       frames.set(from,frame);
-      if(frames.size>3){
-        const first=frames.keys().next().value;
-        frames.get(first).remove();frames.delete(first);
-      }
+      trim();
     }else frame.remove();
     next.id='page-frame';
     if(saved){
@@ -132,7 +161,7 @@
       const visible=Math.round(performance.now()-start);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
         if(current())showRefresh('보유 종목 노출 '+visible+'ms · '+(row.isConnected?'기존 행':'행 교체')+
-          (frame.reusedRead?' · 조회 생략':''),4000);
+          (frame.reusedRead?' · 조회 생략':'')+' · 보관 '+frames.size,4000);
       }));
     });
     const timer=setTimeout(stop,3000);

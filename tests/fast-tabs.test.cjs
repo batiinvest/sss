@@ -93,6 +93,36 @@ test('mobile history stays below holdings and waits for visibility before painti
   callback([{isIntersecting:true}]);
   assert.equal(draws,1);
 });
+test('dashboard redraws only panels affected by trades or prices',()=>{
+  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+  const calls=[], ctx={window:{},globalPriceMap:{},mobileHomeQuery:{matches:true},renderDashboardPresentationOrder(){}};
+  for(const name of ['Metrics','PicksTable','MemberBars','Notices','TradesTable'])
+    ctx['render'+name]=()=>calls.push(name);
+  vm.runInNewContext(html.slice(html.indexOf('function renderDashboard('),html.indexOf('function renderPortfolioOverview(')),ctx);
+  const data={members:[],picks:[],allPicks:[],trades:[]};
+  ctx.renderDashboard(data);
+  assert.equal(calls.splice(0).length,5);
+  ctx.renderDashboard(structuredClone(data),data);
+  assert.equal(calls.length,0);
+  ctx.globalPriceMap.a=100;
+  ctx.renderDashboard(data,data);
+  assert.deepEqual(calls.splice(0),['PicksTable','MemberBars']);
+  ctx.renderDashboard({...data,trades:[1]},data);
+  assert.deepEqual(calls,['TradesTable']);
+});
+test('mobile limits completed reads and expires them while idle',async()=>{
+  const {api,ctx}=start();
+  ctx.window.matchMedia=()=>({matches:true});
+  let timer;
+  ctx.window.setTimeout=fn=>timer=fn;
+  for(let i=0;i<17;i++)await api.read(i,100,()=>i);
+  assert.equal(await api.read(1,100,()=>99),1);
+  assert.equal(await api.read(0,100,()=>99),99);
+  ctx.now+=101;
+  timer();
+  ctx.now=10;
+  assert.equal(await api.read(16,100,()=>99),99);
+});
 function start(){
   const ctx={window:{},URL,structuredClone,Date:{now:()=>ctx.now},now:10,
     location:{href:'https://example.org/',reload:()=>ctx.reload=true},
@@ -124,12 +154,26 @@ test('failed queries retry and late results cannot cross accounts',async()=>{
   assert.equal(await api.read('a',100,()=>7),7);
 });
 test('only read-only routes can be retained; mutations evict views',async()=>{
-  const {api}=start();
+  const {api,ctx}=start();
   const frame=()=>({validUntil:100,epoch:api.epoch,contentWindow:{location:{href:'x'},sssResume(){}},
     style:{cssText:'flex:1'},getBoundingClientRect:()=>({width:375,height:720}),
     classList:{contains:()=>false,add(){}},contentDocument:{querySelectorAll:()=>[],body:{classList:{contains:()=>false}}},
     removeAttribute(){},remove(){this.removed=true},cloneNode:frame});
   const home=frame();
+  ctx.window.matchMedia=()=>({matches:true});
+  let timer;
+  ctx.window.setTimeout=fn=>timer=fn;
+  const old=frame();
+  old.validUntil=300010;
+  const a=api.swap(old,'index','members','members.html',false).next;
+  const b=api.swap(a,'members','picks','picks.html',false).next;
+  api.swap(b,'picks','top-picks','top-picks.html',false);
+  assert.equal(old.removed,true);
+  assert.equal(a.removed,undefined);
+  ctx.now+=120000;
+  timer();
+  assert.ok(a.removed && b.removed);
+  ctx.now=10;
   const first=api.swap(home,'index','members','members.html',false);
   assert.equal(home.inert,true);
   assert.equal(home.style.visibility,'hidden');

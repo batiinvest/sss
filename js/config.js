@@ -98,6 +98,7 @@ function statusBadge(status) {
   return `<span class="badge ${cls}">${label}</span>`;
 }
 
+let toastTimer;
 function toast(msg, ms = 2500) {
   let el = document.getElementById('toast');
   if (!el) {
@@ -110,7 +111,8 @@ function toast(msg, ms = 2500) {
   el.setAttribute('aria-live', 'polite');
   el.textContent = msg;
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), ms);
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(() => el.classList.remove('show'), msg.length<=20 && ms===2500 ? 1800 : ms);
 }
 
 function currentMonth() {

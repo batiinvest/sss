@@ -42,6 +42,10 @@
     </div>
   </div>
 
+  <div id="scheduleLoadError" role="alert" hidden>
+    <span>일정 정보를 확인할 수 없어 편집이 중단됐습니다.</span>
+    <button type="button" class="btn" onclick="location.reload()">다시 조회</button>
+  </div>
   <!-- 일정 추가/수정 폼 -->
   <div id="scheduleForm" class="detail-overlay schedule-form-overlay" role="dialog" aria-modal="true" aria-labelledby="formTitle" aria-describedby="scheduleFormGuide" hidden>
     <section class="detail-panel schedule-form-panel" onclick="event.stopPropagation()">
@@ -166,7 +170,7 @@
         <button type="button" aria-pressed="false" onclick="choosePeriod(true)">지난 일정 <span id="pastCount"></span></button>
       </div>
       <div class="schedule-list-controls">
-        <input type="search" id="filterQuery" oninput="renderScheduleList()" placeholder="제목·종목·발표자 검색" aria-label="일정 검색" />
+        <input type="search" id="filterQuery" oninput="renderScheduleList()" placeholder="일정 검색" aria-label="일정 검색" title="제목, 종목, 발표자로 검색" />
         <select id="filterCat" onchange="renderScheduleList()" aria-label="일정 구분 필터">
           <option value="">전체 구분</option>
           <option value="industry">산업 분석</option>
@@ -242,7 +246,7 @@ try { window.supabase=window.parent.supabase; } catch {}
 if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
 </script>
 <script src="js/study-tools.js?v=20261219.5"></script>
-<script src="js/config.js?v=34caac0d3145"></script>
+<script src="js/config.js?v=3f98a78c2a5f"></script>
 <script src="js/utils/presentation.js?v=e1f3e149f383"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
@@ -600,7 +604,7 @@ async function init() {
   } catch(e) {
     console.error('일정 데이터 로드 오류:', e.message);
     lockScheduleData();
-    toast('발표 사이클을 확인하지 못해 일정 편집을 잠시 중단했습니다. 새로고침해 주세요.');
+    document.getElementById('scheduleLoadError').hidden=false;
   }
 
   const sel = document.getElementById('s-member');

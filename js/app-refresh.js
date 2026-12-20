@@ -153,13 +153,7 @@ function onFrameReady(event){
       updateDeviceLabel();
     }
   }
-  if(refreshPending){refreshPending=false;showRefresh('✓ 화면 새로고침 완료 · '+time,3000)}
-  else if(matchMedia('(max-width:768px)').matches){
-    try{if(localStorage.getItem('sss-refresh-tip')!==screenBuild){
-      localStorage.setItem('sss-refresh-tip',screenBuild);
-      showRefresh('화면 맨 위에서 아래로 당겨 새로고침하세요',1500);
-    }}catch{}
-  }
+  if(refreshPending){refreshPending=false;showRefresh('✓ 새로고침 완료 · '+time,1600)}
 }
 if(refreshPending){
   showRefresh('화면을 새로고치는 중…');

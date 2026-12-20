@@ -463,3 +463,50 @@ body :is(.mobile-bottom-nav,.fund-nav,.study-nav,.iv-switch) button[aria-current
   body .main .asset-trend .trend-plot svg{height:96px}
   .trend-range div{padding:7px 6px}
 }
+
+/* Mobile overview and controls */
+.home-overview{display:contents}
+#scheduleLoadError:not([hidden]){
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:rgba(227,145,43,.14);border:1px solid #bd761c88;border-radius:16px;
+  padding:10px var(--panel-pad,14px);margin-bottom:12px;font-size:14px;line-height:1.5;word-break:keep-all
+}
+#scheduleLoadError .btn{flex:none;min-height:44px}
+@media(max-width:768px){
+  .home-overview{display:flex;flex-direction:column}
+  body .main #mobileActionHome{order:-1;margin-bottom:12px;min-width:0}
+  body .main #mobileActionHome .home-entry :is(.home-action,.home-status){font-size:max(13px,.8125rem)}
+  body .main #mobileActionHome .home-entry h3{font-size:max(15px,.9375rem);word-break:keep-all}
+  body .main #mobileActionHome .home-entry[data-urgent="yes"]{margin-left:-10px;padding-left:7px}
+  body .main #mobileActionHome .home-entry p{font-size:max(14px,.875rem)}
+  body .main #mobileActionHome .home-entry[data-load-state="error"] strong{font-size:15px;font-weight:500;color:var(--muted)}
+  #mobileActionHome .home-entry.needs-action:not([data-home-action="next-study"]) .home-action{
+    background:var(--action-tint);border-radius:11px;padding-inline:9px;font-weight:700
+  }
+  body .main :is(.card,.home-block,.mobile-stock-card,.iv-idea,.view-state,.upcoming-item){border-radius:16px}
+  body .main :is(.btn,.iv-switch button,.fund-nav button,.tab,.profileHead button,.study-nav button,.viz button,#periodSwitch button){
+    min-height:44px;font-size:max(13px,.8125rem)
+  }
+  body .main :is(.empty-cell,.view-state,.mobile-empty-state,.upcoming-item p,.mobile-stock-card-title){font-size:max(15px,.9375rem);line-height:1.5}
+  body .main :is(.metric-sub,.updated,.mobile-stock-card-meta,.info-note,.fund-qty,.fund-note,.home-status){font-size:max(13px,.8125rem)}
+  body .schedule-topbar:has(#studyView){row-gap:3px;margin-bottom:6px}
+  body .schedule-topbar #studyView{width:auto;min-width:44px;font-size:14px}
+  body .schedule-topbar #studyView span{display:inline}
+  body .schedule-list-head .schedule-list-controls :is(#filterQuery,#filterCat){font-size:16px;min-height:44px}
+  body .main .member-price-actions.topbar-actions:not([hidden]){
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;
+    align-items:center;margin:4px 0 10px
+  }
+  body .main #memberPriceRefreshBtn{grid-column:3;grid-row:1;min-height:44px;font-size:13px;white-space:nowrap}
+  body .main #memberPriceStatus{font-size:13px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;text-align:center}
+  .member-price-actions .info-note[open]{grid-column:1/-1;grid-row:2}
+  .member-price-actions:has(details[open]) #memberPriceStatus{grid-column:1/3;text-align:left}
+  body #toast.toast{width:max-content;max-width:calc(100% - 24px);margin-inline:auto;padding:8px 14px;
+    font-size:14px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+  body #refreshStatus{padding:7px 12px}
+}
+@media(max-width:374px){
+  body .main .member-price-actions #memberPriceStatus{grid-column:1/-1;grid-row:2;text-align:left}
+  body .main .member-price-actions .info-note[open]{grid-row:3}
+  body .main #mobileActionHome .home-entry h3 svg{display:none}
+}

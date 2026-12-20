@@ -256,7 +256,6 @@ html.mask-home #myStocks .trend-fold{display:none}
   </div>
 
   <div id="homeError" hidden></div>
-  <div class="home-overview">
   <div id="homeWait" role="status" aria-label="자산 불러오는 중"></div>
   <section id="myStocks" aria-labelledby="ownTitle" hidden></section>
   <section id="mobileActionHome" class="home-command-center" aria-labelledby="mobileHomeTitle">
@@ -306,7 +305,6 @@ html.mask-home #myStocks .trend-fold{display:none}
     <div id="mobileRecentPresentations" hidden></div>
     <div id="mobileActiveInvestments" hidden></div>
   </section>
-  </div>
 
   <div id="tossRefreshBar" hidden>
     <div style="display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:8px 0 14px">
@@ -586,12 +584,6 @@ async function init() {
 
 async function reloadHomeDashboard({showSkeleton=false,resuming=false}={}) {
   const status=document.getElementById('updatedAt');
-  const cards=document.querySelectorAll('#mobileActionHome [data-home-action]');
-  for(const card of cards){
-    if(card.dataset.loadState==='error'){
-      setHomePriorityCard(card.dataset.homeAction,{state:'확인 중',title:'다시 불러오는 중…',meta:''});
-    }
-  }
   try {
     await refreshHomeData(showSkeleton,resuming);
     document.getElementById('homeError').hidden=true;
@@ -599,12 +591,6 @@ async function reloadHomeDashboard({showSkeleton=false,resuming=false}={}) {
     if(!resuming)window.sssResume=()=>reloadHomeDashboard({resuming:true});
   } catch(error) {
     console.error(error);
-    for(const card of cards){
-      if(card.dataset.loadState==='ready')continue;
-      setHomePriorityCard(card.dataset.homeAction,{
-        state:'조회 실패',title:'정보를 불러오지 못했습니다',meta:'',loadState:'error'
-      });
-    }
     // The shell provides the retry banner on tab resume.
     if(!resuming){
       status.textContent='';
@@ -918,10 +904,9 @@ function renderDashboardPresentationOrder(memberRows, turnData) {
   });
 }
 
-function setHomePriorityCard(action, { state, title, meta, tone = 'neutral', until, progress, loadState='ready' }) {
+function setHomePriorityCard(action, { state, title, meta, tone = 'neutral', until, progress }) {
   const card = document.querySelector(`[data-home-action="${action}"]`);
   if (!card) return;
-  card.dataset.loadState=loadState;
   const urgent=until>=0&&until<=3;
   card.dataset.urgent=urgent?'yes':'no';
   if(progress)state=progress;
@@ -1086,10 +1071,10 @@ function renderHomePriorities(dashboardData, myData, assetsReady=false) {
     });
   } else if (!myData) {
     setHomePriorityCard('next-presentation', {
-      state: '확인 중', title: '내 발표 상태를 불러오는 중...', meta: '잠시만 기다려 주세요.', loadState:'loading',
+      state: '확인 중', title: '내 발표 상태를 불러오는 중...', meta: '잠시만 기다려 주세요.',
     });
     setHomePriorityCard('monthly-idea', {
-      state: '확인 중', title: '내 탑픽 상태를 불러오는 중...', meta: '잠시만 기다려 주세요.', loadState:'loading',
+      state: '확인 중', title: '내 탑픽 상태를 불러오는 중...', meta: '잠시만 기다려 주세요.',
     });
   } else {
     const mySchedule = getNextPresentationInputPlanItem(

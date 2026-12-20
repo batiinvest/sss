@@ -317,9 +317,8 @@ test('holdings sorting is numeric, reversible and leaves missing prices at the e
 });
 
 test('home ranks ties equally, withholds partial rankings and ignores carryovers', () => {
-  const html=read('index.html');
   const context={};
-  require('node:vm').runInNewContext(html.slice(html.indexOf('function homeStanding('),html.indexOf('function renderMyStocks(')),context);
+  require('node:vm').runInNewContext(read('js/home-insights.js'),context);
   assert.equal(context.homeStanding([5,5,-4],1).rank,1);
   assert.equal(context.homeStanding([5,5,-4],2).gap,-6);
   assert.equal(context.homeStanding([null,4],1),null);

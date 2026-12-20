@@ -32,7 +32,7 @@
     }
     ensureSSSTheme(document);
   </script>
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261218.10">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261220.6">
   <script>
     function attachSSSVisual(doc) {
       if (!doc?.head) return;
@@ -368,7 +368,7 @@ window.addEventListener('appinstalled',()=>{
     <a href="#" onclick="loadPage('index');return false;" class="nav-item" data-page="index"><div class="nav-dot g"></div>홈</a>
 
     <div class="nav-section-label">스터디</div>
-    <a href="#" onclick="loadPage('schedule-calendar');return false;" class="nav-item" data-page="schedule-calendar"><div class="nav-dot g"></div>스터디</a>
+    <a href="#" onclick="loadPage('schedule-calendar');return false;" class="nav-item" data-page="schedule-calendar"><div class="nav-dot g"></div>일정·발표</a>
 
     <a href="#" onclick="loadPage('fees');return false;"          class="nav-item" data-page="fees"><div class="nav-dot a"></div>스터디 회비</a>
 
@@ -553,10 +553,11 @@ function routeFrameSrc(route, freshToken) {
   if (['more','members','admin','mypage','index','picks','top-picks'].includes(parsed.page)) params.set('v',screenBuild);
   else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261219.5');
   if (freshToken) params.set('v', freshToken);
-  if (parsed.page === 'index') params.set('homeVersion','20261220.4');
+  if (parsed.page === 'index') params.set('homeVersion','20261220.6');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
   if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261217.1');
   if (parsed.page === 'schedule-calendar') params.set('fundVersion','20261220.1');
+  if (parsed.page === 'members') params.set('fundVersion','20261220.6');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
     ? 'schedule-order'
     : parsed.page;

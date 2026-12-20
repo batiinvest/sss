@@ -42,8 +42,7 @@
     if (!box) return;
     const title = key==='mine'?'내 자산 추이':'전체 자산 추이';
     if (failed) {
-      box.innerHTML = '자산 기록을 불러오지 못했습니다. <button type="button">다시 시도</button>';
-      box.querySelector('button').onclick = refresh;
+      SssView.state(box,'error','자산 기록을 불러오지 못했습니다.',refresh);
       return;
     }
     if (!records) return;
@@ -54,23 +53,29 @@
       (options ? '<select aria-label="'+title+' 기간">'+[7,30,90,365].map(n=>
         '<option value="'+n+'" '+(days===n?'selected':'')+'>'+(n===365?'1년':n+'일')+'</option>').join('')+'</select>' :
         '<span>매일 21:30 기록</span>')+'</div>';
-    if (!points.length) box.insertAdjacentHTML('beforeend','<span>해당 기간에 기록된 자산이 없습니다.</span>');
+    if (!points.length) box.insertAdjacentHTML('beforeend','<div class="view-state view-empty" role="status">선택 기간에 자산 기록이 없습니다.</div>');
     if (points.length===1) {
       box.insertAdjacentHTML('beforeend','<span>'+stamp(points[0].recorded_at)+' 기록 · '+money(points[0].v)+' · 기록 1건</span>');
     }
     if (points.length>1) {
       const {coords,svg} = plot(points,key==='mine'?90:76);
+      const low=points.reduce((a,b)=>a.v<=b.v?a:b);
+      const high=points.reduce((a,b)=>a.v>=b.v?a:b);
+      const extent=(label,p)=>'<div><span>'+label+' · '+date(p.day)+'</span><b>'+money(p.v)+'</b></div>';
       box.insertAdjacentHTML('beforeend','<div class="trend-line" aria-live="polite"><span></span><b></b></div>'+
         '<div class="trend-plot">'+svg+'<i></i><input type="range" aria-label="'+title+' 날짜 선택" min="0" max="'+(points.length-1)+'"></div>'+
-        '<div class="trend-line"><span>'+date(points[0].day)+'</span><span>'+date(points.at(-1).day)+'</span></div>');
+        '<div class="trend-line"><span>'+date(points[0].day)+'</span><span>'+points.length+'일 기록</span><span>'+date(points.at(-1).day)+'</span></div>'+
+        '<div class="trend-range">'+extent('기간 최저',low)+extent('기간 최고',high)+'</div>');
       const input = box.querySelector('input');
       function select(i) {
         const p = points[i], diff = p.v-points[0].v;
         const label = stamp(p.recorded_at)+' 기록 · '+money(p.v);
         input.value = i;
-        input.setAttribute('aria-valuetext',label);
+        const delta='첫 기록 대비 '+(diff>0?'+':'')+money(diff);
+        input.setAttribute('aria-valuetext',label+' · '+delta);
         box.querySelector('[aria-live] span').textContent = label;
-        box.querySelector('b').textContent = '기간 변동 '+(diff>0?'+':'')+money(diff);
+        box.querySelector('b').textContent = delta;
+        box.querySelector('i').style.setProperty('--point-y',coords[i].y/(key==='mine'?90:76)*100+'%');
         box.querySelector('i').style.left = coords[i].x/3+'%';
       }
       input.oninput = () => select(+input.value);

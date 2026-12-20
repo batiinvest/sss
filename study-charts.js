@@ -22,6 +22,28 @@
     if(start<0)return [];
     return data.slice(start).map(d=>({...d,a:change(data[start].fund,d.fund),b:change(data[start].mine,d.mine)}));
   }
+  // Use common observation dates. Missing days are not interpolated.
+  function comparison(data){
+    if(data.length<2)return null;
+    let minePeak=0,fundPeak=0,mineDrop=0,fundDrop=0,ahead=0;
+    for(const row of data){
+      minePeak=Math.max(minePeak,row.mine);
+      fundPeak=Math.max(fundPeak,row.fund);
+      mineDrop=Math.min(mineDrop,change(minePeak,row.mine));
+      fundDrop=Math.min(fundDrop,change(fundPeak,row.fund));
+      if(row.b-row.a>1e-9)ahead++;
+    }
+    return {ahead,count:data.length-1,mineDrop,fundDrop};
+  }
+  function comparisonSummary(data){
+    const stats=comparison(data);
+    if(!stats)return '';
+    return '<section class="viz-comparison" aria-label="선택 기간 비교">'+
+      '<strong>전체보다 내 자산 증가율이 높았던 날</strong>'+
+      '<b>'+stats.ahead+' / '+stats.count+'일</b>'+
+      '<span>최대 낙폭</span><span>나 '+pct(stats.mineDrop)+' · 전체 '+pct(stats.fundDrop)+'</span></section>'+
+      note('첫날 이후 공통 기록일만 집계합니다. 최대 낙폭은 기간 중 이전 최고 자산 대비 가장 큰 하락률입니다. 입출금도 반영됩니다.');
+  }
   function months(rows,today){
     const groups=new Map(),out=[];
     for(const d of rows){
@@ -72,9 +94,27 @@
   function tabs(names,second){
     return '<div class="viz-tabs">'+names.map((name,i)=>'<button type="button" aria-pressed="'+(!!i===second)+'">'+name+'</button>').join('')+'</div>';
   }
+  let visible=false,observer;
+  function deferred(el,draw){
+    if(el.parentElement?.tagName!=='DETAILS')return false;
+    if(el.parentElement.open){el.parentElement.ontoggle=null;return false}
+    el.parentElement.ontoggle=()=>{if(el.parentElement.open)draw()};
+    return true;
+  }
   function home(){
     const el=byId('studyGraph');
     if(!el)return;
+    if(!visible&&typeof IntersectionObserver==='function'){
+      if(!observer){
+        observer=new IntersectionObserver(rows=>{
+          if(rows.some(row=>row.isIntersecting)){
+            visible=true;observer.disconnect();home();
+          }
+        },{rootMargin:'220px'});
+        observer.observe(el);
+      }
+      return;
+    }
     const data=series(history,compare,period,kst());
     el.innerHTML=tabs(['자산 추이','수익률 비교'],compare)+
       '<div class="viz-period">'+[['7','7일'],['30','1개월'],['90','3개월'],['365','1년'],['all','전체']].map(([v,s])=>
@@ -82,8 +122,10 @@
     el.querySelectorAll('.viz-tabs button').forEach((b,i)=>b.onclick=()=>{compare=!!i;home();el.querySelectorAll('.viz-tabs button')[i].focus({preventScroll:true})});
     el.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{period=b.dataset.days;home();el.querySelector('[data-days="'+period+'"]').focus({preventScroll:true})});
     if(failed||!data.length){
-      el.insertAdjacentHTML('beforeend',note(failed?'자산 기록을 불러오지 못했습니다.':'선택 기간에 비교할 수 있는 기록이 없습니다.'));
-      if(failed){const b=document.createElement('button');b.textContent='다시 시도';b.onclick=()=>globalThis.SssHistory.refresh();el.append(b)}
+      const status=document.createElement('div');
+      el.append(status);
+      SssView.state(status,failed?'error':'empty',failed?'자산 기록을 불러오지 못했습니다.':'선택 기간에 비교할 기록이 없습니다.',
+        failed?()=>globalThis.SssHistory.refresh():null);
       return;
     }
     const base=compare?0:principal>0?principal:null;
@@ -91,7 +133,8 @@
     el.insertAdjacentHTML('beforeend','<div class="viz-read" aria-live="polite"></div><div class="viz-chart">'+chart.svg+
       '<i></i><input type="range" min="0" max="'+(data.length-1)+'" step="1" aria-label="자산 기록 날짜" '+(data.length===1?'disabled':'')+'></div>'+
       '<div class="viz-dates"><span>'+md(data[0].day)+'</span><span>'+(data.length>1?md(data.at(-1).day):'기록 1건')+'</span></div>'+
-      note(compare?'첫 공통 기록 대비 · 점선 0% · 입출금 포함':base?'점선은 현재 투자 원금 '+won(base):'투자 원금 확인 중')+
+      note(compare?'첫 공통 기록 대비 자산 증감률 · 점선 0% · 입출금 포함':base?'점선은 현재 투자 원금 '+won(base):'투자 원금 확인 중')+
+      (compare?comparisonSummary(data):'')+
       (period==='all'?note('조회 가능한 최근 365일 전체'):'')+(data.length===1?note('기록이 2건 이상이면 추이가 표시됩니다.'):''));
     const slider=el.querySelector('input'),read=el.querySelector('.viz-read');
     function select(i){
@@ -133,7 +176,12 @@
     const full=items.filter(d=>d.full);
     const wins=full.filter(d=>d.amount>0).length;
     const ranks=full.slice().sort((a,b)=>b.value-a.value);
-    el.innerHTML=failed?note('기록 조회 실패 · 전체 자산에서 다시 시도해 주세요.'):!items.length?note('변동을 계산하려면 기록이 두 건 이상 필요합니다.'):
+    if(failed||!items.length){
+      SssView.state(el,failed?'error':'empty',failed?'월별 기록을 불러오지 못했습니다.':'월별 변동을 계산할 기록이 부족합니다.',
+        failed?()=>globalThis.SssHistory.refresh():null);
+      return;
+    }
+    el.innerHTML=
       (full.length?note('완료 월 중 상승 '+wins+'/'+full.length+'개월 ('+(100*wins/full.length).toFixed(0)+'%) · 최고 '+ranks[0].key+' '+pct(ranks[0].value)+' · 최저 '+ranks.at(-1).key+' '+pct(ranks.at(-1).value)):note('월말 기록이 쌓이면 상승 월 비율과 최고·최저 월을 표시합니다.'))+
       bars(items.map(i=>({...i,label:i.key.replace('-','.')+(i.full?'':' · 부분 집계'),meta:md(i.from)+' ~ '+md(i.to)+'　'+signed(i.amount)})),pct)+
       note('전월 말 대비 총자산 변동 · 입출금 포함. 부분 집계는 표시된 두 날짜 기준이며 월 통계에서 제외됩니다.');
@@ -154,6 +202,7 @@
   function portfolio(snapshot,members){
     const el=byId('holdingGraph');
     if(!el)return;
+    if(deferred(el,()=>portfolio(snapshot,members)))return;
     const groups=group(snapshot,members);
     el.innerHTML=tabs(['손익 기여도','보유 비중'],allocation);
     el.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
@@ -204,6 +253,7 @@
     const el=byId('pickGraph');
     if(!el)return;
     el.parentElement.hidden=!rows.length;
+    if(deferred(el,()=>picks(rows,prices)))return;
     const items=rows.map(r=>{
       const price=Number(prices[r.stock_code]?.price),base=Number(r.price_at);
       return {label:r.stock_name,meta:r.member_name,value:price>0&&base>0?change(base,price):null};
@@ -215,6 +265,6 @@
   function update(rows,error){
     history=rows||[];failed=error;home();monthly();
   }
-  globalThis.SssCharts={bar,portfolio,picks,update,principal(value){principal=value;if(history.length)home()}};
-  if(typeof module!=='undefined'&&module.exports)module.exports={series,months,graph,group,bar};
+  globalThis.SssCharts={bar,portfolio,picks,update,principal(value){if(principal===value)return;principal=value;if(history.length)home()}};
+  if(typeof module!=='undefined'&&module.exports)module.exports={series,comparison,months,graph,group,bar};
 })();

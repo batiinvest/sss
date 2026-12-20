@@ -340,3 +340,57 @@ body .stock-position .badge{flex:none;font-size:var(--caption)}
 #quickAddSheet :is(.quickOrders,.quickRows) button:is(:active,:hover){background:#6798da18;border-radius:14px}
 #quickAddSheet button:focus-visible{outline:2px solid #659cea;outline-offset:-2px}
 #quickAddSheet .quickHint{font-size:13px;line-height:1.5;color:var(--muted);margin:10px 0 0;word-break:keep-all}
+
+/* Shared card surfaces, navigation and chart controls */
+html:root{--panel-pad:clamp(12px,4vw,18px);--action-tint:rgba(82,141,220,.12)}
+.main .view-state,.main .viz-comparison{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:12px var(--panel-pad);
+  font-size:max(13px,.8125rem);line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;
+  border-radius:12px;background:var(--action-tint);margin-block:8px
+}
+.main .view-state{justify-content:center;text-align:center}
+.main .view-error{background:rgba(227,145,43,.14);border:1px solid #bd761c88}
+.main .view-state button{font:inherit;font-weight:650;min-height:44px;background:var(--surface);
+  border:1px solid var(--border);color:var(--text);border-radius:10px;padding-inline:14px;cursor:pointer}
+.main .viz-comparison{justify-content:space-between;font-variant-numeric:tabular-nums}
+.main .viz-comparison span:first-of-type{border-top:1px solid var(--border);padding-top:8px;flex-basis:100%}
+#pickMissing summary{cursor:pointer;padding-block:8px}
+body .main :is(.card,.fund-box,.viz-box,.mobile-stock-card,.iv-idea,.asset-panel,.home-block,#homeActivity,#portfolioOverview){
+  box-shadow:var(--panel-shadow);border-color:var(--border);scroll-margin-top:12px
+}
+body :is(.main,.mobile-bottom-nav) :is(button,select,a):focus-visible{
+  outline:3px solid #4288dc;outline-offset:2px
+}
+body :is(.mobile-bottom-nav,.fund-nav,.study-nav,.iv-switch) button[aria-current]{
+  box-shadow:inset 0 3px 0 #dca735;font-weight:750
+}
+.home-jumps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 var(--sss-gap);
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--sss-radius);padding:4px}
+.home-jumps button{min-height:44px;font:inherit;font-size:max(13px,.8125rem);font-weight:650;
+  cursor:pointer;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;color:var(--text);
+  border:0;background:transparent;border-radius:12px;padding:4px 2px}
+.home-jumps button:is(:hover,:focus-visible,:active){background:var(--action-tint)}
+#homeRates dd{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#homeRates .score-track{display:block;height:7px;margin:9px 0 3px;position:relative;border-radius:6px;background:var(--action-tint)}
+.score-track::after{content:"";position:absolute;left:50%;height:13px;top:-3px;border-left:1px solid var(--muted)}
+.score-track i{position:absolute;height:100%;border-radius:5px;background:#347cd4}
+#homeRates div:nth-child(2) i{background:#8596b0}
+#homeScore #homeRank{background:var(--action-tint);border-radius:10px;padding:5px 9px;color:var(--text)}
+.asset-trend .trend-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.trend-range div{background:var(--action-tint);border-radius:10px;padding:8px;overflow-wrap:anywhere}
+.trend-range b{display:block;font-size:max(13px,.8125rem);font-variant-numeric:tabular-nums}
+.asset-trend .trend-plot i::after{content:"";position:absolute;top:var(--point-y);left:0;
+  width:9px;height:9px;transform:translate(-55%,-50%);border-radius:50%;background:currentColor;box-shadow:0 0 0 3px #ffffff66}
+@media(max-width:768px){
+  body .main :is(.card,.fund-box,.mobile-stock-card,.iv-idea){padding-inline:var(--panel-pad)}
+  body .main #mobileActionHome .home-block{padding:2px var(--panel-pad)}
+  body .main #mobileActionHome .home-entry{padding:8px 0 12px;row-gap:2px}
+  body .main #mobileActionHome .home-entry strong{font-size:max(16px,1rem);line-height:1.45}
+  body .main #mobileActionHome .home-action{padding-inline:5px;min-height:44px}
+  body .main #myStocks .own-row{column-gap:8px;min-height:64px}
+  body .main #myStocks .own-name{min-width:0;overflow-wrap:anywhere}
+  body .main #myStocks .own-price{font-variant-numeric:tabular-nums}
+  body .main .asset-trend select{min-height:44px;min-width:84px}
+  body .main .asset-trend .trend-plot svg{height:96px}
+  .trend-range div{padding:7px 6px}
+}

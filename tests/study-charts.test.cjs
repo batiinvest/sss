@@ -1,6 +1,23 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {series,months,graph,group,bar} = require('../study-charts.js');
+const {series,comparison,months,graph,group,bar} = require('../study-charts.js');
+test('comparison uses common observations, excludes the baseline and counts ties as neutral',()=>{
+  const data=series([
+    {day:'2026-12-01',mine:0,fund:100},
+    {day:'2026-12-02',mine:100,fund:200},
+    {day:'2026-12-03',mine:150,fund:250},
+    {day:'2026-12-04',mine:null,fund:500},
+    {day:'2026-12-07',mine:120,fund:240},
+    {day:'2026-12-08',mine:90,fund:200}
+  ],true,'all','2026-12-08');
+  assert.equal(comparison([]),null);
+  assert.equal(comparison(data.slice(0,1)),null);
+  assert.deepEqual(comparison(data),{ahead:1,count:3,mineDrop:-40,fundDrop:-20});
+});
+test('comparison handles a complete loss and a rising benchmark',()=>{
+  const data=series([{day:'2026-12-01',mine:100,fund:200},{day:'2026-12-02',mine:0,fund:250}],true,'all','2026-12-02');
+  assert.deepEqual(comparison(data),{ahead:0,count:1,mineDrop:-100,fundDrop:0});
+});
 const rows=[
   {day:'2026-11-30',fund:100,mine:null},
   {day:'2026-12-01',fund:110,mine:50},

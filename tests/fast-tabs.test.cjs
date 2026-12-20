@@ -42,7 +42,7 @@ test('restored view remains reusable during a single background refresh',async()
   let finish, calls=0;
   const resume=()=>{calls++;return new Promise(resolve=>{finish=resolve})};
   const frame={contentWindow:{sssResume:resume},contentDocument:{getElementById:()=>null}};
-  const ctx={refreshFrame:frame};
+  const ctx={refreshFrame:frame,performance:{now:()=>1}};
   const start=html.indexOf('async function refreshVisibleTab(');
   vm.runInNewContext(html.slice(start,html.indexOf("window.addEventListener('online'",start)),ctx);
   const pending=ctx.refreshVisibleTab(frame);
@@ -52,6 +52,46 @@ test('restored view remains reusable during a single background refresh',async()
   finish();
   await pending;
   assert.equal(frame.refreshingDoc,null);
+});
+test('automatic returns reuse successful reads for less than ten seconds only',async()=>{
+  const html=fs.readFileSync(require.resolve('../app.html'),'utf8');
+  let now=0, calls=0;
+  const frame={contentWindow:{sssResume:async()=>{calls++}},contentDocument:{getElementById:()=>null}};
+  const ctx={refreshFrame:frame,performance:{now:()=>now},SssRuntime:{epoch:1}};
+  const start=html.indexOf('async function refreshVisibleTab(');
+  vm.runInNewContext(html.slice(start,html.indexOf("window.addEventListener('online'",start)),ctx);
+  const back=()=>ctx.refreshVisibleTab(frame,true);
+  await back();
+  now=9999;
+  await back();
+  assert.equal(calls,1);
+  now=10000;
+  await back();
+  assert.equal(calls,2);
+  ctx.SssRuntime.epoch++;
+  await back();
+  assert.equal(calls,3);
+  await ctx.refreshVisibleTab(frame);
+  assert.equal(calls,4);
+});
+test('mobile history stays below holdings and waits for visibility before painting',async()=>{
+  let callback,fold,draws=0,compares=0;
+  const stocks={querySelector:()=>fold,append:el=>fold=el};
+  const trend={closest:()=>stocks,isConnected:true,set innerHTML(v){draws++},insertAdjacentHTML(){}};
+  const ctx={matchMedia:()=>({matches:true}),sb:{rpc:async()=>({data:[]})},
+    SssPerformance:{compare(){compares++}},
+    IntersectionObserver:class{constructor(fn){callback=fn} observe(el){assert.equal(el,trend)} disconnect(){}},
+    document:{getElementById:id=>id==='myTrend'?trend:null,querySelectorAll:()=>[],
+      createElement:tag=>({tag,append(el){this.child=el}})}};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../asset-history.js'),'utf8'),ctx);
+  await ctx.SssHistory.refresh();
+  assert.equal(fold.tag,'details');
+  assert.equal(fold.child,trend);
+  assert.equal(compares,1);
+  callback([{isIntersecting:false}]);
+  assert.equal(draws,0);
+  callback([{isIntersecting:true}]);
+  assert.equal(draws,1);
 });
 function start(){
   const ctx={window:{},URL,structuredClone,Date:{now:()=>ctx.now},now:10,

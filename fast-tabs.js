@@ -131,7 +131,8 @@
       stop();
       const visible=Math.round(performance.now()-start);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
-        if(current())showRefresh('보유 종목 노출 '+visible+'ms · '+(row.isConnected?'기존 행':'행 교체'),4000);
+        if(current())showRefresh('보유 종목 노출 '+visible+'ms · '+(row.isConnected?'기존 행':'행 교체')+
+          (frame.reusedRead?' · 조회 생략':''),4000);
       }));
     });
     const timer=setTimeout(stop,3000);

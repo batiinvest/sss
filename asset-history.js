@@ -111,14 +111,55 @@
     });
   }
 
+  const mobile=globalThis.matchMedia?.('(max-width:768px)');
+  let pendingTrend, paintedTrend, paintedRecords;
+  function placeTrend(){
+    const trend=document.getElementById('myTrend');
+    if(!trend)return;
+    const stocks=trend.closest('#myStocks');
+    if(!stocks)return;
+    let fold=stocks.querySelector('.trend-fold');
+    if(mobile?.matches && !fold){
+      fold=document.createElement('details');
+      fold.className='trend-fold';
+      fold.innerHTML='<summary>내 자산 추이</summary>';
+      stocks.append(fold);
+      fold.append(trend);
+    }else if(!mobile?.matches && fold){
+      stocks.querySelector('header').append(trend);
+      fold.remove();
+    }
+  }
+  mobile?.addEventListener?.('change',placeTrend);
+  function renderTrend(){
+    pendingTrend?.disconnect();
+    const trend=document.getElementById('myTrend');
+    if(!trend)return;
+    placeTrend();
+    if(!failed && trend===paintedTrend && records===paintedRecords)return;
+    const draw=()=>{
+      if(!trend.isConnected)return;
+      paint('myTrend','mine');
+      paintedTrend=trend;
+      paintedRecords=failed?null:records;
+    };
+    if(typeof IntersectionObserver!=='function')return draw();
+    const observer=pendingTrend=new IntersectionObserver(entries=>{
+      if(observer!==pendingTrend || !entries.some(e=>e.isIntersecting))return;
+      observer.disconnect();
+      draw();
+    });
+    observer.observe(trend);
+  }
   function render() {
     globalThis.SssPerformance?.compare(records,failed);
     globalThis.SssCharts?.update(records,failed);
-    paint('myTrend','mine');
+    renderTrend();
     paint('fundTrend','fund');
     sparks();
   }
   async function refresh() {
+    placeTrend();
     if (busy) return;
     const version=typeof sharedRuntime==='undefined'?0:sharedRuntime?.epoch;
     if (!failed && records && epoch===version && Date.now()-loadedAt<1800000) return render();

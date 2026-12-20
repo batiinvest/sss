@@ -219,7 +219,23 @@ body #portfolioOverview #fundHeading{font-size:16px}
 #myStocks .own-total>span{font-size:28px}
 #myStocks .own-list button,body #portfolioOverview .fund-links button{min-height:44px}
 #homeActivity li{word-break:keep-all}
+body #myStocks header{padding:9px 16px 11px;row-gap:1px;margin-bottom:4px}
+body #myStocks header .own-total{font-size:27px;line-height:1.2}
+body #myStocks header :is(#dayChange,#syncTimes,.quote-time){margin:1px 0;line-height:1.4}
+body #myStocks header .asset-facts{margin-top:5px;padding-top:6px}
+body #myStocks header .asset-facts dd{margin-top:1px}
+body #myStocks .own-title{padding:4px 0 6px}
+body #myStocks .own-row{padding-block:9px}
 }
+#myStocks .trend-fold{border-top:1px solid var(--border);margin-top:4px}
+#myStocks .trend-fold summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:48px;font-weight:650;font-size:15px}
+#myStocks .trend-fold summary::-webkit-details-marker{display:none}
+#myStocks .trend-fold summary::after{content:'펼치기 ＋';font-size:13px;color:var(--muted)}
+#myStocks .trend-fold[open] summary::after{content:'접기 −'}
+#myStocks .trend-fold #myTrend{background:linear-gradient(120deg,#081a3d,#102957);border-radius:12px;padding:12px 14px;margin:0 0 10px;min-height:48px}
+#myStocks .trend-fold #myTrend .trend-line:first-child strong{display:none}
+#myStocks .trend-fold #myTrend .trend-line:first-child{justify-content:flex-end}
+html.mask-home #myStocks .trend-fold{display:none}
 </style><link rel="stylesheet" href="study-charts.css?v=20261217.5">
 
 </head>
@@ -510,7 +526,7 @@ if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@s
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/portfolio.js?v=70c71890798e"></script>
 <script src="invest.js?v=20261218.8"></script>
-<script src="asset-history.js?v=3aadf28ee8eb"></script>
+<script src="asset-history.js?v=1ed2c7acfdc0"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
 <script src="js/db.js?v=2fba109d6be2"></script>
 <script src="js/schedule-shared.js?v=a9d378950d41"></script>

@@ -463,7 +463,7 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/admin-overview.js?v=20261218.6"></script>
 <script src="js/study-tools.js?v=20261219.5"></script>
 <script src="js/notice-policy.js?v=20261219.1"></script>
-<script src="fast-tabs.js?v=8f48a80d27f3"></script>
+<script src="fast-tabs.js?v=c735e328c631"></script>
 <script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
@@ -553,7 +553,7 @@ function routeFrameSrc(route, freshToken) {
   if (['more','members','admin','mypage','index','picks','top-picks'].includes(parsed.page)) params.set('v',screenBuild);
   else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261219.5');
   if (freshToken) params.set('v', freshToken);
-  if (parsed.page === 'index') params.set('homeVersion','20261220.2');
+  if (parsed.page === 'index') params.set('homeVersion','20261220.3');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
   if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261217.1');
   if (parsed.page === 'schedule-calendar') params.set('fundVersion','20261220.1');
@@ -642,10 +642,11 @@ function loadPage(route, options = {}) {
       next.focus({preventScroll:true});
       // Paint the restored document before starting network work.
       const restoredDoc=next.contentDocument;
+      next.reusedRead=false;
       if(parsed.route==='index')globalThis.SssRuntime?.measureHoldings?.(next,navigationStart);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
         if(next===refreshFrame && next.contentDocument===restoredDoc && next.isConnected)
-          void refreshVisibleTab(next);
+          void refreshVisibleTab(next,true);
       }));
     }else{
       next.addEventListener('load',syncRouteFromFrame);
@@ -967,14 +968,25 @@ if(refreshToken!==null){
   refreshURL.searchParams.delete('_fresh');
   history.replaceState(history.state,'',refreshURL.href);
 }
-async function refreshVisibleTab(frame){
+async function refreshVisibleTab(frame,automatic=false){
   const page=frame.contentWindow, doc=frame.contentDocument;
   const resume=page?.sssResume;
   if(!resume || frame!==refreshFrame || frame.refreshingDoc===doc)return;
+  const epoch=globalThis.SssRuntime?.epoch;
+  const recent=frame.lastRead;
+  if(automatic && recent?.doc===doc && recent.epoch===epoch &&
+     performance.now()-recent.at<10000){
+    frame.reusedRead=true;
+    return;
+  }
+  frame.reusedRead=false;
+  frame.lastRead=null;
   // A pending refresh must not make the frame ineligible for another swap.
   frame.refreshingDoc=doc;
   try{
     await resume();
+    if(frame.contentDocument===doc && epoch===globalThis.SssRuntime?.epoch)
+      frame.lastRead={doc,epoch,at:performance.now()};
     doc.getElementById('tabRetry')?.remove();
   }catch{
     if(frame.contentDocument!==doc)return;
@@ -1052,6 +1064,8 @@ function onFrameReady(event){
   if(event.target!==refreshFrame)return;
   const doc=refreshFrame.contentDocument;
   if(!doc?.body||doc.URL==='about:blank'||!doc.querySelector('.main,main,.layout'))return;
+  // Only frames that subsequently finish loading and register sssResume can be reused.
+  refreshFrame.lastRead={doc,epoch:refreshFrame.epoch,at:performance.now()};
   edited=0;
   doc.addEventListener('input',()=>{edited++},true);
   doc.addEventListener('change',()=>{edited++},true);

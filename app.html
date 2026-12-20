@@ -463,7 +463,7 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/admin-overview.js?v=20261218.6"></script>
 <script src="js/study-tools.js?v=20261219.5"></script>
 <script src="js/notice-policy.js?v=20261219.1"></script>
-<script src="fast-tabs.js?v=43f9a61be46e"></script>
+<script src="fast-tabs.js?v=3787b422f448"></script>
 <script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
@@ -587,6 +587,7 @@ function updateActiveNavigation(page) {
 }
 
 function loadPage(route, options = {}) {
+  const navigationStart=globalThis.performance?.now();
   let parsed = normalizeRoute(route);
   if (parsed.page==='trade' && !currentUserIsAdmin) parsed=normalizeRoute('members?desk=1&side='+(parsed.params.get('type')==='sell'?'sell':'buy'));
   const adminMenu = parsed.page === 'more' && parsed.params.get('section') === 'admin';
@@ -640,6 +641,7 @@ function loadPage(route, options = {}) {
       updateActiveNavigation(parsed.page);
       // Paint the restored document before starting network work.
       const restoredDoc=next.contentDocument;
+      if(parsed.route==='index')globalThis.SssRuntime?.measureHoldings?.(next,navigationStart);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
         if(next===refreshFrame && next.contentDocument===restoredDoc && next.isConnected)
           void refreshVisibleTab(next);

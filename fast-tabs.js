@@ -110,5 +110,25 @@
     }
     return {next,saved:!!saved};
   }
-  window.SssRuntime={read,clear,identify,request,swap,get epoch(){return generation}};
+  // Only the local timing overlay receives measurements. No account data is logged.
+  function measureHoldings(frame,start){
+    if(!timing || !window.IntersectionObserver)return;
+    const doc=frame.contentDocument;
+    const row=doc.querySelector('#myStocks .own-row');
+    if(!row)return;
+    const current=()=>frame.isConnected && frame.id==='page-frame' && frame.contentDocument===doc;
+    const observer=new IntersectionObserver(entries=>{
+      if(!current())return stop();
+      if(!entries.some(e=>e.isIntersecting && e.intersectionRect.height>0))return;
+      stop();
+      const visible=Math.round(performance.now()-start);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(current())showRefresh('보유 종목 노출 '+visible+'ms · '+(row.isConnected?'기존 행':'행 교체'),4000);
+      }));
+    });
+    const timer=setTimeout(stop,3000);
+    function stop(){observer.disconnect();clearTimeout(timer)}
+    observer.observe(row);
+  }
+  window.SssRuntime={read,clear,identify,request,swap,measureHoldings,get epoch(){return generation}};
 })();

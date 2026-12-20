@@ -49,8 +49,9 @@
     try{if(write&&typeof init?.body==='string')body=JSON.parse(init.body)}catch{}
     const deskRead=path.endsWith('/sss_trade_desk')&&body?.p&&!Object.keys(body.p).length;
     const status=path.endsWith('/sss-limit-order')&&body?.command==='status';
+    const tossStatus=path==='/rest/v1/rpc/sss_toss_refresh' && body?.p_request===false;
     const result=await fetch(input,init);
-    if(write&&!deskRead&&!status&&result.ok){
+    if(write&&!deskRead&&!status&&!tossStatus&&result.ok){
       clear();
       try{channel?.postMessage('reset')}catch{}
     }

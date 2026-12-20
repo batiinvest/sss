@@ -84,6 +84,17 @@ test('only read-only routes can be retained; mutations evict views',async()=>{
   assert.equal(first.next.removed,true);
   assert.equal(api.swap(home,'index','members?desk=1&side=buy','order',false),null);
 });
+test('Toss refresh status preserves tabs while a sync request invalidates them',async()=>{
+  const {api}=start();
+  const epoch=api.epoch;
+  const call=p_request=>api.request('/rest/v1/rpc/sss_toss_refresh',{
+    method:'POST',body:JSON.stringify({p_request})
+  });
+  await call(false);
+  assert.equal(api.epoch,epoch);
+  await call(true);
+  assert.equal(api.epoch,epoch+1);
+});
 test('corporate action changes still evict cached views',async()=>{
   const {api}=start();
   const epoch=api.epoch;

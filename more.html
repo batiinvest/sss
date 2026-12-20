@@ -81,38 +81,22 @@ main:is(:has(#settingsName),.adminMenu){padding-top:15px}
  .menu-page main:is(:has(#settingsName),.adminMenu) .links{padding-inline:10px}
  .build{padding-left:38px}
 }
- .adminMenu .overview{background:linear-gradient(115deg,#16385d,#102440);color:white;padding:16px;border-radius:18px}
-.overview header,.overview footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.overview header strong{font-size:18px}
-.adminMenu .overview :is(small,dt,footer){font-size:13px;color:#c9d9eb}
-.overview dl{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;margin:16px 0}
-.overview dd{margin:3px 0 0;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
-.overview footer{border-top:1px solid #ffffff35;padding-top:5px;margin-bottom:-10px}
-.menu-page .adminMenu #retryOps{width:auto;min-height:44px;font-size:14px;color:#ffda85;flex:none}
-.adminMenu button span{flex:1}
-.adminMenu button span small{display:block;margin-top:3px;font-size:12px!important}
-.adminMenu button b,.adminMenu #dateBadge{font-size:12px;padding:4px 7px;border-radius:9px;background:#839aba20;color:var(--muted)}
-.adminMenu button b,.adminMenu #dateBadge.alert{background:#ffac3125;color:#995000}
-.sss-dark .adminMenu button b,.sss-dark .adminMenu #dateBadge.alert{color:#ffd18b}
-.adminMenu #dateBadge:empty{display:none}
-.adminMenu button[data-action*="fees"]{--ink:#098668}
-.adminMenu button[data-action*="schedule"]{--ink:#8558ca}
-.adminMenu button[data-action*="settle"],.adminMenu button[data-action="trade"]{--ink:#b66710}
-.sss-dark .adminMenu button[data-action*="fees"]{--ink:#5de2bd}
-.sss-dark .adminMenu button[data-action*="schedule"]{--ink:#c4a4ff}
-.sss-dark .adminMenu button[data-action*="settle"],.sss-dark .adminMenu button[data-action="trade"]{--ink:#ffbf69}
-.adminMenu button:has(b:not([hidden]))::after,.adminMenu button:has(#dateBadge)::after{margin-left:0!important}
-@media(max-width:380px){.adminMenu button span small{font-size:11px!important}.adminMenu button b{padding-inline:4px}}
-</style>
+ </style>
+<link rel="stylesheet" href="css/admin-operations.css?v=6c99dc17d92f">
 </head>
 <body class="menu-page">
 <template id="adminLinks">
   <h1>관리자</h1>
   <section class="overview" aria-label="운영 현황">
-    <header><strong>운영 현황</strong><small id="network">확인 중</small></header>
+    <header><strong>운영 현황</strong><small id="network" role="status">확인 중</small></header>
     <dl><div><dt>참여자</dt><dd id="people">—</dd></div><div><dt>회비 잔액</dt><dd id="balance">—</dd></div>
-    <div><dt>승인 대기</dt><dd id="waiting">—</dd></div><div><dt>토스증권</dt><dd id="sync">—</dd></div></dl>
+    <div><dt>진행 중 주문</dt><dd id="waiting">—</dd></div><div><dt>토스증권</dt><dd id="sync">—</dd></div></dl>
     <footer><span id="stamp">동기화 시각 확인 중</span><button id="retryOps" type="button">다시 조회</button></footer>
+  </section>
+  <section id="opsQueue" aria-labelledby="queueTitle">
+    <header><h2 id="queueTitle">확인할 항목</h2><small id="opsTime"></small></header>
+    <p id="queueStatus" role="status">운영 자료를 확인하고 있습니다.</p>
+    <div id="queueRows"></div>
   </section>
   <section><h2>스터디 운영</h2><div class="links">
     <button type="button" data-action="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M17 5q6 3 0 6M18 15q4 2 3 6"/></svg><span>참여자 관리</span></button>

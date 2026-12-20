@@ -1,0 +1,54 @@
+#opsEvents{padding-left:18px;overflow-wrap:anywhere;font-size:14px}
+#opsEvents li{padding:12px 0;border-bottom:1px solid var(--border)}
+#ops summary{cursor:pointer;font-weight:700;padding-block:10px}
+#noticeDesk{line-height:1.55;padding:10px 0 18px;border-bottom:1px solid #8697ae55}
+#noticeDesk h3{font-size:17px;margin:16px 0 6px}
+#noticeDesk label{display:block;font-size:14px;margin:10px 0}
+#noticeDesk input,#noticeDesk textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;margin-top:5px;padding:10px;border:1px solid #8697ae66;border-radius:12px;color:inherit;background:var(--bg)}
+#dispatchLog{list-style:none;padding:0;max-height:320px;overflow:auto}
+#dispatchLog li{border-top:1px solid #8697ae44;padding:10px 0;font-size:13px;white-space:pre-line}
+#noticeDesk button{min-height:44px}
+#opsRefresh{margin:8px 0}
+#ops[hidden],#noticeDesk[hidden]{display:none!important}
+#ops{line-height:1.6;overflow-wrap:anywhere}
+#ops>summary{font-size:18px}
+#ops summary{min-height:44px}
+#opsEvents{max-height:46vh;overflow:auto;margin:8px 0 16px;padding-left:24px}
+#opsEvents summary{font-size:13px;color:var(--accent)}
+#opsStatus,#opsAudit,#opsTime,#queueStatus{font-size:13px;line-height:1.6;color:var(--muted)}
+#opsAudit{margin-top:12px;font-weight:650}
+.opsToolbar{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.opsToolbar label{min-width:100px;flex:1;font-size:13px}
+.opsToolbar select{display:block;width:100%;min-height:44px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:6px;font-size:16px}
+.opsToolbar #opsRefresh{margin:0;min-height:44px}
+#opsQueue{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px}
+#opsQueue header{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.adminMenu #opsQueue h2{font-size:16px;color:var(--text);margin:0}
+#queueStatus{margin:5px 0 0}
+.adminMenu #queueRows button{min-height:46px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#queueRows button::after{content:"›";font-size:20px;margin-left:auto;color:var(--muted)}
+#queueRows button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--amber,#a46000);flex:none}
+#ops :is(button,select,summary):focus-visible,#queueRows button:focus-visible{outline:3px solid var(--ui-ring,#3570bd);outline-offset:2px}
+.adminMenu .overview dd{overflow-wrap:anywhere}
+.adminMenu .overview{background:linear-gradient(115deg,#16385d,#102440);color:white;padding:16px;border-radius:18px}
+.overview header,.overview footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.overview header strong{font-size:18px}
+.adminMenu .overview :is(small,dt,footer){font-size:13px;color:#c9d9eb}
+.overview dl{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;margin:16px 0}
+.overview dd{margin:3px 0 0;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.overview footer{border-top:1px solid #ffffff35;padding-top:5px;margin-bottom:-10px}
+.menu-page .adminMenu #retryOps{width:auto;min-height:44px;font-size:14px;color:#ffda85;flex:none}
+.adminMenu button span{flex:1}
+.adminMenu button span small{display:block;margin-top:3px;font-size:12px!important}
+.adminMenu button b,.adminMenu #dateBadge{font-size:12px;padding:4px 7px;border-radius:9px;background:#839aba20;color:var(--muted)}
+.adminMenu button b,.adminMenu #dateBadge.alert{background:#ffac3125;color:#995000}
+.sss-dark .adminMenu button b,.sss-dark .adminMenu #dateBadge.alert{color:#ffd18b}
+.adminMenu #dateBadge:empty{display:none}
+.adminMenu button[data-action*="fees"]{--ink:#098668}
+.adminMenu button[data-action*="schedule"]{--ink:#8558ca}
+.adminMenu button[data-action*="settle"],.adminMenu button[data-action="trade"]{--ink:#b66710}
+.sss-dark .adminMenu button[data-action*="fees"]{--ink:#5de2bd}
+.sss-dark .adminMenu button[data-action*="schedule"]{--ink:#c4a4ff}
+.sss-dark .adminMenu button[data-action*="settle"],.sss-dark .adminMenu button[data-action="trade"]{--ink:#ffbf69}
+.adminMenu button:has(b:not([hidden]))::after,.adminMenu button:has(#dateBadge)::after{margin-left:0!important}
+@media(max-width:380px){.adminMenu button span small{font-size:11px!important}.adminMenu button b{padding-inline:4px}}

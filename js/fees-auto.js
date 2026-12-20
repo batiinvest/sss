@@ -284,6 +284,7 @@
   }
 
   return {
+    defaults: Object.freeze({startMonth:'2026-04', monthlyFee:20000}),
     AUTO_FEE_NOTE,
     AUTO_ROOM_PREFIX,
     normalizeMonth,

@@ -7,17 +7,6 @@
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 <style>
-#opsEvents{padding-left:18px;overflow-wrap:anywhere;font-size:14px}
-#opsEvents li{padding:12px 0;border-bottom:1px solid var(--border)}
-#ops summary{cursor:pointer;font-weight:700;padding-block:10px}
-#noticeDesk{line-height:1.55;padding:10px 0 18px;border-bottom:1px solid #8697ae55}
-#noticeDesk h3{font-size:17px;margin:16px 0 6px}
-#noticeDesk label{display:block;font-size:14px;margin:10px 0}
-#noticeDesk input,#noticeDesk textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;margin-top:5px;padding:10px;border:1px solid #8697ae66;border-radius:12px;color:inherit;background:var(--bg)}
-#dispatchLog{list-style:none;padding:0;max-height:320px;overflow:auto}
-#dispatchLog li{border-top:1px solid #8697ae44;padding:10px 0;font-size:13px;white-space:pre-line}
-#noticeDesk button{min-height:44px}
-#opsRefresh{margin:8px 0}
 #removeMember{color:var(--up);margin-right:auto}
 @media(max-width:768px){
   .main:has(#memberForm) .topbar{display:block}
@@ -40,7 +29,9 @@
   #membersTbody td:nth-child(7){grid-column:2;grid-row:1}
   #membersTbody .btn{min-height:44px;font-size:14px!important}
 }
-</style></head>
+</style>
+<link rel="stylesheet" href="css/admin-operations.css?v=6c99dc17d92f">
+</head>
 <body>
 
 <div class="layout layout-page"><main class="main">
@@ -58,11 +49,17 @@
       </div>
     </div>
 
-    <!-- 관리자 전용 안내 배너 (비관리자에게만 표시) -->
     <details class="card mb-card" id="ops" hidden>
       <summary>운영 상태 및 변경 이력</summary>
+      <div class="opsToolbar">
+        <label>변경 대상 <select id="auditSource"><option value="">전체</option></select></label>
+        <label>작업 <select id="auditAction"><option value="">전체</option><option value="INSERT">등록</option><option value="UPDATE">수정</option><option value="DELETE">삭제</option></select></label>
+        <button type="button" class="btn" id="opsRefresh">다시 확인</button>
+      </div>
+      <p role="status" id="opsStatus"></p>
+      <p id="opsAudit" role="status"></p><ol id="opsEvents"></ol>
       <section id="noticeDesk" hidden>
-        <h3>전체 공지</h3>
+        <details><summary>전체 공지 작성</summary>
         <p>공지 수신을 켠 전체 회원의 알림함과 연결된 기기로 보냅니다.</p>
         <form id="announceForm">
           <label>공지 제목<input required maxlength="48" id="announceTitle" placeholder="48자 이내"></label>
@@ -70,14 +67,12 @@
           <button type="submit" class="btn btn-primary">공지 검토 후 발송</button>
         </form>
         <p role="status" id="announceStatus"></p>
+        </details>
         <h3>알림 발송 내역</h3>
         <p>최근 30일 중 최대 30건 · 푸시 접수는 기기에서 읽었다는 뜻이 아닙니다.</p>
         <button type="button" class="btn" id="dispatchRefresh">내역 새로고침</button>
         <ol id="dispatchLog"></ol>
       </section>
-      <button type="button" class="btn" id="opsRefresh">다시 확인</button>
-      <p role="status" id="opsStatus"></p>
-      <p id="opsAudit"></p><ol id="opsEvents"></ol>
     </details>
     <div id="adminBanner" class="warn-banner mb-card flex-wrap gap-8" style="display:none;"></div>
     <style>
@@ -201,6 +196,7 @@
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
 <script src="js/db.js?v=2fba109d6be2"></script>
 <script src="js/toss-sync.js?v=20261212.3"></script>
+<script src="js/admin-operations.js?v=4e661cd6ef02"></script>
 <script src="js/toss-admin.js?v=20261212.5"></script>
 <script>
 // 현재 수정 중인 멤버 ID를 전역 변수로 관리 (hidden input 대신)
@@ -229,9 +225,15 @@ function setupNoticeDesk(){
    }
  }
  async function refresh(){
-   const {data,error}=await sb.rpc('sss_notice_admin',{p:{}});
-   if(error){get('dispatchLog').textContent='발송 기록을 불러올 수 없습니다.';return}
-   render(data.history);
+   const button=get('dispatchRefresh');
+   if(button.disabled)return;
+   button.disabled=true;
+   try{
+     const {data,error}=await sb.rpc('sss_notice_admin',{p:{}});
+     if(error||!Array.isArray(data?.history))throw Error();
+     render(data.history);
+   }catch{get('dispatchLog').textContent='발송 기록을 불러올 수 없습니다.'}
+   finally{button.disabled=false}
  }
  get('noticeDesk').hidden=false;
  get('dispatchRefresh').onclick=refresh;
@@ -255,56 +257,18 @@ async function init() {
   checkDBConnection();
   currentUserIsAdmin = await isAdmin();
   if (currentUserIsAdmin) {
-    const box=document.getElementById('ops');
-    if(new URLSearchParams(location.search).get('view')==='history'){
-      document.querySelector('main').replaceChildren(box);setupNoticeDesk();
-      box.hidden=false;box.open=true;
-      box.ontoggle=()=>{if(box.open)checkOperations()};
-      document.getElementById('opsRefresh').onclick=checkOperations;
-      return;
-    }
-    setupTossAdmin();
-    box.ontoggle=()=>{if(box.open)checkOperations()};
-    document.getElementById('opsRefresh').onclick=checkOperations;
+    const historyOnly=new URLSearchParams(location.search).get('view')==='history';
+    if(historyOnly){
+      document.querySelector('main').replaceChildren(document.getElementById('ops'));
+      setupNoticeDesk();
+    }else setupTossAdmin();
+    setupOperations(historyOnly);
+    if(historyOnly)return;
   }
   applyAdminUI();
   await loadData();
 }
 
-async function checkOperations(){
-  const button=document.getElementById('opsRefresh');
-  if(button.disabled||!currentUserIsAdmin)return;
-  const status=document.getElementById('opsStatus'),audit=document.getElementById('opsAudit');
-  const list=document.getElementById('opsEvents');
-  button.disabled=true;status.textContent='확인 중…';audit.textContent='';list.replaceChildren();
-  try{
-    const [ledger,account,history]=await Promise.allSettled([
-      fetchAllTrades(),sb.rpc('sss_toss_money'),sb.rpc('sss_recent_changes')
-    ]);
-    const money=account.value?.data;
-    const checked=Date.parse(money?.checked);
-    status.textContent=[
-      navigator.onLine?'온라인':'오프라인',
-      ledger.status==='fulfilled'?'거래 '+ledger.value.length+'건':'거래 조회 실패',
-      account.status==='rejected'||account.value.error?'토스 조회 실패':Number.isFinite(checked)?
-        '토스 기준 '+new Date(checked).toLocaleString('ko-KR'):'토스 자료 없음',
-      typeof Notification==='undefined'?'알림 미지원':({granted:'알림 허용',denied:'알림 차단',default:'알림 미설정'})[Notification.permission]
-    ].join(' · ');
-    const events=history.value?.data;
-    audit.textContent=Array.isArray(events)?'최근 변경 '+events.length+'건':'변경 이력 조회 불가 · DB 설치 및 권한을 확인하세요.';
-    for(const event of Array.isArray(events)?events:[]){
-      const li=document.createElement('li');
-      const source=({members:'참여자',trades:'매매',settlements:'결산',annual_settlements:'연말 결산',study_fees:'회비',study_expenses:'지출',schedules:'일정',presentations:'발표',picks:'탑픽',trade_accounts:'거래 계정'})[event.source_table]||event.source_table;
-      const action=({INSERT:'등록',UPDATE:'수정',DELETE:'삭제'})[event.operation]||event.operation;
-      li.textContent=[source,action,new Date(event.changed_at).toLocaleString('ko-KR')].join(' · ');
-      const detail=document.createElement('details');
-      const summary=document.createElement('summary');summary.textContent='기록 상세';
-      detail.append(summary,'대상 '+(event.row_id||'—')+' · 작업자 '+(event.actor||'시스템'));
-      li.append(detail);
-      list.append(li);
-    }
-  }finally{button.disabled=false}
-}
 function applyAdminUI() {
   // 비관리자면 추가 버튼 숨김 + 안내 배너 표시
   const addBtn = document.getElementById('addMemberBtn');
@@ -489,6 +453,10 @@ function closeModal() {
 
 init().catch(()=>{
   const banner=document.getElementById('adminBanner');
+  if(!banner){
+    document.getElementById('opsStatus').textContent='운영 정보를 불러오지 못했습니다. 새로고침해 주세요.';
+    return;
+  }
   banner.style.display='block';
   banner.textContent='회원 자료 조회 실패 · 새로고침 후 다시 확인하세요.';
   document.getElementById('addMemberBtn').disabled=true;

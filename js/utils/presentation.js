@@ -94,9 +94,35 @@ function isAutomaticPresentationPrice(p) {
   return !isFreePresentation(p) && /^\d{6}$/.test(p?.stock_code || '');
 }
 
+// KRX cash market closures. Never infer a holiday from a missing provider response.
+// https://www.youtube.com/watch?v=PQ5QRr1M15o (KRX, October substitute holiday)
+// https://www.youtube.com/watch?v=igEIf6B-bjs (election and Constitution Day)
+const krxClosures = new Set([
+  '2026-01-01', '2026-02-16', '2026-02-17', '2026-02-18', '2026-03-02',
+  '2026-05-01', '2026-05-05', '2026-05-25', '2026-06-03', '2026-07-17',
+  '2026-08-17', '2026-09-24', '2026-09-25', '2026-10-05', '2026-10-09',
+  '2026-12-25', '2026-12-31'
+]);
+
+function isKrxClosed(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const day = new Date(date + 'T00:00:00Z').getUTCDay();
+  return day === 0 || day === 6 || krxClosures.has(date);
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { isKrxClosed };
+
+function presentationCloseLabel(p) {
+  const automatic = isAutomaticPresentationPrice(p);
+  if (automatic && isKrxClosed(p.presented_at)) return '휴장일';
+  if (automatic && !getPresentationReturnBase(p)) return '확인 대기';
+  return p.price_at ? Number(p.price_at).toLocaleString('ko-KR') + '원' : '—';
+}
+
 function getPresentationReturnBase(p) {
   if (isFreePresentation(p)) return null;
   if (isAutomaticPresentationPrice(p)) {
+    if (isKrxClosed(p.presented_at)) return null;
     if (p.price_source !== 'naver_daily_close_v1' || p.price_date !== p.presented_at) return null;
     const adjusted = Number(p.price_adjusted_at);
     return Number.isFinite(adjusted) && adjusted > 0 ? adjusted : null;
@@ -107,6 +133,7 @@ function getPresentationReturnBase(p) {
 
 function getPresentationPriceTitle(p) {
   if (!isAutomaticPresentationPrice(p)) return '';
+  if (isKrxClosed(p.presented_at)) return '발표일은 거래소 휴장일입니다. 종가와 수익률을 계산하지 않습니다.';
   if (!getPresentationReturnBase(p)) return '발표일 종가 확인 대기';
   const adjusted = Number(p.price_adjusted_at);
   const suffix = adjusted !== Number(p.price_at)

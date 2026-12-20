@@ -16,7 +16,7 @@ const pages=readdirSync(root).filter(name=>name.endsWith('.html')).sort();
 const digest=createHash('sha256');
 digest.update(read('sw.js').replace(/-notice5-ui[\da-f]+/,'-notice5-ui').replaceAll('\r\n','\n'));
 for(const page of pages){
-  const source=read(page).replace(/(src|href)="(js\/(?:app-navigation|app-bootstrap|app-actions|app-refresh|app-notices|portfolio-render|portfolio-desk|portfolio-data|portfolio-holdings|admin-overview|admin-operations|fees-auto|home-insights|view-state|config|db|schedule-shared|top-picks|corporate-actions-service|utils\/portfolio)\.js|study-charts\.js|asset-history\.js|fast-tabs\.js)\?v=[\w.-]+"/g,
+  const source=read(page).replace(/(src|href)="(js\/(?:utils\/presentation|presentation-[a-z]+|home-ranking|app-navigation|app-bootstrap|app-actions|app-refresh|app-notices|portfolio-render|portfolio-desk|portfolio-data|portfolio-holdings|admin-overview|admin-operations|fees-auto|home-insights|view-state|config|db|schedule-shared|top-picks|corporate-actions-service|utils\/portfolio)\.js|study-charts\.js|asset-history\.js|fast-tabs\.js)\?v=[\w.-]+"/g,
     (_,attr,file)=>attr+'="'+file+'?v='+hash(read(file))+'"')
     .replace(/href="(css\/admin-operations\.css)\?v=[\w.-]+"/g,
       (_,file)=>'href="'+file+'?v='+hash(read(file))+'"');

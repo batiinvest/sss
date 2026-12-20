@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 
+const { isKrxClosed } = require('../js/utils/presentation.js');
 const SOURCE = 'naver_daily_close_v1';
 
 function eligible(row, now = new Date()) {
@@ -31,6 +32,7 @@ function parseAdjusted(text) {
 }
 
 function buildQuote(row, daily, adjusted, checkedAt) {
+  if (isKrxClosed(row.presented_at)) throw new Error('Market closed on presentation date');
   const candle = daily.find(item => item.localTradedAt === row.presented_at);
   const close = Number(String(candle?.closePrice || '').replaceAll(',', ''));
   const adjustedClose = adjusted.get(row.presented_at.replaceAll('-', ''));
@@ -42,8 +44,12 @@ function buildQuote(row, daily, adjusted, checkedAt) {
 }
 
 async function collectQuotes(rows, { now = new Date(), get = request } = {}) {
-  const groups = new Map();
+  const groups = new Map(), closed = [];
   for (const row of rows.filter(row => eligible(row, now))) {
+    if (isKrxClosed(row.presented_at)) {
+      closed.push({ code: row.stock_code, date: row.presented_at });
+      continue;
+    }
     if (!groups.has(row.stock_code)) groups.set(row.stock_code, []);
     groups.get(row.stock_code).push(row);
   }
@@ -70,7 +76,7 @@ async function collectQuotes(rows, { now = new Date(), get = request } = {}) {
       } catch (error) { failures.push({ code, error: error.message }); }
     }));
   }
-  return { source: SOURCE, checkedAt: now.toISOString(), quotes, failures };
+  return { source: SOURCE, checkedAt: now.toISOString(), quotes, closed, failures };
 }
 
 async function run() {
@@ -110,7 +116,7 @@ async function run() {
   }
   if (args.includes('--output')) fs.writeFileSync(option('--output'), JSON.stringify(result, null, 2));
   console.log(JSON.stringify({ eligible: rows.filter(row => eligible(row)).length,
-    quotes: result.quotes.length, applied, skipped, failures: result.failures }, null, 2));
+    quotes: result.quotes.length, applied, skipped, closed: result.closed, failures: result.failures }, null, 2));
   if (result.failures.length) process.exitCode = 1;
 }
 

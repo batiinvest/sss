@@ -75,7 +75,7 @@ test('all presentation views use the verified adjusted basis, not selection-time
   assert.match(ctx.getPresentationPriceTitle(verified), /53,453/);
   assert.equal(ctx.getPresentationReturnBase({ stock_code: null, price_at: 100 }), 100);
   for (const file of ['index.html', 'presentations.html']) {
-    const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    const html = require('./page-source.cjs')(file);
     assert.match(html, /js\/utils\/presentation\.js/);
     assert.match(html, /getPresentationReturnBase/);
   }
@@ -85,4 +85,42 @@ test('profile links to presentation history without fetching a duplicate price t
   const page = fs.readFileSync(path.join(__dirname,'..','mypage.html'),'utf8');
   assert.match(page,/presentations\?view=history&mine=1/);
   assert.doesNotMatch(page,/myPresTbody/);
+});
+
+test('KRX substitute holiday is excluded, trading day for same code is still collected', async () => {
+  const closed = { ...row, id:'holiday', stock_code:'240810', presented_at:'2026-10-05' };
+  const open = { ...row, stock_code:'240810' };
+  const calls = [];
+  const result = await collectQuotes([closed,open], {
+    now:new Date('2026-10-07T00:00:00Z'),
+    get:async url=>{calls.push(url);return url.includes('siseJson') ? chart : JSON.stringify(raw)}
+  });
+  assert.deepEqual(result.closed,[{code:'240810',date:'2026-10-05'}]);
+  assert.equal(result.failures.length,0);
+  assert.deepEqual(result.quotes.map(q=>q.p_id),[open.id]);
+  assert.equal(calls.length,2);
+  assert.ok(calls.every(url=>!url.includes('20261005')));
+  const ctx=vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/utils/presentation.js'),'utf8'),ctx);
+  assert.equal(ctx.presentationCloseLabel(closed),'휴장일');
+  assert.equal(ctx.getPresentationReturnBase({...closed,price_source:'naver_daily_close_v1',
+    price_date:closed.presented_at,price_adjusted_at:100}),null);
+  assert.equal(ctx.presentationCloseLabel({...closed,stock_code:null,price_at:100}),'100원');
+});
+
+test('weekends need no provider call but a missing regular session still fails',async()=>{
+  const options={now:new Date('2026-10-08T00:00:00Z'),get:async()=> '[]'};
+  const weekend=await collectQuotes([{...row,presented_at:'2026-10-04'}],options);
+  assert.equal(weekend.closed.length,1);
+  assert.equal(weekend.failures.length,0);
+  const regular=await collectQuotes([{...row,presented_at:'2026-10-06'}],options);
+  assert.equal(regular.failures.length,1);
+  assert.equal(regular.quotes.length,0);
+});
+
+test('each presentation script parses separately in actual document order',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../presentations.html'),'utf8');
+  const scripts=[...html.matchAll(/<script src="(js\/presentation-[a-z]+\.js)\?v=/g)];
+  assert.equal(scripts.length,6);
+  for (const [,file] of scripts) new vm.Script(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
 });

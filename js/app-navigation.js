@@ -18,7 +18,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.21.1';
+const screenBuild='2026.12.21.2';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -66,7 +66,7 @@ function routeFrameSrc(route, freshToken) {
   const params = new URLSearchParams(parsed.params);
   params.set('v', '20261127.1');
   if (['more','members','admin','mypage','index','picks','top-picks'].includes(parsed.page)) params.set('v',screenBuild);
-  else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261220.9');
+  else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261221.2');
   if (freshToken) params.set('v', freshToken);
   if (parsed.page === 'index') params.set('homeVersion','20261220.8');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');

@@ -10,7 +10,7 @@ function context(extra = {}) {
   return ctx;
 }
 function section(file, start, end) {
-  const source = read(file);
+  const source = require('./page-source.cjs')(file);
   return source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 }
 test('industry category and missing stock code never imply a free topic', () => {

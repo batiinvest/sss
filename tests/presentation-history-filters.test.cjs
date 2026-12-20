@@ -10,7 +10,7 @@ function load(extra = {}) {
   return ctx;
 }
 function section(start, end) {
-  const source = read('presentations.html');
+  const source = require('./page-source.cjs')('presentations.html').replace(/<\/script>\s*<script>/g,'\n');
   return source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 }
 const rows = [

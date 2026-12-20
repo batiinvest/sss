@@ -21,7 +21,7 @@ test('topic and readiness use distinct counts and include finished presentations
  assert.equal(api.orderLabel([{id:1},{id:3}],'3'),'발표 순서 2 / 2');assert.equal(api.orderLabel([1,2],3),'');
 });
 test('stock prices require matching code or unique exact name',()=>{
- const html=read('presentations.html'),priceMap={a:{stock_name:'가나다',price:20}};
+ const html=require('./page-source.cjs')('presentations.html'),priceMap={a:{stock_name:'가나다',price:20}};
  const c={priceMap,parseStockName:p=>p.topic,isFreePresentation:()=>false};
  vm.runInNewContext(html.slice(html.indexOf('function getCurPrice('),html.indexOf('function getReturn(')),c);
  assert.equal(c.getCurPrice({topic:'가나'}),null);assert.equal(c.getCurPrice({topic:'가나다',stock_code:'b'}),null);

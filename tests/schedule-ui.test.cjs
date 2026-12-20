@@ -540,7 +540,7 @@ test('legacy presentation routes normalize to the integrated canonical views', (
 
 test('presentation management uses prepare and history views without a duplicate planned list', () => {
   const prepare = read('schedule-order.html');
-  const history = read('presentations.html');
+  const history = require('./page-source.cjs')('presentations.html');
   const dashboard = read('index.html');
 
   assert.match(prepare, /<h1 class="page-title">스터디<\/h1>/);
@@ -867,7 +867,7 @@ test('study clock keeps timed events through the end of the Seoul day',()=>{
 test('my history and topic category toggle independently',()=>{
   const fields={filterMember:{value:''},filterCategory:{value:''}};
   const ctx={document:{getElementById:id=>fields[id]},applyFilter(){},historyOwner:'me'};
-  vm.runInNewContext(sourceSection(read('presentations.html'),'function quickHistory','function resetPresentationFilters'),ctx);
+  vm.runInNewContext(sourceSection(require('./page-source.cjs')('presentations.html'),'function quickHistory','function resetPresentationFilters'),ctx);
   for(const key of ['mine','stock','industry'])ctx.quickHistory(key);
   assert.equal(fields.filterMember.value,'me');
   assert.equal(fields.filterCategory.value,'industry');

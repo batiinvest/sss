@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths:
       - scripts/presentation-prices.cjs
+      - js/utils/presentation.js
+      - tests/presentation-prices.test.cjs
       - .github/workflows/presentation_prices.yml
 
 permissions:

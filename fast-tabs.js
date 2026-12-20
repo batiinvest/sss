@@ -2,6 +2,7 @@
 (() => {
   let owner, generation=0;
   const reads=new Map(), frames=new Map();
+  const timing=new URL(location.href).searchParams.has('tabTiming');
   function clear(){
     generation++;
     reads.clear();
@@ -76,6 +77,15 @@
       frame.validUntil>now&&!frame.classList.contains('switching')&&
       !Array.from(doc.querySelectorAll('dialog[open],[aria-modal=true],.modal-overlay,.detail-overlay')).some(el=>el.getClientRects().length)&&
       !doc.body.classList.contains('modal-open');
+    if(timing){
+      const started=performance.now();
+      const reason=keep?'보관':!frame.contentWindow.sssResume?'준비 중':
+        frame.epoch!==generation?'변경 감지':frame.validUntil<=now?'만료':'화면 상태';
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        const elapsed=Math.round(performance.now()-started);
+        showRefresh(reason+' · '+(saved?'복원 '+elapsed+'ms':'새 로드'),4000);
+      }));
+    }
     if(!keep&&!saved)return null;
     const next=saved||frame.cloneNode(false);
     if(!saved)next.removeAttribute('aria-busy');

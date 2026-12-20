@@ -463,7 +463,7 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/admin-overview.js?v=20261218.6"></script>
 <script src="js/study-tools.js?v=20261219.5"></script>
 <script src="js/notice-policy.js?v=20261219.1"></script>
-<script src="fast-tabs.js?v=e10eabdb9268"></script>
+<script src="fast-tabs.js?v=c1c439d76bfd"></script>
 <script src="js/config.js?v=cd704884c21f"></script>
 <script src="js/utils/presentation.js?v=20261127.1"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
@@ -553,9 +553,10 @@ function routeFrameSrc(route, freshToken) {
   if (['more','members','admin','mypage','index','picks','top-picks'].includes(parsed.page)) params.set('v',screenBuild);
   else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261219.5');
   if (freshToken) params.set('v', freshToken);
-  if (parsed.page === 'index') params.set('homeVersion','20261217.6');
+  if (parsed.page === 'index') params.set('homeVersion','20261220.1');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
   if (['members','picks','top-picks'].includes(parsed.page)) params.set('fundVersion','20261217.1');
+  if (parsed.page === 'schedule-calendar') params.set('fundVersion','20261220.1');
   const framePage = parsed.page === 'presentations' && parsed.params.get('view') === 'prepare'
     ? 'schedule-order'
     : parsed.page;

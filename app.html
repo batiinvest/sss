@@ -637,7 +637,12 @@ function loadPage(route, options = {}) {
       next.contentWindow.focus();
       syncRouteFromFrame();
       updateActiveNavigation(parsed.page);
-      refreshVisibleTab(next);
+      // Paint the restored document before starting network work.
+      const restoredDoc=next.contentDocument;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(next===refreshFrame && next.contentDocument===restoredDoc && next.isConnected)
+          void refreshVisibleTab(next);
+      }));
     }else{
       next.addEventListener('load',syncRouteFromFrame);
       next.addEventListener('load',onFrameReady);
@@ -961,9 +966,9 @@ if(refreshToken!==null){
 async function refreshVisibleTab(frame){
   const page=frame.contentWindow, doc=frame.contentDocument;
   const resume=page?.sssResume;
-  if(!resume || frame!==refreshFrame || frame.hasAttribute('aria-busy'))return;
-  frame.setAttribute('aria-busy','true');
-  page.sssResume=null;
+  if(!resume || frame!==refreshFrame || frame.refreshingDoc===doc)return;
+  // A pending refresh must not make the frame ineligible for another swap.
+  frame.refreshingDoc=doc;
   try{
     await resume();
     doc.getElementById('tabRetry')?.remove();
@@ -979,10 +984,7 @@ async function refreshVisibleTab(frame){
     button.onclick=()=>refreshVisibleTab(frame);
     warning.append(button);doc.body.prepend(warning);
   }finally{
-    if(frame.isConnected&&frame.contentDocument===doc){
-      page.sssResume=resume;
-      frame.removeAttribute('aria-busy');
-    }
+    if(frame.refreshingDoc===doc)frame.refreshingDoc=null;
   }
 }
 window.addEventListener('online',()=>{

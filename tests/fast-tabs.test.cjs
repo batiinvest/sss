@@ -3,6 +3,33 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const code=fs.readFileSync(require.resolve('../fast-tabs.js'),'utf8');
+test('unchanged schedule registration and draft cycle issue reads only',async()=>{
+  const ctx={
+    getConfigStrict:async key=>key==='presentation_cycles_v1'
+      ? {version:1,revision:2,cycles:[]}
+      : {cycle_key:'initial',cycle_marker:'initial',started_at:'2026-01-01T00:00:00Z'},
+    sb:{from:()=>({select:()=>({like:async()=>({data:[]})})})}
+  };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../js/schedule-shared.js'),'utf8'),ctx);
+  assert.equal((await ctx.ensurePresentationCycleRegistry([],[])).revision,2);
+  assert.equal((await ctx.ensurePresentationDraftCycle('initial')).cycleKey,'initial');
+});
+test('restored view remains reusable during a single background refresh',async()=>{
+  const html=fs.readFileSync(require.resolve('../app.html'),'utf8');
+  let finish, calls=0;
+  const resume=()=>{calls++;return new Promise(resolve=>{finish=resolve})};
+  const frame={contentWindow:{sssResume:resume},contentDocument:{getElementById:()=>null}};
+  const ctx={refreshFrame:frame};
+  const start=html.indexOf('async function refreshVisibleTab(');
+  vm.runInNewContext(html.slice(start,html.indexOf("window.addEventListener('online'",start)),ctx);
+  const pending=ctx.refreshVisibleTab(frame);
+  assert.equal(frame.contentWindow.sssResume,resume);
+  await ctx.refreshVisibleTab(frame);
+  assert.equal(calls,1);
+  finish();
+  await pending;
+  assert.equal(frame.refreshingDoc,null);
+});
 function start(){
   const ctx={window:{},URL,structuredClone,Date:{now:()=>ctx.now},now:10,
     location:{href:'https://example.org/',reload:()=>ctx.reload=true},

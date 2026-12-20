@@ -552,7 +552,10 @@ async function ensurePresentationDraftCycle(cycleKey, opts = {}) {
     opts
   );
   if (!resolved) throw new Error('발표 사이클을 확인하지 못했습니다.');
-  const authoritative = await persistPresentationDraftCycleMonotonic(resolved);
+  // An unchanged cycle needs no write. Even a no-op POST evicts cached tabs.
+  const authoritative = resolved.changed
+    ? await persistPresentationDraftCycleMonotonic(resolved)
+    : resolved;
   presentationDraftCycleKey = authoritative.cycleKey;
   presentationDraftCycleMarker = authoritative.cycleMarker;
   presentationDraftEpoch = authoritative.startedAt;
@@ -972,15 +975,20 @@ function extendPresentationCycleRegistry(saved, allSchedules, allMembers, explic
 }
 
 async function ensurePresentationCycleRegistry(allSchedules, allMembers, explicitCycles = []) {
-  const { error: insertError } = await sb.from('app_config').upsert({
-    key: PRESENTATION_CYCLE_REGISTRY_KEY, value: { version: 1, revision: 0, cycles: [] },
-  }, { onConflict: 'key', ignoreDuplicates: true });
-  if (insertError) throw insertError;
+  let current = await getConfigStrict(PRESENTATION_CYCLE_REGISTRY_KEY);
+  if (current == null) {
+    const { error: insertError } = await sb.from('app_config').upsert({
+      key: PRESENTATION_CYCLE_REGISTRY_KEY, value: { version: 1, revision: 0, cycles: [] },
+    }, { onConflict: 'key', ignoreDuplicates: true });
+    if (insertError) throw insertError;
+    current = await getConfigStrict(PRESENTATION_CYCLE_REGISTRY_KEY);
+  }
   const { data: topicRows, error: topicError } = await sb.from('app_config').select('key')
     .like('key', PRESENTATION_INDUSTRY_CONFIG_PREFIX + 'cycle:schedules:%');
   if (topicError) throw topicError;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const saved = validatePresentationCycleRegistry(await getConfigStrict(PRESENTATION_CYCLE_REGISTRY_KEY));
+    const saved = validatePresentationCycleRegistry(attempt === 0 ? current :
+      await getConfigStrict(PRESENTATION_CYCLE_REGISTRY_KEY));
     const next = extendPresentationCycleRegistry(saved, allSchedules, allMembers, explicitCycles,
       (topicRows || []).map(row => row.key));
     if (JSON.stringify(next.cycles) === JSON.stringify(saved.cycles)) {

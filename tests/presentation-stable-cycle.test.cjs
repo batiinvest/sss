@@ -176,5 +176,13 @@ test('initial page load uses historical members for bootstrap before enabling sc
   assert.equal(db.map.get(key).cycles.length, 1);
   assert.deepEqual(clone(ctx.getPresentationIndustryCycle('r2', rounds, people.slice(0, 6)).scheduleIds), ['r0', 'r1', 'r2']);
   db.fail = true;
+  // Existing registrations are read-only. Exercise both bootstrap and read failures.
+  db.map.delete(key);
+  await assert.rejects(ctx.loadSharedData(), /storage unavailable/);
+  const read = ctx.getConfigStrict;
+  ctx.getConfigStrict = async name => {
+    if (name === key) throw new Error('storage unavailable');
+    return read(name);
+  };
   await assert.rejects(ctx.loadSharedData(), /storage unavailable/);
 });

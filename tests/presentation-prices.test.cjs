@@ -124,3 +124,51 @@ test('each presentation script parses separately in actual document order',()=>{
   assert.equal(scripts.length,6);
   for (const [,file] of scripts) new vm.Script(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
 });
+
+const { refreshCalendar } = require('../scripts/krx-calendar.cjs');
+const { isKrxClosed, krxYearDays } = require('../js/utils/presentation.js');
+const publicDays = ['01-01','02-06','02-07','02-08','02-09','03-01','05-01','05-03','05-05','05-13',
+  '06-06','07-17','07-19','08-15','08-16','09-14','09-15','09-16','10-03','10-04','10-09','10-11',
+  '12-25','12-27'].map(day=>'2027-'+day);
+
+test('calendar rolls at Seoul midnight, checks publication and preserves verified data',async()=>{
+  let db=null,writes=0;
+  const read=async()=>db, save=async value=>{db=structuredClone(value);writes++};
+  const get=async y=>y===2027?publicDays:null;
+  const before=await refreshCalendar({now:new Date('2026-12-31T14:59:59Z'),read,save,get});
+  assert.deepEqual(before.summary,[{year:'2027',weekdays:16,last:'2027-12-31'}]);
+  assert.equal(writes,1);
+  const now=new Date('2026-12-31T15:00:00Z');
+  const after=await refreshCalendar({now,read,save,get});
+  assert.deepEqual(after.pending,[2028]);
+  assert.equal(writes,1);
+  for(const date of ['2027-02-09','2027-05-03','2027-07-19','2027-10-04','2027-12-31'])assert.ok(isKrxClosed(date));
+  for(const date of ['2027-01-04','2027-05-04','2027-12-30'])assert.ok(!isKrxClosed(date));
+  assert.ok(krxYearDays(2028).has('2028-12-29')); // Dec 31 is a Sunday.
+  assert.ok(krxYearDays(2029,['2029-12-31']).has('2029-12-28'));
+  const broken=await refreshCalendar({now,read,save,get:async y=>y===2027?['2027-05-04']:null});
+  assert.deepEqual(broken.cached,[2027]);
+  assert.equal(writes,1);
+  assert.ok(!isKrxClosed('2027-05-04'));
+  const updated=await refreshCalendar({now,read,save,get:async y=>y===2027?[...publicDays,'2027-11-01']:null});
+  assert.deepEqual(updated.changed,['2027']);
+  assert.ok(isKrxClosed('2027-11-01'));
+  await refreshCalendar({now,read,save,get});
+  assert.ok(!isKrxClosed('2027-11-01'));
+  let calls=0;
+  const result=await collectQuotes([{...row,presented_at:'2027-02-09'}],{now:new Date('2027-02-11'),get:async()=>{calls++}});
+  assert.equal(result.closed.length,1);
+  assert.equal(calls,0);
+  const ctx=vm.createContext({getConfigStrict:read});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/utils/presentation.js'),'utf8'),ctx);
+  await ctx.loadKrxCalendar();
+  assert.equal(ctx.presentationCloseLabel({...row,presented_at:'2027-02-09'}),'휴장일');
+  assert.equal(ctx.presentationCloseLabel({...row,presented_at:'2027-02-10'}),'확인 대기');
+});
+
+test('an invalid feed or a failed write is never acknowledged as a new year',async()=>{
+  const options={now:new Date('2027-06-01'),read:async()=>null,save:async()=>{}};
+  const report=await refreshCalendar({...options,get:async y=>y===2027?[...publicDays,'2027-02-30']:null});
+  assert.deepEqual(report.unavailable,[2027]);
+  await assert.rejects(refreshCalendar({...options,get:async y=>y===2027?publicDays:null}),/read-back/);
+});

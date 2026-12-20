@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 
 const { isKrxClosed } = require('../js/utils/presentation.js');
+const { syncKrxCalendar } = require('./krx-calendar.cjs');
 const SOURCE = 'naver_daily_close_v1';
 
 function eligible(row, now = new Date()) {
@@ -101,7 +102,18 @@ async function run() {
       if (batch.length < 500) break;
     }
   }
+  let calendarError = null;
+  if (!args.includes('--input') || apply) {
+    try {
+      const report = await syncKrxCalendar(base, headers, request, apply);
+      console.log('KRX calendar', JSON.stringify(report));
+      if (report.unavailable.length) calendarError = 'Missing KRX calendar: ' + report.unavailable.join(',');
+    } catch (error) {
+      calendarError = 'KRX calendar: ' + error.message;
+    }
+  }
   const result = await collectQuotes(rows);
+  if (calendarError) result.failures.push({ error:calendarError });
   let applied = 0, skipped = 0;
   if (apply) {
     if (!base || !key) throw new Error('Supabase service credentials required');

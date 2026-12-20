@@ -69,7 +69,7 @@ async function init() {
 
 async function loadPresentationPageData() {
   const [presentations,memberData]=await Promise.all([
-    fetchPresentations(),fetchMembers({strict:true})
+    fetchPresentations(),fetchMembers({strict:true}),loadKrxCalendar()
   ]);
   return { presentations, members: memberData || [] };
 }

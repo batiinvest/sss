@@ -104,13 +104,67 @@ const krxClosures = new Set([
   '2026-12-25', '2026-12-31'
 ]);
 
-function isKrxClosed(date) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-  const day = new Date(date + 'T00:00:00Z').getUTCDay();
-  return day === 0 || day === 6 || krxClosures.has(date);
+// Only calendar dates, never security codes or individual price gaps, establish closures.
+const krxCalendarKey = 'krx_public_holidays_v1';
+const krxYears = new Map();
+const fixedKrxDays = ['01-01','03-01','05-01','05-05','06-06','07-17','08-15','10-03','10-09','12-25'];
+
+function validateKrxDays(year, dates) {
+  if (!Number.isInteger(year) || year < 2027 || !Array.isArray(dates) ||
+      dates.length < 16 || dates.length > 40 || new Set(dates).size !== dates.length ||
+      !fixedKrxDays.every(day => dates.includes(year + '-' + day))) return false;
+  return dates.every(date => {
+    if (typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date) || !date.startsWith(year + '-')) return false;
+    const time = Date.parse(date + 'T00:00:00Z');
+    return Number.isFinite(time) && new Date(time).toISOString().slice(0,10) === date;
+  });
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { isKrxClosed };
+function krxWeekend(date) {
+  const day = new Date(date + 'T00:00:00Z').getUTCDay();
+  return day === 0 || day === 6;
+}
+
+function krxYearDays(year, dates) {
+  const days = new Set(dates || fixedKrxDays.map(day => year + '-' + day));
+  // KRX closes on the last otherwise tradable day of December.
+  for (let day = 31; day >= 1; day--) {
+    const date = year + '-12-' + String(day).padStart(2,'0');
+    if (!krxWeekend(date) && !days.has(date)) { days.add(date); break; }
+  }
+  return days;
+}
+
+function installKrxCalendar(years) {
+  for (const [year, dates] of Object.entries(years || {})) {
+    if (validateKrxDays(Number(year), dates)) krxYears.set(Number(year), krxYearDays(Number(year), dates));
+  }
+}
+
+function isKrxClosed(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  if (krxWeekend(date)) return true;
+  const year = Number(date.slice(0,4));
+  if (year < 2027) return krxClosures.has(date);
+  if (!krxYears.has(year)) krxYears.set(year, krxYearDays(year));
+  return krxYears.get(year).has(date);
+}
+
+async function loadKrxCalendar() {
+  if (typeof getConfigStrict !== 'function') return;
+  const read = () => getConfigStrict(krxCalendarKey);
+  try {
+    const years = typeof sharedRead === 'function' ? await sharedRead(krxCalendarKey, 3600000, read) : await read();
+    installKrxCalendar(years);
+  } catch {
+    // Keep the last valid calendar and never invent a price during an outage.
+    console.warn('거래소 휴장일 갱신 실패 · 기존 기준 유지');
+  }
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { isKrxClosed, krxCalendarKey, validateKrxDays, installKrxCalendar, krxYearDays };
+}
 
 function presentationCloseLabel(p) {
   const automatic = isAutomaticPresentationPrice(p);

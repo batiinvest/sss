@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - scripts/presentation-prices.cjs
+      - scripts/krx-calendar.cjs
       - js/utils/presentation.js
       - tests/presentation-prices.test.cjs
       - .github/workflows/presentation_prices.yml

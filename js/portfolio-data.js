@@ -42,7 +42,6 @@ async function init() {
     return;
   }
   await loadLedger();
-  document.querySelector('.member-price-actions').hidden=requestView;
   document.getElementById('desk').hidden=!requestView;
   document.getElementById('ivManage').hidden=!requestView;
   document.getElementById('deskForm').hidden=!['buy','sell'].includes(fundParams.get('side'));

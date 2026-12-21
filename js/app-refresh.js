@@ -54,8 +54,9 @@ window.addEventListener('online',()=>{
   globalThis.SssRuntime?.clear();
   refreshVisibleTab(refreshFrame);
 });
-function showRefresh(message,ms=0){
+function showRefresh(message,ms=0,loading=false){
   clearTimeout(refreshTimer);
+  refreshStatus.classList.toggle('is-loading',loading);
   refreshStatus.textContent=message;refreshStatus.hidden=!message;
   if(ms)refreshTimer=setTimeout(()=>{refreshStatus.hidden=true},ms);
 }
@@ -65,7 +66,7 @@ async function refreshScreenNow(){
   if(edited&&!confirm('작성 중인 내용이 사라질 수 있습니다. 새로고침할까요?')){showRefresh('');return}
   const revision=edited,page=refreshFrame.contentDocument,route=location.href;
   const target=new URL(route);target.searchParams.set('_fresh',Date.now());
-  refreshBusy=true;showRefresh('화면을 새로고치는 중…');
+  refreshBusy=true;showRefresh('화면을 새로고치는 중…',0,true);
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
   try{
     const res=await fetch(target.href,{cache:'no-store',signal:controller.signal});
@@ -156,6 +157,6 @@ function onFrameReady(event){
   if(refreshPending){refreshPending=false;showRefresh('✓ 새로고침 완료 · '+time,1600)}
 }
 if(refreshPending){
-  showRefresh('화면을 새로고치는 중…');
+  showRefresh('화면을 새로고치는 중…',0,true);
   setTimeout(()=>{if(refreshPending){refreshPending=false;showRefresh('화면을 확인하지 못했습니다. 다시 시도하세요.',3500)}},15000);
 }

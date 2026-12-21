@@ -87,6 +87,8 @@ function renderHistoryRows(picks, mySettles) {
 
 function renderMemberCards() {
   const container = document.getElementById('memberCards');
+  const prices = document.querySelector('.member-price-actions');
+  prices.hidden = requestView || !members.length;
   if (!members.length) {
     document.getElementById('fundPanel').innerHTML='';
     container.innerHTML = `<div class="card member-empty-state" role="status">
@@ -98,6 +100,9 @@ function renderMemberCards() {
   }
 
   const valuations = members.map(member => memberValuation(member));
+  const info = prices.querySelector('.info-note');
+  info.hidden = !valuations.some(v => v.holdingCount > 0);
+  if(info.hidden) info.open = false;
   renderFund(valuations);
   if(requestView || !expandedId){container.innerHTML='';return valuations;}
   container.innerHTML = members.map((member, index) => {
@@ -238,11 +243,9 @@ async function refreshMemberPrices(options = {}) {
     const valuations = renderMemberCards();
     const holdingCount = valuations.reduce((sum, valuation) => sum + valuation.holdingCount, 0);
     const matchedCount = valuations.reduce((sum, valuation) => sum + valuation.priceMatchedCount, 0);
-    status.textContent = holdingCount ? '' : '현재 보유종목이 없습니다.';
-    if (announce) {
-      toast(holdingCount === 0
-        ? '현재 보유종목이 없습니다.'
-        : matchedCount === holdingCount
+    status.textContent = !members.length || holdingCount || expandedId ? '' : '현재 보유종목이 없습니다.';
+    if (announce && holdingCount) {
+      toast(matchedCount === holdingCount
           ? '저장된 최신 현재가를 불러왔습니다.'
           : '일부 종목의 현재가를 확인하지 못했습니다.');
     }

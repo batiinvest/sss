@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .letter { animation: light 1.65s ease-in-out infinite; }
+      .middle { animation-delay: .21s; }
+      .right { animation-delay: .42s; }
+      @keyframes light { 0%,50%,100% { opacity:.55 } 22% { opacity:1 } }
+    }
+  </style>
+  <rect width="1024" height="1024" rx="246" fill="#081A3D"/>
+  <g stroke-width="68" stroke-linecap="round">
+    <path class="letter" transform="translate(272 512)" stroke="#fff" d="M127,-58 C69,-198 -112,-160 -116,-80 C-120,-27 -61,-14 0,0 C61,14 120,27 116,80 C112,160 -34,180 -94,106"/>
+    <path class="letter right" transform="translate(752 512)" stroke="#fff" d="M94,-106 C34,-180 -112,-160 -116,-80 C-120,-27 -61,-14 0,0 C61,14 120,27 116,80 C112,160 -69,198 -127,58"/>
+    <g class="letter middle">
+      <path transform="translate(512 512)" stroke="#F5C451" d="M127,-58 C69,-198 -112,-160 -116,-80 C-120,-27 -61,-14 0,0 C61,14 120,27 116,80 C112,160 -69,198 -127,58"/>
+      <rect x="496" y="266" width="32" height="492" rx="16" fill="#F5C451"/>
+    </g>
+  </g>
+</svg>

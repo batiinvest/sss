@@ -192,7 +192,11 @@ body .stock-position .badge{flex:none;font-size:var(--caption)}
  body #roundReadiness .person{grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;overflow-wrap:anywhere}
  body #roundReadiness .prep-status,body #upcomingList small,body #memberPresPanel :is(.chip-date,.prior-talk),
  body #studyArchive p,body #recordTools p,body .schedule-topbar .schedule-topbar-actions>.btn{font-size:var(--label)}
- body #myStocks .own-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ body #myStocks .own-row{display:grid;grid-template-columns:minmax(0,1fr) fit-content(48%);gap:8px}
+ body #myStocks .own-row .own-price{min-width:0}
+ body #myStocks .own-row .own-name strong{text-wrap:balance}
+ body #investmentHoldingList .position-results>span:last-child{margin-left:auto}
+ body #investmentHoldingList .position-results>span:nth-child(2){margin-left:auto}
  body #myStocks .own-row button{grid-column:1/-1;width:100%}
  body #myStocks .own-row :is(.own-name,.own-price) small{font-size:var(--copy);white-space:normal;overflow-wrap:anywhere;line-height:1.5}
  body #myStocks .own-row .own-name small span{white-space:normal}
@@ -527,6 +531,30 @@ body #auth-overlay{background:var(--bg,#f5f7fa);overflow:auto;align-items:flex-s
 #auth-overlay #auth-submit{font-size:16px;min-height:46px;font-weight:700}
 #auth-overlay #auth-err{font-size:14px;line-height:1.5;color:#a32d2d;text-align:center;word-break:keep-all}
 .sss-dark #auth-overlay #auth-err{color:#ffa5a5}
+.sss-dark :is(input,textarea)::placeholder{color:#adbed4;opacity:1}
+.member-price-actions .info-note[hidden]{display:none}
+.member-price-actions:has(.info-note[hidden]) #memberPriceStatus{grid-column:1/3;text-align:left}
+/* Leave the tab strip and remaining skeleton rows in place during navigation. */
+body #pageWait div:first-of-type,body #homeWait{
+  display:grid;place-items:center;min-height:110px;padding:12px
+}
+body #homeWait{min-height:265px}
+body #pageWait div:first-of-type::after,body #homeWait::after{display:none}
+body #pageWait div:first-of-type::before,body #homeWait::before,
+body .loading-spinner,body .view-loading::before,body #refreshStatus.is-loading::before{
+  content:"";display:inline-block;flex:none;width:var(--loader-size,24px);height:var(--loader-size,24px);
+  background:url("assets/sss-loading.svg") center/contain no-repeat;
+  border:0;border-radius:0;margin:0;box-shadow:none;animation:none;vertical-align:middle
+}
+body #pageWait div:first-of-type::before,body #homeWait::before{--loader-size:64px}
+body .loading-spinner{--loader-size:40px;margin-bottom:10px}
+body #refreshStatus.is-loading::before{margin-right:8px}
+@media(prefers-reduced-motion:reduce){
+  body #pageWait div:first-of-type::before,body #homeWait::before,
+  body .loading-spinner,body .view-loading::before,body #refreshStatus.is-loading::before{
+    background-image:url("assets/sss-b3-180.png");border-radius:24%
+  }
+}
 #auth-err:empty{display:none}
 @media(max-height:480px){
   #auth-overlay .auth-box{padding:16px 20px}

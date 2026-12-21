@@ -38,13 +38,6 @@
 #noticeLater p{font-size:13px}
 #noticeLater #noticeReserve{background:#225ba4;color:white}
 #noticeLater form{margin:0}
-#pageWait[data-kind=study] div:first-of-type{height:172px}
-#pageWait[data-kind=invest] div:first-of-type{height:105px}
-#pageWait[data-kind=invest] div:nth-of-type(2){height:180px}
-.uxSkel{border-radius:14px;background:var(--bg);padding:16px;margin:10px 0}
-.uxSkel:before,.uxSkel:after{content:'';display:block;border-radius:6px;height:12px;background:#8299b538;width:44%}
-.uxSkel:after{width:84%;margin-top:12px}
-@media(prefers-reduced-motion:no-preference){.uxSkel{animation:sssPulse .85s ease-in-out infinite alternate}}
 .uxChips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .uxChips button,.uxStar{background:var(--surface);border:1px solid var(--border);border-radius:24px;color:inherit;min-height:42px;font:inherit;font-size:13px;padding:6px 12px;cursor:pointer}
 .uxChips [aria-pressed=true]{background:#23589a;color:white}

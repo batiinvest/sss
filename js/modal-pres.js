@@ -119,7 +119,7 @@ const ModalPres = (() => {
     _returnFocus = document.activeElement;
     document.getElementById('presModal').style.display = 'flex';
     document.getElementById('pm-memberPanel').innerHTML =
-      '<div style="font-size:13px;color:var(--muted);padding:1rem;text-align:center;">불러오는 중...</div>';
+      '<div class="sss-inline-wait" role="status" aria-label="불러오는 중..."></div>';
     const industryInput = document.getElementById('pm-industry');
     const industryHint = document.getElementById('pm-industry-hint');
     if (industryInput) industryInput.value = '';

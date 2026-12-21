@@ -1,5 +1,5 @@
-const APP_VERSION = '20261127.1';
-const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-ui52c8be4dd4f3";
+const APP_VERSION = '20261221.6';
+const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-uic10917952ace";
 const STYLE_URL = `./css/style.css?v=${APP_VERSION}`;
 
 const APP_SHELL = [
@@ -27,6 +27,7 @@ const APP_SHELL = [
   './schedule-order.html',
   './offline.html',
   './manifest.webmanifest',
+  './assets/sss-loading.svg?v=20261221.6',
   './assets/sss-b3-180.png',
   './assets/sss-b3-512.png',
   './assets/sss-b3-192.png',

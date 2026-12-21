@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 발표 관리 · 발표 기록</title>
-  <link rel="stylesheet" href="css/style.css?v=20261127.1">
+  <link rel="stylesheet" href="css/style.css?v=20261221.6">
   <script>
     (function () {
       const params = new URLSearchParams(location.search);
@@ -102,7 +102,7 @@
     <div class="studyPeriod"><select id="studyYear" aria-label="발표 연도" onchange="applyFilter()"><option value="">전체 연도</option></select><select id="studyMonth" aria-label="발표 월" onchange="applyFilter()"><option value="">전체 월</option></select></div>
     <details class="studyDashboard"><summary><strong id="studyReportTitle">발표 성과</strong><span id="studyReportRate"></span></summary><div id="studyReport"></div></details>
     <p id="presentationCycleStatus"  class="muted" role="status" hidden></p>
-    <div id="mobilePresentationList" class="mobile-stock-list" aria-live="polite"><div class="mobile-list-skeleton"></div><div class="mobile-list-skeleton"></div></div>
+    <div id="mobilePresentationList" class="mobile-stock-list" aria-live="polite"></div>
 
     <!-- 요약 카드 -->
     <div id="summaryCards" class="metric-grid mb-card desktop-summary-on-mobile"></div>
@@ -180,7 +180,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/study-tools.js?v=20261219.5"></script>
-<script src="js/config.js?v=135921f51fcc"></script>
+<script src="js/config.js?v=05e6a7e4fd55"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/utils/presentation.js?v=e1f3e149f383"></script>
 <script src="js/services/price-service.js?v=20260529"></script>

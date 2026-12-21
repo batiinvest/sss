@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 홈</title>
-  <link rel="stylesheet" href="css/style.css?v=20261127.1">
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261221.5">
+  <link rel="stylesheet" href="css/style.css?v=20261221.6">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261221.6">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
-<link rel="stylesheet" id="appearance" href="appearance.css?v=20261213.14a">
+<link rel="stylesheet" id="appearance" href="appearance.css?v=20261221.6">
 <script>
   try { document.documentElement.classList.toggle('mask-home',localStorage.getItem('sss.hideHome')==='1'); } catch {}
 </script>
@@ -257,7 +257,6 @@ html.mask-home #myStocks .trend-fold{display:none}
 
   <div id="homeError" hidden></div>
   <div class="home-overview">
-  <div id="homeWait" role="status" aria-label="자산 불러오는 중"></div>
   <section id="myStocks" aria-labelledby="ownTitle" hidden></section>
   <section id="mobileActionHome" class="home-command-center" aria-labelledby="mobileHomeTitle">
     <div class="home-command-head">
@@ -524,7 +523,7 @@ if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@s
 <script src="js/home-insights.js?v=7383728f570a"></script>
 <script src="js/view-state.js?v=1c3e48cf9a3f"></script>
 <script src="study-charts.js?v=d8d48d808353"></script>
-<script src="js/config.js?v=135921f51fcc"></script>
+<script src="js/config.js?v=05e6a7e4fd55"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
@@ -535,8 +534,8 @@ if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@s
 <script src="js/services/price-service.js?v=20260529"></script>
 <script src="js/db.js?v=5218a9f53e82"></script>
 <script src="js/schedule-shared.js?v=a9d378950d41"></script>
-<script src="js/modal-pick.js?v=20261219.5"></script>
-<script src="js/modal-pres.js?v=20261127.1"></script>
+<script src="js/modal-pick.js?v=20261221.6"></script>
+<script src="js/modal-pres.js?v=20261221.6"></script>
 <script src="js/toss-refresh.js?v=20261220.7"></script>
 <script src="js/home-ranking.js?v=43a11db7e406"></script>
 <script>
@@ -580,14 +579,12 @@ async function init() {
   document.getElementById('updatedAt').textContent =
     `${now.toLocaleDateString('ko-KR')} ${now.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} · 화면 조회 시각`;
 
-  let loaded;
-  try { loaded = await reloadHomeDashboard({ showSkeleton: true }); }
-  finally { document.getElementById('homeWait')?.remove(); }
+  const loaded = await reloadHomeDashboard();
   if (typeof setupTossRefresh==='function') setupTossRefresh();
   return loaded;
 }
 
-async function reloadHomeDashboard({showSkeleton=false,resuming=false}={}) {
+async function reloadHomeDashboard({resuming=false}={}) {
   const status=document.getElementById('updatedAt');
   const cards=document.querySelectorAll('#mobileActionHome [data-home-action]');
   for(const card of cards){
@@ -596,7 +593,7 @@ async function reloadHomeDashboard({showSkeleton=false,resuming=false}={}) {
     }
   }
   try {
-    await refreshHomeData(showSkeleton,resuming);
+    await refreshHomeData(resuming);
     document.getElementById('homeError').hidden=true;
     status.textContent='마지막 조회 '+new Date().toLocaleString('ko-KR');
     if(!resuming)window.sssResume=()=>reloadHomeDashboard({resuming:true});
@@ -619,8 +616,7 @@ async function reloadHomeDashboard({showSkeleton=false,resuming=false}={}) {
     return false;
   }
 }
-async function refreshHomeData(showSkeleton,resuming) {
-  if (showSkeleton) showMySectionSkeleton();
+async function refreshHomeData(resuming) {
 
   let dashboardData;
   try {
@@ -1003,7 +999,6 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}, valuations
   if(!positions.length)ownList.insertAdjacentHTML('beforeend','<p class="view-state view-empty" role="status">현재 보유 중인 종목이 없습니다.</p>');
   box.viewKey=viewKey;
   box.hidden=false;
-  document.getElementById('homeWait')?.remove();
   globalThis.parent?.SssDisplay?.home?.(box);
   globalThis.SssMotion?.roll('asset:'+me.id,box.querySelector('.own-total>span'),priced ? account.totalAsset : null);
   globalThis.SssMotion?.roll('profit:'+me.id,box.querySelector('.profit-won'),priced ? account.totalProfit : null);
@@ -1284,35 +1279,6 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
   return snapshot;
 }
 
-// ── 내 섹션 스켈레톤 (로딩 중 표시)
-function showMySectionSkeleton() {
-  const section = document.getElementById('mySection');
-  section.style.display = 'grid';
-
-  const skeletonStyle = 'background:linear-gradient(90deg,var(--bg) 25%,var(--border) 50%,var(--bg) 75%);background-size:200% 100%;animation:shimmer 1.2s infinite;border-radius:var(--r-md);height:14px;margin-bottom:6px;';
-
-  document.getElementById('myPickBanner').style.display = 'block';
-  document.getElementById('myPickBanner').innerHTML =
-    `<div style="${skeletonStyle}width:60%;"></div>`;
-
-  document.getElementById('myPickCards').innerHTML =
-    `<div style="background:var(--bg);border-radius:var(--r-md);padding:12px 14px;">
-      <div style="${skeletonStyle}width:50%;"></div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;">
-        ${[1,2,3,4].map(() => `<div style="${skeletonStyle}height:36px;margin:0;"></div>`).join('')}
-      </div>
-    </div>`;
-
-  document.getElementById('myPresTbody').innerHTML =
-    [1,2,3].map(() => `<tr>${[1,2,3,4,5].map(() =>
-      `<td><div style="${skeletonStyle}margin:0;"></div></td>`
-    ).join('')}</tr>`).join('');
-}
-
-// ── CSS 애니메이션 (shimmer)
-const _shimmerStyle = document.createElement('style');
-_shimmerStyle.textContent = '@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}';
-document.head.appendChild(_shimmerStyle);
 
 // ════════════════════════════════════════
 // 내 탑픽 + 내 발표종목 (데이터 주입 방식)

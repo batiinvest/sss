@@ -538,38 +538,13 @@ body #auth-overlay{background:var(--bg,#f5f7fa);overflow:auto;align-items:flex-s
 body #page-frame.switching{visibility:visible}
 body iframe[data-outgoing]{visibility:visible!important;z-index:1}
 body iframe[data-outgoing] ~ #page-frame.switching{visibility:hidden}
-body #pageWait,body #homeWait,body #refreshStatus.is-loading:not([hidden]){
-  --loader-size:64px;position:fixed;inset:0;width:auto;height:auto;min-height:0;max-width:none;
-  display:grid;place-items:center;z-index:350;margin:0;padding:0;border:none;border-radius:0;
-  transform:none;box-shadow:none;font-size:0;background:color-mix(in srgb,var(--bg,#f4f6fa) 67%,transparent);
-  backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px);pointer-events:auto
+body #pageWait{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s ease,visibility 0s .12s}
+body #page-frame:is(.switching,[aria-busy="true"]) ~ #pageWait{
+  opacity:1;visibility:visible;transition-delay:0s
 }
-body #pageWait{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s ease,visibility 0s .16s}
-body #page-frame.switching ~ #pageWait{display:grid;opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+body #page-frame.switching ~ #pageWait{pointer-events:auto}
 body:has(#refreshStatus.is-loading:not([hidden])) #pageWait{display:none}
-html body #homeWait::after{display:none}
-body #pageWait::before,html body #homeWait::before,
-body .loading-spinner,body .view-loading::before,body #refreshStatus.is-loading::before{
-  content:"";display:inline-block;flex:none;width:var(--loader-size,24px);height:var(--loader-size,24px);
-  background:url("assets/sss-loading.svg") center/contain no-repeat;
-  border:0;border-radius:0;margin:0;box-shadow:none;animation:none;vertical-align:middle
-}
-body :is(#pageWait,#homeWait,#refreshStatus.is-loading)::before{
-  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-  border-radius:24%;box-shadow:0 6px 20px #081a3d30
-}
-body .loading-spinner{--loader-size:40px;margin-bottom:10px}
-@media(prefers-reduced-motion:no-preference){
-  body #homeWait,body #refreshStatus.is-loading{animation:sssWaitIn .18s ease-out}
-  @keyframes sssWaitIn{from{opacity:0}to{opacity:1}}
-}
-@media(prefers-reduced-motion:reduce){
-  body #pageWait{transition:none}
-  body #pageWait::before,html body #homeWait::before,
-  body .loading-spinner,body .view-loading::before,body #refreshStatus.is-loading::before{
-    background-image:url("assets/sss-b3-180.png");border-radius:24%
-  }
-}
+@media(prefers-reduced-motion:reduce){body #pageWait{transition:none}}
 #auth-err:empty{display:none}
 @media(max-height:480px){
   #auth-overlay .auth-box{padding:16px 20px}

@@ -127,9 +127,14 @@ async function onFrameReady(event){
   let success=true;
   if(doc.sssInitialLoad){
     doc.sssLoading=true;
+    frame.setAttribute('aria-busy','true');
     try{success=(await doc.sssInitialLoad)!==false}
     catch(error){success=false;console.error(error)}
-    finally{doc.sssLoading=false}
+    finally{
+      doc.sssLoading=false;
+      doc.documentElement.classList?.add('sss-page-ready');
+      if(frame.contentDocument===doc)frame.removeAttribute('aria-busy');
+    }
   }
   if(frame.contentDocument!==doc)return;
   if(success)frame.lastRead={doc,epoch,at:performance.now()};

@@ -78,7 +78,7 @@ const ModalPick = (() => {
     _returnFocus = document.activeElement;
     document.getElementById('pickModal').style.display = 'flex';
     document.getElementById('pick-panel').innerHTML =
-      '<div style="font-size:13px;color:var(--muted);padding:1rem;text-align:center;">불러오는 중...</div>';
+      '<div class="sss-inline-wait" role="status" aria-label="불러오는 중..."></div>';
     let me = await getCurrentMember();
     const account=me?.id;
     if (opts.member && opts.member.id !== me?.id) {

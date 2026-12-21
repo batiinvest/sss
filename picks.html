@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 투자 현황</title>
-  <link rel="stylesheet" href="css/style.css?v=20261127.1">
+  <link rel="stylesheet" href="css/style.css?v=20261221.6">
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 
   <link rel="stylesheet" href="css/fund.css?v=20261212.2">
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261221.5">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261221.6">
 <link rel="stylesheet" href="study-charts.css?v=20261217.5">
 <script src="study-charts.js?v=d8d48d808353"></script>
 </head>
@@ -52,7 +52,6 @@
         <button type="button" class="btn" onclick="resetInvestmentFilters()">필터 초기화</button>
       </div>
 
-      <div class="sss-loading-card" role="status" aria-label="불러오는 중"></div>
       <section id="investmentPanelIdeas" class="investment-view-panel" role="tabpanel" aria-labelledby="investmentTabIdeas">
         <div class="investment-panel-head">
           <div><h3>이번 달 탑픽</h3><p>아직 매수하지 않은 직접 등록·자동 연장 탑픽입니다.</p></div>
@@ -144,13 +143,13 @@
 try { window.supabase=window.parent.supabase; } catch {}
 if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
 </script>
-<script src="js/config.js?v=135921f51fcc"></script>
+<script src="js/config.js?v=05e6a7e4fd55"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
 <script src="js/db.js?v=5218a9f53e82"></script>
 <script src="js/utils/portfolio.js?v=c2fcebd22f17"></script>
 <script src="js/utils/presentation.js?v=e1f3e149f383"></script>
-<script src="js/modal-pick.js?v=20261219.5"></script>
+<script src="js/modal-pick.js?v=20261221.6"></script>
 <script>
 let allPicks = [];
 let members  = [];
@@ -881,7 +880,7 @@ document.addEventListener('keydown', event => {
 document.sssInitialLoad = init().catch(()=>{
   toast('보유 종목을 불러오지 못했습니다. 새로고침해 주세요.');
   return false;
-}).finally(()=>document.querySelector('.sss-loading-card')?.remove());
+});
 </script>
 </body>
 </html>

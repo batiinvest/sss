@@ -11,7 +11,8 @@ function fixture(manual = false) {
     addEventListener:(event,fn)=>listeners[event]=fn,
     querySelector:s=>s.includes('dialog') ? null : body, getElementById:()=>null
   };
-  const frame = {contentDocument:doc, contentWindow:{}, classList:{contains:()=>false}, addEventListener(){}};
+  const frame = {contentDocument:doc, contentWindow:{}, classList:{contains:()=>false}, addEventListener(){},
+    setAttribute(key,value){this[key]=value},removeAttribute(key){delete this[key]}};
   let requests=0, records=0, replacements=0;
   const ctx = {
     document:{getElementById:id=>id==='page-frame'?frame:status},
@@ -37,12 +38,14 @@ test('initial data blocks both pull and button, then allows one navigation',asyn
   const wait=Promise.withResolvers();
   f.doc.sssInitialLoad=wait.promise;
   const ready=f.ready();
+  assert.equal(f.frame['aria-busy'],'true');
   f.pull();
   await f.ctx.refreshScreenNow();
   assert.equal(f.status.hidden,true);
   assert.deepEqual(f.counts(),[0,0,0]);
   wait.resolve();
   await ready;
+  assert.equal(f.frame['aria-busy'],undefined);
   f.pull();
   await new Promise(setImmediate);
   f.pull();
@@ -60,9 +63,25 @@ test('manual completion and timestamp wait for a successful read',async()=>{
     assert.deepEqual(f.counts(),[0,0,0]);
     wait.resolve(success);
     await ready;
+    assert.equal(f.frame['aria-busy'],undefined);
     assert.match(f.status.textContent,success?/완료/:/못했습니다/);
     assert.deepEqual(f.counts(),[0,Number(success),0]);
   }
+});
+
+test('a late load cannot clear the loader of a replacement page',async()=>{
+  const f=fixture();
+  const first=Promise.withResolvers(),second=Promise.withResolvers();
+  f.doc.sssInitialLoad=first.promise;
+  const oldReady=f.ready();
+  f.frame.contentDocument={...f.doc,sssInitialLoad:second.promise};
+  const newReady=f.ready();
+  first.resolve();
+  await oldReady;
+  assert.equal(f.frame['aria-busy'],'true');
+  second.resolve();
+  await newReady;
+  assert.equal(f.frame['aria-busy'],undefined);
 });
 
 test('resume and price requests suppress pulls even if started during a drag',async()=>{

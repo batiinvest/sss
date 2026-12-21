@@ -27,24 +27,7 @@ html.mask-home :is(#myStocks .own-total>span,#myStocks .profit-won,#myStocks .as
   content:"••••";visibility:visible;position:absolute;inset:0;letter-spacing:1px;color:inherit
 }
 
-/* Placeholder cards during authentication, frame navigation and data loading. */
-#pageWait{display:none;pointer-events:none;position:fixed;inset:24px 24px 0 calc(var(--sidebar-w) + 24px);overflow:hidden}
-#page-frame.switching{visibility:hidden}
-#page-frame.switching + #pageWait{display:block}
-#pageWait div,#homeWait{
-  background:var(--surface);border:1px solid var(--border);padding:22px;border-radius:20px;
-  margin:0 auto 16px;max-width:1120px
-}
-#homeWait{min-height:265px;background:#10264d;--bar:#30496b}
-:is(#homeWait,#pageWait div)::before,:is(#homeWait,#pageWait div)::after{
-  content:"";display:block;border-radius:6px;background:var(--bar,var(--border));height:14px;width:42%;
-  box-shadow:0 32px var(--bar,var(--border));margin:6px 0 56px
-}
-:is(#homeWait,#pageWait div)::after{width:74%;height:10px;margin-bottom:36px}
-@media(max-width:768px){#pageWait{inset:calc(72px + env(safe-area-inset-top)) 14px calc(72px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:no-preference){
-  @keyframes sssPulse{to{opacity:.45}}
-  :is(#homeWait,#pageWait div)::before,:is(#homeWait,#pageWait div)::after{animation:sssPulse .8s ease-in-out infinite alternate}
   :is(button:not(:disabled),a.nav-item):active{scale:.97;filter:brightness(.92)}
   [data-rolling]{position:relative;visibility:hidden}
   [data-rolling]::after{position:absolute;inset:0;content:attr(data-rolling);visibility:visible;white-space:nowrap}
@@ -100,4 +83,3 @@ html:root.sss-dark{
 .sss-dark body span[style*="color:#a32d2d"]{color:var(--up)!important}
 .sss-dark #myStocks .own-row{border-color:var(--border)}
 .sss-dark #fundTrend{border-color:var(--border)}
-

@@ -374,6 +374,16 @@ async function initSidebarAuth() {
 // ── 햄버거 메뉴 (모바일)
 (function () {
   function setup() {
+    // The shell owns the overlay in an iframe. Direct links need their own.
+    if(document.sssInitialLoad && window===window.parent){
+      const wait=document.createElement('div');
+      wait.className='sss-page-wait';
+      wait.setAttribute('role','status');
+      wait.setAttribute('aria-label','화면 불러오는 중');
+      document.body.append(wait);
+      const done=()=>wait.remove();
+      document.sssInitialLoad.then(done,done);
+    }
     const sidebar = document.querySelector('.sidebar');
     if (!sidebar) return;
 

@@ -112,7 +112,7 @@ async function runGlobalSearch(rawQuery) {
   const term = query.replace(/[%_,().]/g, ' ').trim();
   if (term.length < 2) return;
   document.getElementById('searchChips').textContent='';
-  results.innerHTML = '<div role="status" aria-label="검색 중">'+ '<div class="uxSkel"></div>'.repeat(3)+'</div>';
+  results.innerHTML = '<div class="sss-inline-wait" role="status" aria-label="검색 중"></div>';
 
   try {
     const [stocks, presResult, pickResult] = await Promise.all([

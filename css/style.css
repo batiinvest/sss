@@ -2192,16 +2192,29 @@ button:disabled { cursor: wait; opacity: 0.62; }
 .search-empty strong { color: var(--text); font-size: 14px; }
 .search-empty span { margin-top: 4px; font-size: 12px; }
 .search-error strong { color: var(--up); }
-.loading-spinner {
-  width: 22px;
-  height: 22px;
-  margin-bottom: 8px;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: ux-spin 0.8s linear infinite;
+/* Use one asset for full-page, modal, search and inline loading states. */
+body #pageWait,body .sss-page-wait,body #refreshStatus.is-loading:not([hidden]){
+  --loader-size:64px;position:fixed;inset:0;width:auto;height:auto;min-height:0;max-width:none;
+  display:grid;place-items:center;z-index:350;margin:0;padding:0;border:none;border-radius:0;
+  transform:none;box-shadow:none;font-size:0;background:color-mix(in srgb,var(--bg,#f4f6fa) 67%,transparent);
+  backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px);pointer-events:auto
 }
-@keyframes ux-spin { to { transform: rotate(360deg); } }
+body #pageWait::before,body .sss-page-wait::before,body #refreshStatus.is-loading::before,
+body .loading-spinner,body .view-loading::before,body .detail-loading::before,body .sss-inline-wait::before{
+  content:"";display:inline-block;flex:none;width:var(--loader-size,28px);height:var(--loader-size,28px);
+  background:url("../assets/sss-loading.svg?v=20261221.6") center/contain no-repeat;
+  border-radius:24%;vertical-align:middle
+}
+body :is(#pageWait,.sss-page-wait,#refreshStatus.is-loading)::before{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  box-shadow:0 6px 20px #081a3d30
+}
+.sss-inline-wait,.detail-loading{display:grid;place-items:center;align-content:center;gap:10px}
+.sss-inline-wait{min-height:88px}
+.loading-spinner,.detail-loading,.sss-inline-wait{--loader-size:40px}
+.loading-spinner{margin-bottom:10px}
+html.in-iframe:not(.sss-page-ready) .view-loading::before,
+body:has(.sss-page-wait) .view-loading::before{display:none}
 
 .sheet-action-list { display: flex; flex-direction: column; gap: 8px; }
 .sheet-action-list button {
@@ -2575,14 +2588,6 @@ button:disabled { cursor: wait; opacity: 0.62; }
   .mobile-home-section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
   .mobile-home-section-head h2 { font-size: 16px; }
   .mobile-home-section-head button { min-height: 40px; padding: 0 4px; border: 0; background: transparent; color: var(--accent); font-size: 12px; }
-  .mobile-list-skeleton {
-    height: 128px;
-    margin-bottom: 9px;
-    border-radius: 14px;
-    background: linear-gradient(90deg, var(--surface) 25%, #e7e7e5 50%, var(--surface) 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.2s infinite;
-  }
   .trade-mobile-toggle {
     display: grid !important;
     grid-template-columns: 1fr 1fr;
@@ -3360,8 +3365,6 @@ button:disabled { cursor: wait; opacity: 0.62; }
   .app-sheet-panel,
   .detail-panel,
   .member-card { transition: none !important; }
-  .loading-spinner,
-  .mobile-list-skeleton { animation: none !important; }
 }
 
 /* Mobile presentation input and fund overview */

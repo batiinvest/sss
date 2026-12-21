@@ -2,7 +2,6 @@ const noticePanel=document.getElementById('noticePanel');
 const noticeEl=id=>document.getElementById('notice'+id);
 let noticeKey='',noticeReg,noticeSub,noticeUid,noticeSeq=0,noticeReady=false;
 function syncNoticeBadge(count){
-  noticeEl('Count').textContent=count?'안 읽음 '+count:'';
   try{
     const worker=navigator.serviceWorker?.controller;
     if(worker) worker.postMessage({type:'sss-unread',count});
@@ -25,10 +24,18 @@ function saveNoticeState(){
 function loadNoticeState(){
  try{noticeState=JSON.parse(localStorage.getItem(noticeStore())||'{}')||{}}catch{noticeState={}}
 }
-function recordSeen(items){
+// Opening the list acknowledges these IDs locally, without changing server read receipts.
+function recordNoticeState(items,viewed){
  let changed=false;
- for(const x of items)if(x.seen&&!noticeState[x.id]?.read){
-   noticeState[x.id]={...noticeState[x.id],read:inboxData?.items.some(old=>old.id===x.id&&!old.seen)?Date.now():Date.parse(x.created),created:Date.parse(x.created)};changed=true;
+ for(const x of items){
+   const state=noticeState[x.id]||{};
+   const firstRead=x.seen&&!state.read;
+   if(!firstRead&&(!viewed||state.viewed))continue;
+   const created=Date.parse(x.created);
+   if(firstRead)state.read=inboxData?.items.some(old=>old.id===x.id&&!old.seen)?Date.now():created;
+   if(viewed||x.seen)state.viewed=true;
+   noticeState[x.id]={...state,created};
+   changed=true;
  }
  for(const [id,s] of Object.entries(noticeState))if(s.created<Date.now()-90*86400000){delete noticeState[id];changed=true}
  if(changed)saveNoticeState();
@@ -79,17 +86,19 @@ function updateChannels(data){
    }
  }
 }
-function updateNotices(data){
+function updateNotices(data,viewed=false){
  if(noticeEl('Load')?.querySelector('.view-error'))noticeEl('Load').replaceChildren();
  updateChannels(data);
- recordSeen(data.items);
+ recordNoticeState(data.items,viewed);
  inboxData=data;
  const rows=NoticePolicy.group(data.items,noticeState);
  const count=rows.filter(r=>r.unread).length;
- if(noticeReady)syncNoticeBadge(count);
+ const fresh=rows.filter(r=>r.unread&&!noticeState[r.id]?.viewed).length;
+ noticeEl('Count').textContent=count?'안 읽음 '+count:'';
+ if(noticeReady)syncNoticeBadge(fresh);
  document.querySelectorAll('.noticeBell').forEach(b=>{
-   b.setAttribute('aria-label','일정·매매 알림'+(count?' · 읽지 않은 알림 '+count+'건':''));
-   const badge=b.querySelector('b');badge.hidden=!count;badge.textContent=count;
+   b.setAttribute('aria-label','일정·매매 알림'+(fresh?' · 새 알림 '+fresh+'건':''));
+   const badge=b.querySelector('b');badge.hidden=!fresh;badge.textContent=fresh||'';
  });
  if(!noticePanel.open)return;
  const list=noticeEl('Items'),past=noticeView==='past';
@@ -277,7 +286,10 @@ noticeEl('Clean').onclick=()=>{
 };
 function showNoticeSettings(show){
  resetSelection();noticeSettingsOpen=show;
- if(!show&&inboxData)updateNotices(inboxData);
+ if(!show&&inboxData){
+   loadNoticeState();
+   updateNotices(inboxData,true);
+ }
  noticeEl('Home').hidden=show;noticeEl('Prefs').hidden=show;noticeEl('Settings').hidden=!show;
  noticeEl('Body').scrollTop=0;
  noticeEl('Enable').hidden=show||noticeEl('Toggle').disabled||!!noticeSub||localStorage.getItem(choiceKey())==='off';
@@ -288,13 +300,13 @@ noticeEl('Back').onclick=()=>showNoticeSettings(false);
 noticeEl('Enable').onclick=()=>{showNoticeSettings(true);noticeEl('Toggle').click()};
 
 let noticeRequests=0,noticeRetry=0,noticeFailures=0,noticeQueue=Promise.resolve();
-function noticeFetch(p={}){
+function noticeFetch(p={},openingId){
  noticeRequests++;
- const task=noticeQueue.then(()=>requestInbox(p));
+ const task=noticeQueue.then(()=>requestInbox(p,openingId));
  noticeQueue=task.catch(()=>{});
  return task.finally(()=>noticeRequests--);
 }
-async function requestInbox(p){
+async function requestInbox(p,openingId){
  const seq=++noticeSeq;
  let {data,error}=await sb.rpc('sss_inbox',{p});
  if(error?.code==='PGRST202' && p.action!=='test') ({data,error}=await sb.rpc('sss_notices',{p}));
@@ -306,11 +318,12 @@ async function requestInbox(p){
    openedNotice=null;
    const clean=new URL(location.href);clean.searchParams.delete('openedNotice');
    history.replaceState(history.state,'',clean);
-   if(match)return requestInbox({action:'read',id:match.id});
+   if(match)return requestInbox({action:'read',id:match.id},openingId);
  }
  if(noticeReady){
    loadNoticeState();
-   updateNotices(data);
+   const viewed=openingId===noticeLoadId && noticePanel.open && !noticeSettingsOpen;
+   updateNotices(data,viewed);
    if(p.action==='read')try{localStorage.setItem('sss-inbox-sync:'+noticeUid,String(Date.now()))}catch{}
  }
  return data;
@@ -382,7 +395,7 @@ async function openNotices(settings=false){
  note('');
  SssView.pending(load,'알림 확인 중…');
  try{
-   await noticeFetch();
+   await noticeFetch({},id);
    if(id!==noticeLoadId)return;
    load.replaceChildren();
    await inspectPush(true);

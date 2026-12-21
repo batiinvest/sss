@@ -133,20 +133,8 @@ function loadPage(route, options = {}) {
   if (historyMode === 'replace') history.replaceState(state, '', '#' + parsed.route);
   else if (historyMode !== 'none') history.pushState(state, '', '#' + parsed.route);
 
-  // Keep the destination tab visible while the embedded document loads.
-  const strip=document.getElementById('pendingTabs');
-  const invest=['members','picks','top-picks'].includes(parsed.page);
-  const study=['schedule-calendar','presentations'].includes(parsed.page);
-  document.getElementById('pageWait')?.setAttribute?.('data-kind',study?'study':invest?'invest':'other');
-  const labels=invest?['투자 현황','탑픽','매매 관리']:study?['일정','발표 준비','발표 기록']:[];
-  const active=invest?(parsed.page==='top-picks'?1:(parsed.params.has('desk')||parsed.params.has('side')||parsed.params.get('view')==='trades')?2:0):
-    parsed.page==='schedule-calendar'?0:parsed.params.get('view')==='prepare'?1:2;
-  strip.replaceChildren(...labels.map((label,i)=>{
-    const item=document.createElement('span');
-    item.textContent=label;
-    if(i===active)item.className='active';
-    return item;
-  }));
+  const bounds=frame.getBoundingClientRect?.();
+  document.querySelector?.('iframe[data-outgoing]')?.removeAttribute('data-outgoing');
   const change=globalThis.SssRuntime?.swap(frame,previousRoute,parsed.route,nextFrameSrc,options.force||refreshPending);
   if(change){
     const next=refreshFrame=change.next;
@@ -165,6 +153,12 @@ function loadPage(route, options = {}) {
           void refreshVisibleTab(next,true);
       }));
     }else{
+      // A cached outgoing tab is already inert. Keep it visible until the new frame paints.
+      if(frame.isConnected && bounds){
+        frame.style.left=bounds.left+'px';
+        frame.style.top=bounds.top+'px';
+        frame.setAttribute('data-outgoing','');
+      }
       next.addEventListener('load',syncRouteFromFrame);
       next.addEventListener('load',onFrameReady);
       document.getElementById('pageWait').before(next);
@@ -195,6 +189,7 @@ function syncRouteFromFrame(event) {
   if(event&&event.target!==refreshFrame)return;
   const frame = document.getElementById('page-frame');
   if (!frame.contentDocument?.body || frame.contentDocument.URL === 'about:blank') return;
+  document.querySelector('iframe[data-outgoing]')?.removeAttribute('data-outgoing');
   frame.classList.remove('switching');
   document.querySelector('.sidebar')?.classList.remove('nav-open');
   try {

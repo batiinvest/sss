@@ -32,7 +32,7 @@
     }
     ensureSSSTheme(document);
   </script>
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261221.3">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261221.4">
   <script>
     function attachSSSVisual(doc) {
       if (!doc?.head) return;
@@ -57,7 +57,7 @@
       transition: opacity 0.12s ease;
       display: block;
     }
-    #page-frame.switching { opacity: 0; }
+    #page-frame.switching { pointer-events: none; }
 
     /* 모바일 */
     @media (max-width: 768px) {
@@ -130,7 +130,7 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 .mobile-bottom-nav button{min-width:0;padding-inline:1px;white-space:nowrap}
 #adminTab[hidden],[data-admin-only][hidden]{display:none!important}
 </style><link rel="stylesheet" href="mobile-actions.css?v=20261219.7">
-<link rel="preload" as="script" href="js/app-navigation.js?v=f434c606b862">
+<link rel="preload" as="script" href="js/app-navigation.js?v=de860cc8153f">
 <link rel="preload" as="script" href="js/app-bootstrap.js?v=3e4e935403f2">
 <link rel="preload" as="script" href="js/app-actions.js?v=f286cb1cba15">
 <link rel="preload" as="script" href="js/app-refresh.js?v=578b8df9c1b6">
@@ -403,7 +403,7 @@ window.addEventListener('appinstalled',()=>{
 
   <!-- iframe: 각 페이지 컨텐츠 -->
   <iframe id="page-frame" class="switching" src="about:blank" title="SSS 페이지 콘텐츠" scrolling="yes" allow="clipboard-write" style="flex:1;border:none;width:100%;height:100vh;background:var(--bg);"></iframe>
-  <div id="pageWait" role="status" aria-label="화면 불러오는 중"><nav id="pendingTabs" aria-hidden="true"></nav><div></div><div></div><div></div></div>
+  <div id="pageWait" role="status" aria-label="화면 불러오는 중"></div>
 
   <nav class="mobile-bottom-nav" aria-label="주요 메뉴">
     <button type="button" data-page="index" onclick="loadPage('index')"><span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg></span><span>홈</span></button>
@@ -478,7 +478,7 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
 <script src="js/db.js?v=5218a9f53e82"></script>
   <script src="js/pwa.js?v=20261127.1"></script>
-<script src="js/app-navigation.js?v=f434c606b862"></script>
+<script src="js/app-navigation.js?v=de860cc8153f"></script>
 <script src="js/app-bootstrap.js?v=3e4e935403f2"></script>
 <script src="js/app-actions.js?v=f286cb1cba15"></script>
 <script src="js/app-refresh.js?v=578b8df9c1b6"></script>

@@ -12,7 +12,7 @@ test('more uses the page router, including back navigation without a second ifra
     app.slice(app.indexOf('function loadPage('),app.indexOf('function replaceRouteState(')),ctx);
   ctx.loadPage('more');ctx.loadPage('fees');ctx.loadPage('more',{historyMode:'none',force:true});
   assert.deepEqual(stack,['more','fees']);
-  assert.deepEqual(ctx.labels,[]);
+  assert.doesNotMatch(app,/id="pendingTabs"/);
   assert.deepEqual(targets.map(s=>new URL(s).pathname),['/sss/more.html','/sss/fees.html','/sss/more.html']);
 });
 test('all menu actions and both display preferences remain available',()=>{

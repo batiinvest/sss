@@ -588,3 +588,59 @@ body .main .member-empty-state{padding:20px 16px;font-size:15px;line-height:1.5;
   .mobile-bottom-nav button.active>span:first-child{animation:sssTabIn 180ms ease-out}
   @keyframes sssTabIn{from{transform:translateY(2px) scale(.93)}to{transform:translateY(0) scale(1)}}
 }
+
+/* The old digit is decorative. The new text remains available to screen readers. */
+.sss-digit{display:inline-grid;overflow:hidden;vertical-align:bottom;font-variant-numeric:tabular-nums}
+.sss-digit>i{grid-area:1/1;font:inherit;letter-spacing:inherit}
+.sss-digit>i[data-was]{opacity:0}
+.sss-digit>i[data-was]::before{content:attr(data-was)}
+.sss-digit.digit-up{--step:100%;--tick:#dc4354}
+.sss-digit.digit-down{--step:-100%;--tick:#3076d7}
+:is(.sss-dark,#myStocks) .digit-up{--tick:#ff939c}
+:is(.sss-dark,#myStocks) .digit-down{--tick:#8fc7ff}
+.sss-chart-tip{fill:#ffce60;stroke:#143665;stroke-width:1.1;r:3.6px}
+.viz-chart i::before,.asset-trend .trend-plot i::after{background:var(--selected-point,currentColor)}
+@media(prefers-reduced-motion:no-preference){
+  .sss-digit>i:first-child{animation:digit-in .5s cubic-bezier(.22,.76,.3,1)}
+  .sss-digit>i[data-was]{animation:digit-out .45s cubic-bezier(.22,.76,.3,1)}
+  @keyframes digit-in{from{transform:translateY(var(--step));color:var(--tick)}}
+  @keyframes digit-out{from{opacity:1}to{opacity:0;transform:translateY(calc(-1 * var(--step)))}}
+}
+@media(max-width:768px){
+  .mobile-bottom-nav,.mobile-bottom-nav button{position:relative}
+  body .mobile-bottom-nav.has-indicator button.active>span:first-child{background:transparent}
+  .mobile-bottom-nav.has-indicator::before{
+    content:"";position:absolute;top:0;left:0;width:42px;height:28px;border-radius:16px;
+    pointer-events:none;transform:translate(var(--tab-x),var(--tab-y));background:#fff0c3
+  }
+  .sss-dark .mobile-bottom-nav.has-indicator::before{background:#4c3c21}
+  body .detail-overlay,body .app-sheet-backdrop{
+    background:rgba(8,26,61,.38);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)
+  }
+  body :is(.detail-overlay,.app-sheet) :is(.detail-panel,.app-sheet-panel){
+    background:color-mix(in srgb,var(--surface) 93%,transparent);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)
+  }
+  body .detail-panel .detail-head{position:relative;padding-top:14px}
+  body .detail-panel .detail-head::before{
+    content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+    width:40px;height:4px;border-radius:8px;background:var(--border2)
+  }
+}
+@media(max-width:768px) and (prefers-reduced-motion:no-preference){
+  .mobile-bottom-nav.has-indicator::before{transition:transform .27s cubic-bezier(.2,.8,.2,1)}
+  body :is(.detail-overlay,.app-sheet){
+    opacity:0;transition:opacity .2s ease;transition:opacity .2s ease,display .25s allow-discrete
+  }
+  body :is(.detail-overlay,.app-sheet).open{opacity:1}
+  body :is(.detail-overlay,.app-sheet) :is(.detail-panel,.app-sheet-panel){
+    transform:translateY(102%);transition:transform .24s ease-in
+  }
+  body :is(.detail-overlay,.app-sheet).open :is(.detail-panel,.app-sheet-panel){
+    transform:translateY(0);transition:transform .32s cubic-bezier(.2,.8,.2,1)
+  }
+  @starting-style{
+    body :is(.detail-overlay,.app-sheet).open{opacity:0}
+    body :is(.detail-overlay,.app-sheet).open :is(.detail-panel,.app-sheet-panel){transform:translateY(102%)}
+  }
+}

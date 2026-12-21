@@ -139,6 +139,7 @@
       (period==='all'?note('조회 가능한 최근 365일 전체'):'')+(data.length===1?note('기록이 2건 이상이면 추이가 표시됩니다.'):''));
     const slider=el.querySelector('input'),read=el.querySelector('.viz-read');
     const nav=el.querySelector('.record-nav');
+    globalThis.SssMotion?.draw(el);
     const marker=el.querySelector('.viz-chart i');
     if(nav){
       nav.firstElementChild.onclick=()=>select(+slider.value-1);
@@ -154,6 +155,7 @@
         (compare?'<strong>전체 대비 '+(gap>0?'+':'')+gap.toFixed(1)+'%p</strong><b class="viz-mine">● 나 '+pct(d.b)+'</b><b class="viz-all">● 전체 '+pct(d.a)+'</b>':
         '<b class="viz-all">'+won(d.a)+'</b><strong>기간 변동 '+signed(diff)+'</strong>');
       marker.style.left=chart.x(d)/3+'%';
+      marker.style.setProperty('--selected-point',!compare && i===data.length-1 ? '#ffce60' : 'var(--viz-blue)');
       marker.style.setProperty('--current-a',chart.y(d.a)/114*100+'%');
       if(compare){
         marker.className='dual';

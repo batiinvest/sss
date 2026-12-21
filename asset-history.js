@@ -66,6 +66,7 @@
         '<div class="trend-plot">'+svg+'<i></i><input type="range" aria-label="'+title+' 날짜 선택" min="0" max="'+(points.length-1)+'"></div>'+
         '<div class="trend-line"><span>'+date(points[0].day)+'</span><span>'+points.length+'일 기록</span><span>'+date(points.at(-1).day)+'</span></div>'+
         '<div class="trend-range">'+extent('기간 최저',low)+extent('기간 최고',high)+'</div>');
+      globalThis.SssMotion?.draw(box);
       const input = box.querySelector('input');
       function select(i) {
         const p = points[i], diff = p.v-points[0].v;
@@ -77,6 +78,7 @@
         box.querySelector('b').textContent = delta;
         box.querySelector('i').style.setProperty('--point-y',coords[i].y/(key==='mine'?90:76)*100+'%');
         box.querySelector('i').style.left = coords[i].x/3+'%';
+        box.querySelector('i').style.setProperty('--selected-point', i===points.length-1 ? '#ffce60' : 'currentColor');
       }
       input.oninput = () => select(+input.value);
       // Align touches with actual calendar positions when records have gaps.

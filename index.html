@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 홈</title>
   <link rel="stylesheet" href="css/style.css?v=20261127.1">
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261221.4">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261221.5">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
 <link rel="stylesheet" id="appearance" href="appearance.css?v=20261213.14a">
 <script>
@@ -520,9 +520,10 @@ html.mask-home #myStocks .trend-fold{display:none}
 try { window.supabase=window.parent.supabase; } catch {}
 if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
 </script>
+<script src="js/sss-motion.js?v=3dcd3313e79a"></script>
 <script src="js/home-insights.js?v=7383728f570a"></script>
 <script src="js/view-state.js?v=1c3e48cf9a3f"></script>
-<script src="study-charts.js?v=43038582879c"></script>
+<script src="study-charts.js?v=d8d48d808353"></script>
 <script src="js/config.js?v=135921f51fcc"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
@@ -530,7 +531,7 @@ if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@s
 <script src="js/utils/presentation.js?v=e1f3e149f383"></script>
 <script src="js/utils/portfolio.js?v=c2fcebd22f17"></script>
 <script src="invest.js?v=20261220.7"></script>
-<script src="asset-history.js?v=b9457db82949"></script>
+<script src="asset-history.js?v=9bd3ea5322e9"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
 <script src="js/db.js?v=5218a9f53e82"></script>
 <script src="js/schedule-shared.js?v=a9d378950d41"></script>
@@ -1001,6 +1002,9 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}, valuations
   box.hidden=false;
   document.getElementById('homeWait')?.remove();
   globalThis.parent?.SssDisplay?.home?.(box);
+  globalThis.SssMotion?.roll('asset:'+me.id,box.querySelector('.own-total>span'),priced ? account.totalAsset : null);
+  globalThis.SssMotion?.roll('profit:'+me.id,box.querySelector('.profit-won'),priced ? account.totalProfit : null);
+  globalThis.SssMotion?.roll('rate:'+me.id,box.querySelector('.profit-rate'),priced ? account.totalReturnRate : null);
   globalThis.SssHistory?.refresh();
 }
 function nextHomeEvent(rows, today) {
@@ -1266,6 +1270,7 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
     }
   }
 
+  globalThis.SssMotion?.roll('fund',fundAssetEl,snapshot.totalAsset);
   const priced = snapshot.totalAsset > 0 && snapshot.cash >= 0;
   const weight = priced ? snapshot.totalPositionValue / snapshot.totalAsset * 100 : 0;
 

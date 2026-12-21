@@ -172,8 +172,9 @@ function showAuthOverlay() {
   overlay.setAttribute('aria-labelledby', 'auth-title');
   overlay.innerHTML =
     '<div class="auth-box">' +
-      '<div class="auth-title" id="auth-title">투자 스터디 로그인</div>' +
-      '<div class="auth-description">아이디와 비밀번호로 안전하게 접속하세요.</div>' +
+      '<img class="auth-mark" src="assets/sss-b3-180.png" width="52" height="52" alt="SSS">' +
+      '<div class="auth-title" id="auth-title">수지주식스터디</div>' +
+      '<div class="auth-description">스터디 계정으로 로그인하세요.</div>' +
       '<div class="form-section">' +
         '<div class="form-group"><label for="auth-id">아이디</label>' +
           '<input type="text" id="auth-id" placeholder="아이디 입력" autocomplete="username" autocapitalize="none"' +
@@ -182,7 +183,7 @@ function showAuthOverlay() {
           '<input type="password" id="auth-pw" placeholder="비밀번호" autocomplete="current-password"' +
           ' onkeydown="if(event.key===\'Enter\') doLogin()" /></div>' +
         '<button class="btn btn-primary" id="auth-submit" style="width:100%;margin-top:4px;justify-content:center;" onclick="doLogin()">로그인</button>' +
-        '<div id="auth-err" role="alert" style="font-size:12px;color:#a32d2d;text-align:center;min-height:16px;margin-top:8px;"></div>' +
+        '<div id="auth-err" role="alert"></div>' +
       '</div>' +
     '</div>';
   document.body.appendChild(overlay);

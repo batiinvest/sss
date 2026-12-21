@@ -246,7 +246,7 @@ try { window.supabase=window.parent.supabase; } catch {}
 if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
 </script>
 <script src="js/study-tools.js?v=20261219.5"></script>
-<script src="js/config.js?v=3f98a78c2a5f"></script>
+<script src="js/config.js?v=135921f51fcc"></script>
 <script src="js/utils/presentation.js?v=e1f3e149f383"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
@@ -830,8 +830,9 @@ function renderUpcoming() {
   el.featuredIds=new Set(upcoming.map(s=>s.id));
   if (!upcoming.length) {
     el.innerHTML = `<div class="mobile-empty-state">
-      <strong>예정된 일정이 없습니다.</strong>
-      <span>아래 ‘지난 일정’에서 기록을 확인하세요.</span>
+      <strong>${scheduleDataReady?'예정된 일정이 없습니다.':'예정 일정을 확인할 수 없습니다.'}</strong>
+      ${schedules.length ? '<button type="button" class="btn" onclick="choosePeriod(true);document.querySelector(\'#periodSwitch button:last-child\').focus()">지난 일정 보기</button>'
+        : scheduleDataReady ? '<span>새 일정이 등록되면 여기에 표시됩니다.</span>' : '<span>위의 ‘다시 조회’를 눌러 주세요.</span>'}
 
     </div>`;
     return;
@@ -901,6 +902,14 @@ function renderUpcoming() {
 
 // ── 전체 목록
 let viewingRecords=false;
+function clearScheduleFilters() {
+  const search=document.getElementById('filterQuery');
+  search.value='';
+  document.getElementById('filterCat').value='';
+  renderScheduleList();
+  search.focus();
+}
+
 function choosePeriod(past) {
   viewingRecords=past;
   renderScheduleList();
@@ -955,7 +964,12 @@ function renderRecords(archive,list,roster) {
       '<span class="record-title"><time>'+escapeHtml(s.event_date.slice(5).replace('-','.'))+'</time><strong>'+
       escapeHtml(getRenderedScheduleTitle(s,talks))+'</strong><small>종료</small><span aria-hidden="true">›</span></span>'+lines+'</button>';
   }).join('');
-  if(!list.length)content.textContent='조건에 맞는 지난 일정이 없습니다.';
+  if(!list.length){
+    const filtered=document.getElementById('filterQuery').value.trim()||document.getElementById('filterCat').value;
+    content.innerHTML=filtered
+      ? '<div class="mobile-empty-state"><strong>조건에 맞는 지난 일정이 없습니다.</strong><button type="button" class="btn" onclick="clearScheduleFilters()">검색 조건 초기화</button></div>'
+      : '<div class="mobile-empty-state"><strong>지난 일정이 없습니다.</strong><button type="button" class="btn" onclick="choosePeriod(false)">예정 일정 보기</button></div>';
+  }
   if(rows.length)content.insertAdjacentHTML('afterbegin','<details class="info-note"><summary>ⓘ 수익률 기준</summary>발표 이후 최근 저장 시세 기준입니다. — 표시는 기준가 또는 시세가 없는 경우입니다.</details>');
   content.onclick=e=>{
     const row=e.target.closest('button[data-event]');
@@ -1022,7 +1036,7 @@ function renderScheduleList() {
   }
   if (!list.length) {
     tbody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center;padding:1.5rem;">조건에 맞는 일정이 없습니다</td></tr>';
-    mobileList.innerHTML = '<div class="mobile-empty-state"><strong>조건에 맞는 일정이 없습니다.</strong><span>검색 조건이나 ‘지난 일정’을 확인하세요.</span></div>';
+    mobileList.innerHTML = '<div class="mobile-empty-state"><strong>조건에 맞는 일정이 없습니다.</strong><button type="button" class="btn" onclick="clearScheduleFilters()">검색 조건 초기화</button></div>';
     return;
   }
   tbody.innerHTML = list.map(s => {

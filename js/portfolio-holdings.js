@@ -89,7 +89,11 @@ function renderMemberCards() {
   const container = document.getElementById('memberCards');
   if (!members.length) {
     document.getElementById('fundPanel').innerHTML='';
-    container.innerHTML = '<div class="card member-empty-state" role="status">표시할 참여자가 없습니다.</div>';
+    container.innerHTML = `<div class="card member-empty-state" role="status">
+      <strong>표시할 참여자가 없습니다.</strong>
+      <p>참여 중인데 이름이 보이지 않으면 관리자에게 계정 연결을 요청해 주세요.</p>
+      <button type="button" class="btn" onclick="navigateToAppRoute('mypage')">내 정보 확인</button>
+    </div>`;
     return [];
   }
 

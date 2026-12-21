@@ -52,6 +52,33 @@ test('initial data blocks both pull and button, then allows one navigation',asyn
   assert.deepEqual(f.counts(),[1,0,1]);
 });
 
+test('admin menu stays covered until the shell finishes its first overview read',async()=>{
+  for(const success of [true,false]){
+    const f=fixture(), wait=Promise.withResolvers();
+    let reads=0;
+    f.doc.getElementById=id=>id==='retryOps'?{}:null;
+    f.ctx.canShowAdminMenu=()=>true;
+    f.ctx.setupAdminOverview=doc=>{
+      assert.equal(doc,f.doc);
+      assert.equal(f.frame['aria-busy'],'true');
+      reads++;
+      return wait.promise;
+    };
+    const ready=f.ready();
+    f.pull();
+    await f.ctx.refreshScreenNow();
+    assert.equal(f.status.hidden,true);
+    assert.deepEqual(f.counts(),[0,0,0]);
+    assert.equal(f.frame.lastRead,undefined);
+    assert.equal(f.frame['aria-busy'],'true');
+    wait.resolve(success);
+    await ready;
+    assert.equal(reads,1);
+    assert.equal(f.frame['aria-busy'],undefined);
+    assert.equal(!!f.frame.lastRead,success);
+  }
+});
+
 test('manual refresh finishes silently, records success and still reports failure',async()=>{
   for(const success of [true,false]){
     const f=fixture(true);

@@ -125,10 +125,15 @@ async function onFrameReady(event){
   bindMobileGestures(doc);
   // The iframe load event can precede the page's asynchronous data fetch.
   let success=true;
-  if(doc.sssInitialLoad){
+  // The shell owns the admin menu's first read, unlike self-loading pages.
+  const adminOverview=canShowAdminMenu() && doc.getElementById('retryOps');
+  if(doc.sssInitialLoad || adminOverview){
     doc.sssLoading=true;
     frame.setAttribute('aria-busy','true');
-    try{success=(await doc.sssInitialLoad)!==false}
+    try{
+      const initial=adminOverview ? setupAdminOverview(doc) : doc.sssInitialLoad;
+      success=(await initial)!==false;
+    }
     catch(error){success=false;console.error(error)}
     finally{
       doc.sssLoading=false;
@@ -147,7 +152,6 @@ async function onFrameReady(event){
       try{localStorage.setItem(refreshKey,String(Date.now()))}catch{}
     }else showRefresh('자료를 불러오지 못했습니다. 다시 시도하세요.',3500);
   }
-  if(canShowAdminMenu() && doc.getElementById('retryOps'))setupAdminOverview(doc);
   const info = doc.getElementById('refreshInfo');
   if (info) {
     info.textContent='v'+screenBuild;

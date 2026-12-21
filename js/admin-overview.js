@@ -110,10 +110,13 @@ function setupAdminOverview(doc){
     doc.getElementById('queueStatus').classList.toggle('sss-busy',true);
     try{
       const results=await readAdminOverview(new Date(Date.now()+32400000).toISOString().slice(0,10));
-      if(canShowAdminMenu())renderAdminOverview(doc,results);
+      if(!canShowAdminMenu())return false;
+      renderAdminOverview(doc,results);
+      return Object.values(results).every(result=>result.status==='fulfilled');
     }catch{
       doc.getElementById('network').textContent='조회 실패';
       doc.getElementById('queueStatus').textContent='운영 현황을 다시 조회하세요.';
+      return false;
     }finally{retry.disabled=false;doc.getElementById('queueStatus').classList.toggle('sss-busy',false)}
   }
   retry.onclick=refresh;

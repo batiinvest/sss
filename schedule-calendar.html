@@ -634,6 +634,7 @@ async function init() {
       window.parent.replaceRouteState('schedule-calendar');
     }
   }
+  return scheduleDataReady;
 }
 
 // ── 달력 렌더링
@@ -1875,7 +1876,7 @@ document.addEventListener('keydown', event => {
   }
 });
 
-init();
+document.sssInitialLoad = init();
 </script>
 </body>
 </html>

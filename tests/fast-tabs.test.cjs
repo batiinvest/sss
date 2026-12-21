@@ -43,7 +43,8 @@ test('restored view remains reusable during a single background refresh',async()
   const resume=()=>{calls++;return new Promise(resolve=>{finish=resolve})};
   const frame={contentWindow:{sssResume:resume},contentDocument:{getElementById:()=>null}};
   const ctx={refreshFrame:frame,performance:{now:()=>1}};
-  const start=html.indexOf('async function refreshVisibleTab(');
+  const start=html.indexOf('function refreshBlocked(');
+  Object.assign(ctx,{refreshPending:false,refreshBusy:false});
   vm.runInNewContext(html.slice(start,html.indexOf("window.addEventListener('online'",start)),ctx);
   const pending=ctx.refreshVisibleTab(frame);
   assert.equal(frame.contentWindow.sssResume,resume);
@@ -58,7 +59,8 @@ test('automatic returns reuse successful reads for less than ten seconds only',a
   let now=0, calls=0;
   const frame={contentWindow:{sssResume:async()=>{calls++}},contentDocument:{getElementById:()=>null}};
   const ctx={refreshFrame:frame,performance:{now:()=>now},SssRuntime:{epoch:1}};
-  const start=html.indexOf('async function refreshVisibleTab(');
+  const start=html.indexOf('function refreshBlocked(');
+  Object.assign(ctx,{refreshPending:false,refreshBusy:false});
   vm.runInNewContext(html.slice(start,html.indexOf("window.addEventListener('online'",start)),ctx);
   const back=()=>ctx.refreshVisibleTab(frame,true);
   await back();

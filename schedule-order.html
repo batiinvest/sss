@@ -1593,7 +1593,7 @@ async function init() {
   } catch(e) {
     console.error('데이터 로드 오류:', e.message);
     lockPresentationSetup();
-    return;
+    return false;
   }
 
   guessNextTurn();
@@ -1615,7 +1615,7 @@ async function init() {
   }
 }
 
-init();
+document.sssInitialLoad = init();
 </script>
 </body>
 </html>

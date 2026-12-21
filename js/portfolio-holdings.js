@@ -231,9 +231,10 @@ async function refreshMemberPrices(options = {}) {
   const status = document.getElementById('memberPriceStatus');
   const button = document.getElementById('memberPriceRefreshBtn');
   const announce = options.announce === true;
-  if(announce && button.disabled)return;
+  if(document.sssPriceLoading || (announce && (button.disabled || document.sssLoading)))return;
   const codes = getMemberPriceCodes();
 
+  document.sssPriceLoading = true;
   button.disabled = true;
   if(announce)button.textContent = '조회 중…';
 
@@ -253,7 +254,9 @@ async function refreshMemberPrices(options = {}) {
     console.error('참여자 현재가 조회 오류:', error);
     status.textContent = '현재가를 불러오지 못했습니다. 다시 시도해 주세요.';
     if (announce) toast('현재가를 불러오지 못했습니다.');
+    return false;
   } finally {
+    document.sssPriceLoading = false;
     button.disabled = false;
     button.textContent = '↻ 새로고침';
   }
@@ -275,8 +278,9 @@ function toggleHistory(memberId) {
   }
 }
 
-init().catch(()=>{
+document.sssInitialLoad = init().catch(()=>{
   document.getElementById('fundPanel').textContent='장부를 불러오지 못했습니다. 페이지를 다시 열어 주세요.';
   document.getElementById('memberPriceStatus').textContent='조회 실패';
   document.getElementById('memberPriceRefreshBtn').disabled=true;
+  return false;
 });

@@ -121,9 +121,10 @@ async function initIdeas() {
   } catch (error) {
     document.getElementById('ideaList').replaceChildren();
     document.getElementById('ideaNotice').textContent = '탑픽을 불러오지 못했습니다. 새로고침해 주세요. ' + (error.message || '');
+    return false;
   }
 }
-initIdeas();
+document.sssInitialLoad = initIdeas();
 
 async function openPickFromPresentation(presentationId) {
   const { data: presentation, error } = await sb.from('presentations')

@@ -22,7 +22,7 @@ async function caRun(operation) {
   caElement('caError').textContent = '';
   document.querySelectorAll('button, input').forEach(element => { element.disabled = true; });
   try { await operation(); }
-  catch (error) { caElement('caError').textContent = error.message || '처리하지 못했습니다.'; }
+  catch (error) { caElement('caError').textContent = error.message || '처리하지 못했습니다.'; return false; }
   finally {
     caBusy = false;
     document.querySelectorAll('button, input').forEach(element => { element.disabled = false; });
@@ -108,10 +108,10 @@ caElement('caApply').onclick = () => caRun(async () => {
     p_preview_token: caPreviewState.token, p_request_id: caPreviewState.requestId });
   caInvalidate(); await caLoadHistory(); toast('무상증자를 반영했습니다.');
 });
-(async () => {
+document.sssInitialLoad = (async () => {
   await requireAuth();
   if (!await isAdmin()) { caElement('caStatus').textContent = '관리자만 이용할 수 있습니다.'; caElement('caHistory').textContent = ''; return; }
-  await caRun(async () => {
+  return caRun(async () => {
     if (!await corporateBackendAvailable()) {
       caElement('caStatus').textContent = '운영 DB 연결 설정 대기 중입니다. 아직 보유 수량에는 적용되지 않았습니다.';
       caElement('caHistory').textContent = '연결 후 반영 이력이 표시됩니다.';

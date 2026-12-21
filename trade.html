@@ -196,7 +196,7 @@ async function init() {
     notice.hidden = false;
     notice.textContent = '매매 정보를 불러오지 못했습니다. 새로고침해 다시 시도하세요. ' + error.message;
     document.querySelectorAll('.trade-form-card input, .trade-form-card select, .trade-form-card button').forEach(el => { el.disabled = true; });
-    return;
+    return false;
   }
 
   // 셀렉트 채우기
@@ -650,7 +650,7 @@ async function filterTrades(page = 0) {
 }
 
 
-init();
+document.sssInitialLoad = init();
 </script>
 </body>
 </html>

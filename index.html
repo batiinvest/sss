@@ -580,9 +580,11 @@ async function init() {
   document.getElementById('updatedAt').textContent =
     `${now.toLocaleDateString('ko-KR')} ${now.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} · 화면 조회 시각`;
 
-  try { await reloadHomeDashboard({ showSkeleton: true }); }
+  let loaded;
+  try { loaded = await reloadHomeDashboard({ showSkeleton: true }); }
   finally { document.getElementById('homeWait')?.remove(); }
   if (typeof setupTossRefresh==='function') setupTossRefresh();
+  return loaded;
 }
 
 async function reloadHomeDashboard({showSkeleton=false,resuming=false}={}) {
@@ -614,6 +616,7 @@ async function reloadHomeDashboard({showSkeleton=false,resuming=false}={}) {
       SssView.state(banner,'error','홈의 일부 정보를 불러오지 못했습니다. 이전 자료가 포함될 수 있습니다.',()=>reloadHomeDashboard());
     }
     if(resuming)throw error;
+    return false;
   }
 }
 async function refreshHomeData(showSkeleton,resuming) {
@@ -1669,10 +1672,11 @@ function renderTradesTable(trades) {
   }).join('');
 }
 
-init().then(() => {
+document.sssInitialLoad = init().then(loaded => {
   if (new URLSearchParams(location.search).get('action') === 'presentation') {
     openPresModal();
   }
+  return loaded;
 });
 </script>
 </body>

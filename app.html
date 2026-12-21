@@ -58,6 +58,8 @@
       display: block;
     }
     #page-frame.switching { pointer-events: none; }
+    html, body { overscroll-behavior-y: contain; }
+    body:has(#refreshStatus.is-loading:not([hidden])) #page-frame { opacity: 0; pointer-events: none; }
 
     /* 모바일 */
     @media (max-width: 768px) {
@@ -133,7 +135,7 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 <link rel="preload" as="script" href="js/app-navigation.js?v=de860cc8153f">
 <link rel="preload" as="script" href="js/app-bootstrap.js?v=3e4e935403f2">
 <link rel="preload" as="script" href="js/app-actions.js?v=f286cb1cba15">
-<link rel="preload" as="script" href="js/app-refresh.js?v=578b8df9c1b6">
+<link rel="preload" as="script" href="js/app-refresh.js?v=50251dc6f87f">
 <link rel="preload" as="script" href="js/app-notices.js?v=ee353894ba94">
 </head>
 <body>
@@ -482,7 +484,7 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/app-navigation.js?v=de860cc8153f"></script>
 <script src="js/app-bootstrap.js?v=3e4e935403f2"></script>
 <script src="js/app-actions.js?v=f286cb1cba15"></script>
-<script src="js/app-refresh.js?v=578b8df9c1b6"></script>
+<script src="js/app-refresh.js?v=50251dc6f87f"></script>
 <script src="js/app-notices.js?v=ee353894ba94"></script>
 <script src="js/notice-copy.js?v=20261219.7"></script>
 <script src="js/mobile-actions.js?v=20261219.7"></script>

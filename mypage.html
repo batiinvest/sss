@@ -170,7 +170,7 @@ async function init() {
     byId('myInvestmentLink').disabled=false;
     isAdmin().then(admin=>byId('profileRole').textContent=admin?'관리자':'회원').catch(()=>byId('profileRole').hidden=true);
     await Promise.all([renderMetrics(),renderMyPicks(),renderMyPresentations(),renderMySettles()]);
-  }catch(e){byId('pageSubtitle').textContent='내 정보를 불러오지 못했습니다.'}
+  }catch(e){byId('pageSubtitle').textContent='내 정보를 불러오지 못했습니다.';return false}
 }
 
 function renderProfile(){
@@ -329,7 +329,7 @@ async function saveProfile() {
   toast('✅ 저장되었습니다.');
 }
 
-init();
+document.sssInitialLoad = init();
 </script>
 </body>
 </html>

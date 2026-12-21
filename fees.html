@@ -833,6 +833,7 @@ async function loadData() {
     retry.textContent='다시 조회';retry.onclick=loadData;status.append(retry);
     console.error('loadData 오류:', e);
     toast('데이터 로드 오류: ' + (e.message || '알 수 없는 오류'));
+    return false;
   }
 }
 
@@ -1007,15 +1008,16 @@ async function init() {
       document.getElementById('adminBtns').hidden = false;
     }
 
-    await loadData();
+    return await loadData();
   } catch(e) {
     console.error('init 오류:', e);
     toast('페이지 초기화 오류: ' + (e.message || '알 수 없는 오류'));
+    return false;
   }
 }
 
 
-init();
+document.sssInitialLoad = init();
 </script>
 </body>
 </html>

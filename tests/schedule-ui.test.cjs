@@ -427,7 +427,7 @@ test('schedule and presentation preparation pages have separate responsibilities
 
 test('generated presentation blocks are removed from editable memo text', () => {
   const script = inlineScripts(read('schedule-calendar.html')).at(-1)
-    .replace(/\ninit\(\);\s*$/, '\n');
+    .replace(/\ndocument\.sssInitialLoad = init\(\);\s*$/, '\n');
   const context = {
     console,
     document: { addEventListener() {} },
@@ -754,7 +754,7 @@ test('industry names persist independently and legacy topics stay outside the ne
   assert.doesNotMatch(modal, /_draftEpoch = PRESENTATION_DRAFT_MIGRATION_EPOCH/);
   assert.match(order, /function lockPresentationSetup\(/);
   assert.match(order, /reloadPresentations\(\{ strict: true \}\)/);
-  assert.match(order, /catch\(e\)[\s\S]*?lockPresentationSetup\(\)[\s\S]*?return;/);
+  assert.match(order, /catch\(e\)[\s\S]*?lockPresentationSetup\(\);\s*return false;/);
   assert.match(order, /getConfigStrict\(key\)/);
   assert.match(shared, /ignoreDuplicates: true/);
   assert.match(shared, /value->>cycle_marker\.lt\./);

@@ -9,10 +9,15 @@ if(refreshToken!==null){
   refreshURL.searchParams.delete('_fresh');
   history.replaceState(history.state,'',refreshURL.href);
 }
+function refreshBlocked(doc){
+  return refreshBusy || refreshPending || !doc || refreshFrame.contentDocument!==doc ||
+    refreshFrame.classList?.contains('switching') || refreshFrame.refreshingDoc===doc ||
+    doc.sssLoading || doc.sssPriceLoading;
+}
 async function refreshVisibleTab(frame,automatic=false){
   const page=frame.contentWindow, doc=frame.contentDocument;
   const resume=page?.sssResume;
-  if(!resume || frame!==refreshFrame || frame.refreshingDoc===doc)return;
+  if(!resume || frame!==refreshFrame || refreshBlocked(doc))return;
   const epoch=globalThis.SssRuntime?.epoch;
   const recent=frame.lastRead;
   if(automatic && recent?.doc===doc && recent.epoch===epoch &&
@@ -50,7 +55,7 @@ async function refreshVisibleTab(frame,automatic=false){
 }
 window.addEventListener('online',()=>{
   const doc=refreshFrame.contentDocument;
-  if(edited||!doc||doc.querySelector('dialog[open],.modal-overlay.active,input:focus,textarea:focus'))return;
+  if(edited||refreshBlocked(doc)||doc.querySelector('dialog[open],.modal-overlay.active,input:focus,textarea:focus'))return;
   globalThis.SssRuntime?.clear();
   refreshVisibleTab(refreshFrame);
 });
@@ -61,37 +66,39 @@ function showRefresh(message,ms=0,loading=false){
   if(ms)refreshTimer=setTimeout(()=>{refreshStatus.hidden=true},ms);
 }
 async function refreshScreenNow(){
-  if(refreshBusy||refreshPending)return;
+  if(refreshBlocked(refreshFrame.contentDocument))return;
   if(!navigator.onLine){showRefresh('인터넷 연결을 확인하세요',3200);return}
   if(edited&&!confirm('작성 중인 내용이 사라질 수 있습니다. 새로고침할까요?')){showRefresh('');return}
   const revision=edited,page=refreshFrame.contentDocument,route=location.href;
   const target=new URL(route);target.searchParams.set('_fresh',Date.now());
   refreshBusy=true;showRefresh('화면을 새로고치는 중…',0,true);
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+  let navigating=false;
   try{
     const res=await fetch(target.href,{cache:'no-store',signal:controller.signal});
     if(!res.ok||!(await res.text()).includes('id="page-frame"'))throw Error('unavailable');
     if(route!==location.href||page!==refreshFrame.contentDocument){showRefresh('');return}
     if(edited!==revision){showRefresh('내용이 바뀌어 새로고침을 취소했습니다',3000);return}
     location.replace(target.href);
+    navigating=true;
   }catch{showRefresh('새로고침 실패 · 연결 상태를 확인하세요',3500)}
-  finally{clearTimeout(timer);refreshBusy=false;}
+  finally{clearTimeout(timer);if(!navigating)refreshBusy=false;}
 }
 
 function attachPull(doc){
   let start=null,dragging=false,ready=false;
   const top=()=>doc.body.scrollTop<=0&&doc.documentElement.scrollTop<=0;
-  function stop(){if(dragging)showRefresh('');start=null;dragging=false;ready=false}
+  function stop(){if(dragging&&!refreshBusy&&!refreshPending)showRefresh('');start=null;dragging=false;ready=false}
   doc.addEventListener('touchstart',e=>{
     stop();
-    if(refreshBusy||refreshPending||e.touches.length!==1||!top()||e.defaultPrevented)return;
+    if(refreshBlocked(doc)||e.touches.length!==1||!top()||e.defaultPrevented)return;
     if(e.target.closest('input,textarea,select,button,a,[contenteditable],[role="slider"],dialog,[role="dialog"],canvas,video')||doc.querySelector('dialog[open],[aria-modal="true"]:not([hidden]):not([aria-hidden="true"])')?.getClientRects().length)return;
     for(let el=e.target;el&&el!==doc.body;el=el.parentElement)if(el.scrollTop>0||el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(doc.defaultView.getComputedStyle(el).overflowY))return;
     const t=e.touches[0];start={x:t.clientX,y:t.clientY};
   },{passive:true});
   doc.addEventListener('touchmove',e=>{
     if(!start)return;
-    if(e.touches.length!==1||!top()||refreshBusy||e.defaultPrevented)return stop();
+    if(e.touches.length!==1||!top()||refreshBlocked(doc)||e.defaultPrevented)return stop();
     const t=e.touches[0],dy=t.clientY-start.y,dx=Math.abs(t.clientX-start.x);
     if(!dragging&&Math.max(Math.abs(dy),dx)<7)return;
     if(dy<=0||dx>dy*.8)return stop();
@@ -102,21 +109,35 @@ function attachPull(doc){
   },{passive:false});
   doc.addEventListener('touchcancel',stop,{passive:true});
   doc.addEventListener('touchend',e=>{
-    const run=ready&&top()&&!e.touches.length;stop();if(run)refreshScreenNow();
+    const run=ready&&top()&&!e.touches.length&&!refreshBlocked(doc);stop();if(run)refreshScreenNow();
   },{passive:true});
 }
 refreshFrame.addEventListener('load',onFrameReady);
-function onFrameReady(event){
+async function onFrameReady(event){
   if(event.target!==refreshFrame)return;
   const doc=refreshFrame.contentDocument;
   if(!doc?.body||doc.URL==='about:blank'||!doc.querySelector('.main,main,.layout'))return;
-  // Only frames that subsequently finish loading and register sssResume can be reused.
-  refreshFrame.lastRead={doc,epoch:refreshFrame.epoch,at:performance.now()};
+  const frame=refreshFrame,epoch=frame.epoch;
   edited=0;
   doc.addEventListener('input',()=>{edited++},true);
   doc.addEventListener('change',()=>{edited++},true);
   attachPull(doc);
   bindMobileGestures(doc);
+  // The iframe load event can precede the page's asynchronous data fetch.
+  let success=true;
+  if(doc.sssInitialLoad){
+    doc.sssLoading=true;
+    try{success=(await doc.sssInitialLoad)!==false}
+    catch(error){success=false;console.error(error)}
+    finally{doc.sssLoading=false}
+  }
+  if(frame.contentDocument!==doc)return;
+  if(success)frame.lastRead={doc,epoch,at:performance.now()};
+  if(frame!==refreshFrame || frame.classList.contains('switching'))return;
+  if(refreshPending&&!success){
+    refreshPending=false;
+    showRefresh('자료를 불러오지 못했습니다. 다시 시도하세요.',3500);
+  }
   const time=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
   const refreshKey='sss.lastManualRefresh';
   if(refreshPending)try{localStorage.setItem(refreshKey,String(Date.now()))}catch{}

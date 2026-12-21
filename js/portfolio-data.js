@@ -52,12 +52,14 @@ async function init() {
   const reloadDesk=setupTradeDesk();
   expandedId=fundParams.get('member');
   renderMemberCards();
+  let pricesLoaded;
   if(tradeView)document.getElementById('fundPanel').scrollIntoView();
-  else await refreshMemberPrices();
+  else pricesLoaded=await refreshMemberPrices();
   if(!requestView)window.sssResume=async()=>{
     await loadLedger();
     await Promise.all([reloadDesk(),refreshMemberPrices()]);
   };
 
   if(expandedId&&!document.getElementById('desk').open)focusPerson();
+  return pricesLoaded;
 }

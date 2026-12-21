@@ -12,13 +12,13 @@ function setupTossRefresh() {
   }
   async function update(request) {
     button.disabled=true;
-    if (request) status.textContent='조회 요청 중…';
+    if (request || status.querySelector('.view-error')) SssView.pending(status,'조회 상태 확인 중…');
     try {
       let data=await read(request);
       bar.hidden=false;
       const queued=data.pending;
       for(let i=0; data.pending && i<18; i++) {
-        status.textContent='토스 매매내역 조회 대기 중…';
+        SssView.pending(status,'토스 매매내역 조회 대기 중…');
         await wait(5000);
         data=await read(false);
       }
@@ -33,7 +33,7 @@ function setupTossRefresh() {
       document.getElementById('tradeSyncDetail').textContent='마지막 매매 조회 '+stamp+' · 매일 20:30 자동 조회';
       status.textContent=globalThis.SssPerformance?.freshness(data.checked_at,'toss')?'매매내역 갱신 지연':'';
     } catch {
-      bar.hidden=false;status.textContent='조회 상태를 확인할 수 없습니다. 잠시 후 다시 시도하세요.';
+      bar.hidden=false;SssView.failure(status,'조회 상태를 확인할 수 없습니다.',()=>update(false));
     } finally {button.disabled=false;}
   }
   button.onclick=()=>update(true);

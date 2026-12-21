@@ -4,17 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 투자 현황</title>
-  <link rel="stylesheet" href="css/style.css?v=20261221.7">
+  <link rel="stylesheet" href="css/style.css?v=20261221.8">
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
   <link rel="stylesheet" href="css/fund.css?v=20261212.2">
 <link rel="stylesheet" href="study-charts.css?v=20261217.5">
-<script src="js/view-state.js?v=1c3e48cf9a3f"></script>
+<script src="js/view-state.js?v=ce1b19c0e553"></script>
 <script src="js/sss-motion.js?v=3dcd3313e79a"></script>
 <script src="study-charts.js?v=d8d48d808353"></script>
-<link rel="preload" as="script" href="js/portfolio-render.js?v=8982b4d6810c">
-<link rel="preload" as="script" href="js/portfolio-desk.js?v=f69e52a82592">
-<link rel="preload" as="script" href="js/portfolio-data.js?v=395cbc441945">
-<link rel="preload" as="script" href="js/portfolio-holdings.js?v=998a072faf07">
+<link rel="preload" as="script" href="js/portfolio-render.js?v=cec609290af7">
+<link rel="preload" as="script" href="js/portfolio-desk.js?v=5b0930afd914">
+<link rel="preload" as="script" href="js/portfolio-data.js?v=e6c97f97afb9">
+<link rel="preload" as="script" href="js/portfolio-holdings.js?v=74d52f648edd">
 </head>
 <body>
 <div class="layout layout-page"><main class="main">
@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="invest.css?v=20261215.8">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
 <style>#ivTotals #fundTrend{color:var(--muted);--plot:var(--accent);padding:12px}#ivTotals #fundTrend strong{color:var(--text)}</style>
-<script src="asset-history.js?v=9bd3ea5322e9"></script>
+<script src="asset-history.js?v=cd3f1d4ce2f2"></script>
 <script src="invest.js?v=20261220.7"></script>
 <nav class="fund-nav sss-invest" aria-label="투자 메뉴">
 <button data-fund="members"  onclick="navigateToAppRoute('members')">투자 현황</button>
@@ -59,7 +59,8 @@
 <div class="order-msg" role="status" id="deskMsg"></div>
 <div id="deskForm"></div><div class="iv-switch" id="deskViews" aria-label="매매 내역 구분"><button data-view="active" aria-pressed="true">진행 중</button><button data-view="past" aria-pressed="false">주문 내역</button><button data-view="fills" aria-pressed="false">체결 내역</button></div><div id="deskList"></div>
 </div></details>
-  <div id="fundPanel" role="region" aria-label="투자 현황"></div>
+  <div id="memberDeskError"></div>
+<div id="fundPanel" role="region" aria-label="투자 현황"></div>
 <details class="iv-help" id="deskHelp" hidden><summary>주문 유의사항</summary><p>본인 배정 예수금과 매도 가능 수량 내에서 주문하세요. 최종 확인하면 관리자 승인 없이 공용 토스증권 계좌로 지정가 주문이 전송됩니다. 주문 접수 후 체결 여부를 확인하세요.</p><div class="note">토스 동기화 후 주문 처리 시점부터 7일 이내의 동일 참여자·종목·방향·수량 및 지정가 조건에 맞는 체결 한 건을 대조합니다. 부분 체결이나 연결되지 않은 거래는 관리자가 확인하세요. SSS에서 종료해도 토스 주문은 취소되지 않습니다.</div></details>
 <details class="iv-help" id="deskAdmin" hidden><summary>관리자 · 사용량 및 계좌 연결</summary><div class="note" hidden id="deskBudget" role="status"></div>
 <button type="button" hidden id="deskCheck">주문 없이 계좌 연결 확인</button></details>
@@ -78,10 +79,10 @@ if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@s
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
 <script src="js/utils/portfolio.js?v=c2fcebd22f17"></script>
 <script src="js/services/price-service.js?v=20260811.1"></script>
-<script src="js/db.js?v=5218a9f53e82"></script>
-<script src="js/portfolio-render.js?v=8982b4d6810c"></script>
-<script src="js/portfolio-desk.js?v=f69e52a82592"></script>
-<script src="js/portfolio-data.js?v=395cbc441945"></script>
-<script src="js/portfolio-holdings.js?v=998a072faf07"></script>
+<script src="js/db.js?v=677683fce92d"></script>
+<script src="js/portfolio-render.js?v=cec609290af7"></script>
+<script src="js/portfolio-desk.js?v=5b0930afd914"></script>
+<script src="js/portfolio-data.js?v=e6c97f97afb9"></script>
+<script src="js/portfolio-holdings.js?v=74d52f648edd"></script>
 </body>
 </html>

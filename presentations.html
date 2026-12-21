@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 발표 관리 · 발표 기록</title>
-  <link rel="stylesheet" href="css/style.css?v=20261221.7">
+  <link rel="stylesheet" href="css/style.css?v=20261221.8">
   <script>
     (function () {
       const params = new URLSearchParams(location.search);
@@ -38,7 +38,7 @@
  .studyMenu summary::-webkit-details-marker{display:none}
  .studyMenu summary:after{content:'＋';float:right}
  .studyMenu[open] summary:after{content:'−'}
- </style><link rel="preload" as="script" href="js/presentation-history.js?v=06917cc56911">
+ </style><link rel="preload" as="script" href="js/presentation-history.js?v=da2d9070438c">
 <link rel="preload" as="script" href="js/presentation-quotes.js?v=fddfab338e71">
 <link rel="preload" as="script" href="js/presentation-summary.js?v=bc0e8e5b69fa">
 <link rel="preload" as="script" href="js/presentation-detail.js?v=d9410aeb046d">
@@ -102,6 +102,7 @@
     <div class="studyPeriod"><select id="studyYear" aria-label="발표 연도" onchange="applyFilter()"><option value="">전체 연도</option></select><select id="studyMonth" aria-label="발표 월" onchange="applyFilter()"><option value="">전체 월</option></select></div>
     <details class="studyDashboard"><summary><strong id="studyReportTitle">발표 성과</strong><span id="studyReportRate"></span></summary><div id="studyReport"></div></details>
     <p id="presentationCycleStatus"  class="muted" role="status" hidden></p>
+    <div id="historyLoadError" hidden></div>
     <div id="mobilePresentationList" class="mobile-stock-list" aria-live="polite"></div>
 
     <!-- 요약 카드 -->
@@ -184,8 +185,9 @@
 <script src="js/utils/returns.js?v=20260529"></script>
 <script src="js/utils/presentation.js?v=e1f3e149f383"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
-<script src="js/db.js?v=5218a9f53e82"></script>
-<script src="js/presentation-history.js?v=06917cc56911"></script>
+<script src="js/view-state.js?v=ce1b19c0e553"></script>
+<script src="js/db.js?v=677683fce92d"></script>
+<script src="js/presentation-history.js?v=da2d9070438c"></script>
 <script src="js/presentation-quotes.js?v=fddfab338e71"></script>
 <script src="js/presentation-summary.js?v=bc0e8e5b69fa"></script>
 <script src="js/presentation-detail.js?v=d9410aeb046d"></script>

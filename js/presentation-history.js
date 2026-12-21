@@ -20,11 +20,17 @@ async function init() {
   checkDBConnection();
 
   const tbody = document.getElementById('histTbody');
+  function failed(message){
+    tbody.replaceChildren();
+    const error=document.getElementById('historyLoadError');
+    error.hidden=false;
+    SssView.failure(error,message,()=>location.reload());
+    return false;
+  }
   try {
     const pageData = await loadPresentationPageData();
     if (pageData.presentations === undefined) {
-      tbody.innerHTML = '<tr><td colspan="10" class="empty-cell">presentations 테이블을 먼저 생성하세요. (supabase_add_presentations.sql 실행)</td></tr>';
-      return false;
+      return failed('발표 기록을 사용할 수 없습니다. 관리자에게 문의해 주세요.');
     }
 
     // 목록 조회는 상태를 변경하지 않는다. 완료 처리는 일정/관리 흐름에서만 수행한다.
@@ -50,8 +56,7 @@ async function init() {
     await loadPresentationPriceContext();
   } catch(e) {
     console.error('발표 히스토리 초기화 오류:', e.message);
-    tbody.innerHTML = '<tr><td colspan="10" class="empty-cell">데이터 로드 오류: ' + e.message + '</td></tr>';
-    return false;
+    return failed('발표 기록을 불러오지 못했습니다.');
   }
 
   const params = new URLSearchParams(location.search);

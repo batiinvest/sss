@@ -30,6 +30,7 @@ function openGlobalSearch() {
   document.querySelector('[data-search-nav]')?.classList.add('active');
   const input = document.getElementById('globalSearchInput');
   if (!input.value.trim()) renderRecentSearches();
+  else runGlobalSearch(input.value);
   setTimeout(() => input.focus(), 0);
 }
 
@@ -110,13 +111,13 @@ async function runGlobalSearch(rawQuery) {
   const query = rawQuery.trim();
   if (query.length < 2) { renderRecentSearches(); return; }
   const term = query.replace(/[%_,().]/g, ' ').trim();
-  if (term.length < 2) return;
+  if (term.length < 2) { renderRecentSearches(); return; }
   document.getElementById('searchChips').textContent='';
   results.innerHTML = '<div class="sss-inline-wait" role="status" aria-label="검색 중"></div>';
 
   try {
     const [stocks, presResult, pickResult] = await Promise.all([
-      searchStockPrices(term, 8),
+      searchStockPrices(term, 8, {strict:true}),
       sb.from('presentations')
         .select('id,schedule_id,topic,stock_code,status,presented_at,category,members(name)')
         .or(`topic.ilike.%${term}%,stock_code.ilike.%${term}%`)
@@ -161,14 +162,17 @@ async function runGlobalSearch(rawQuery) {
     bindSearchResultButtons();
   } catch (error) {
     if (requestId !== searchRequestId) return;
-    results.innerHTML = '<div class="search-empty search-error"><strong>검색하지 못했습니다.</strong><span>네트워크를 확인하고 다시 입력해 주세요.</span></div>';
+    SssView.failure(results,'검색하지 못했습니다.',()=>runGlobalSearch(rawQuery));
   }
 }
 
 document.getElementById('globalSearchInput').addEventListener('input', event => {
   searchRequestId++;
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => runGlobalSearch(event.target.value), 280);
+  const query=event.target.value;
+  if(query.trim().length<2){renderRecentSearches();return}
+  SssView.pending(document.getElementById('globalSearchResults'),'검색 중…');
+  searchTimer = setTimeout(() => runGlobalSearch(query), 280);
 });
 
 document.addEventListener('keydown', event => {

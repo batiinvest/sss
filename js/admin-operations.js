@@ -37,7 +37,7 @@ function setupOperations(historyOnly){
     const status=document.getElementById('opsStatus'),audit=document.getElementById('opsAudit');
     const list=document.getElementById('opsEvents');
     sourceFilter.disabled=actionFilter.disabled=true;
-    button.disabled=true;status.textContent='확인 중…';audit.textContent='';
+    button.disabled=true;SssView.pending(status,'운영 상태와 변경 이력 조회 중…');
     try{
       const [ledger,account,history]=await Promise.allSettled([
         fetchAllTrades(),sb.rpc('sss_toss_money'),sb.rpc('sss_recent_changes')
@@ -54,7 +54,7 @@ function setupOperations(historyOnly){
       ].join(' · ');
       if(history.value?.error||!Array.isArray(history.value?.data)){
         stale=true;
-        audit.textContent=events?'조회 실패 · 이전 이력입니다.':'변경 이력을 조회하지 못했습니다. 다시 확인하세요.';
+        SssView.failure(audit,events?'조회 실패 · 이전 이력입니다.':'변경 이력을 조회하지 못했습니다.',refresh);
         return;
       }
       stale=false;
@@ -66,9 +66,7 @@ function setupOperations(historyOnly){
       }
       render();
     }catch{
-      events=null;
-      status.textContent='운영 상태 조회 실패';
-      render();
+      SssView.failure(status,'운영 상태를 조회하지 못했습니다.',refresh);
     }finally{
       button.disabled=false;
       sourceFilter.disabled=actionFilter.disabled=!events?.length;

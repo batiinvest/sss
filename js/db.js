@@ -506,7 +506,7 @@ async function fetchPresentations(filters = {}) {
  * @param {number} limit - 최대 결과 수 (기본 12)
  * @returns {Promise<Array>} 종목 배열 { stock_code, stock_name, market, price, change_rate, market_cap }
  */
-async function searchStockPrices(q, limit = 12) {
+async function searchStockPrices(q, limit = 12, {strict=false}={}) {
   const term = String(q || '').replace(/[%_,().]/g, ' ').replace(/\s+/g, ' ').trim();
   if (term.length < 2) return [];
   const { data, error } = await sb.from('stock_prices')
@@ -515,7 +515,7 @@ async function searchStockPrices(q, limit = 12) {
     .gt('price', 0)
     .order('market_cap', { ascending: false, nullsFirst: false })
     .limit(limit);
-  if (error) { console.error('searchStockPrices:', error); return []; }
+  if (error) { if(strict)throw error; console.error('searchStockPrices:', error); return []; }
   return data || [];
 }
 
@@ -537,8 +537,17 @@ function bindStockSearch(input, ddEl, onSelect, options = {}) {
     const q = input.value.trim();
     if (q.length < 2) { ddEl.style.display = 'none'; return; }
 
+    // Discard the old options immediately, including during the debounce.
+    ddEl.innerHTML = '<div class="sss-inline-wait" role="status" aria-label="종목 검색 중"></div>';
+    ddEl.style.display = 'block';
     timer = setTimeout(async () => {
-      const stocks = await searchStockPrices(q, limit);
+      let stocks;
+      try { stocks = await searchStockPrices(q, limit, {strict:true}); }
+      catch {
+        if (version !== searchVersion || input.value.trim() !== q) return;
+        SssView.failure(ddEl,'종목을 검색하지 못했습니다.',()=>input.dispatchEvent(new Event('input')));
+        return;
+      }
       if (version !== searchVersion || input.value.trim() !== q) return;
       ddEl.innerHTML = '';
 

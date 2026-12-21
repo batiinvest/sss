@@ -2200,7 +2200,8 @@ body #pageWait,body .sss-page-wait,body #refreshStatus.is-loading:not([hidden]){
   backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px);pointer-events:auto
 }
 body #pageWait::before,body .sss-page-wait::before,body #refreshStatus.is-loading::before,
-body .loading-spinner,body .view-loading::before,body .detail-loading::before,body .sss-inline-wait::before{
+body .loading-spinner,body .view-loading::before,body .sss-busy::before,body #priceRefreshBtn[aria-busy]::before,
+body .detail-loading::before,body .sss-inline-wait::before{
   content:"";display:inline-block;flex:none;width:var(--loader-size,28px);height:var(--loader-size,28px);
   background:url("../assets/sss-loading.svg?v=20261221.6") center/contain no-repeat;
   border-radius:24%;vertical-align:middle
@@ -2213,6 +2214,16 @@ body :is(#pageWait,.sss-page-wait,#refreshStatus.is-loading)::before{
 .sss-inline-wait{min-height:88px}
 .loading-spinner,.detail-loading,.sss-inline-wait{--loader-size:40px}
 .loading-spinner{margin-bottom:10px}
+body .view-loading,body .sss-busy,body #priceRefreshBtn[aria-busy]{--loader-size:24px}
+body #priceRefreshBtn[aria-busy]::before{mask:none;-webkit-mask:none}
+body span.view-state,body .main span.view-state{
+  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+  padding:8px 4px;min-height:32px;font:inherit;color:inherit;line-height:1.45;
+  background:transparent;box-shadow:none;border:0
+}
+body span.view-error button{font:inherit;cursor:pointer;padding:6px 10px;border-radius:8px;color:inherit;background:var(--surface);border:1px solid var(--border)}
+body .sss-busy::before{margin-right:6px}
+body .asset-trend .view-loading{min-height:68px}
 html.in-iframe:not(.sss-page-ready) .view-loading::before,
 body:has(.sss-page-wait) .view-loading::before{display:none}
 

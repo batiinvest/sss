@@ -5,7 +5,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23185fa5'/><text y='75' font-size='70' font-family='sans-serif' font-weight='bold' fill='white' x='50' text-anchor='middle'>S</text></svg>">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 발표 관리 · 준비 중</title>
-  <link rel="stylesheet" href="css/style.css?v=20261221.7">
+  <link rel="stylesheet" href="css/style.css?v=20261221.8">
   <!-- 스타일: css/style.css 참조 -->
   <style>
     #roundReadiness {margin-top:12px;overflow-wrap:anywhere}
@@ -209,7 +209,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/config.js?v=05e6a7e4fd55"></script>
-<script src="js/db.js?v=5218a9f53e82"></script>
+<script src="js/view-state.js?v=ce1b19c0e553"></script>
+<script src="js/db.js?v=677683fce92d"></script>
 <script src="js/utils/presentation.js?v=e1f3e149f383"></script>
 <script src="js/schedule-shared.js?v=a9d378950d41"></script>
 <script>
@@ -510,11 +511,13 @@ function onTurnCategoryChange() {
   }
 }
 
-function setIndustryNameSaveStatus(message, isError = false) {
+function setIndustryNameSaveStatus(message, isError = false, retry = null) {
   const status = document.getElementById('industryNameSaveStatus');
   if (!status) return;
-  status.textContent = message;
+  if(retry)SssView.failure(status,message,retry);
+  else status.textContent = message;
   status.classList.toggle('is-error', isError);
+  status.classList.toggle('sss-busy',document.getElementById('thisTurnIndustry')?.dataset.loaded==='loading');
 }
 
 function onIndustryNameInput() {
@@ -612,7 +615,7 @@ async function loadIndustryNameForContext(plan, category) {
       input.dataset.loaded = 'error';
       input.dataset.persisted = 'false';
       input.dataset.dirty = 'false';
-      setIndustryNameSaveStatus('불러오기 실패 · 새로고침해 주세요.', true);
+      setIndustryNameSaveStatus('산업명을 불러오지 못했습니다.', true,()=>loadIndustryNameForContext(getAutomaticPresentationPlan(),category));
     }
     return;
   }
@@ -1373,14 +1376,14 @@ async function showMyCommonTopic(schedule) {
   el.hidden = false;
   el.dataset.key = cycle.key;
   if (currentIndustryConfigKey === cycle.key) return updateMyCommonTopic(cycle.key, currentIndustryName);
-  el.textContent = '공통 주제 확인 중…';
+  SssView.pending(el,'공통 주제 확인 중…');
   try {
     const keys = [cycle.key, ...(cycle.topicScheduleIds || cycle.scheduleIds).map(id => getPresentationIndustryConfigKey(id))];
     const values = await Promise.all(keys.map(async key => [key, await getConfigStrict(key)]));
     if (el.isConnected && currentIndustryConfigKey !== cycle.key)
       updateMyCommonTopic(cycle.key, resolvePresentationIndustryTitle(schedule, schedules, presentations, ordered, new Map(values)));
   } catch {
-    if (el.isConnected && currentIndustryConfigKey !== cycle.key) el.textContent = '공통 주제 조회 실패';
+    if (el.isConnected && el.dataset.key===cycle.key && currentIndustryConfigKey !== cycle.key) SssView.failure(el,'공통 주제 조회 실패',()=>showMyCommonTopic(schedule));
   }
 }
 

@@ -20,7 +20,7 @@ function buildPriceMap(rows) {
   return map;
 }
 
-async function fetchPriceMapByCodes(codes) {
+async function fetchPriceMapByCodes(codes,{strict=false}={}) {
   const uniqueCodes = [...new Set((codes || []).filter(Boolean))];
   if (!uniqueCodes.length) return {};
 
@@ -28,6 +28,7 @@ async function fetchPriceMapByCodes(codes) {
     .select(STOCK_PRICE_SELECT)
     .in('stock_code', uniqueCodes);
   if (error) {
+    if(strict)throw error;
     console.error('fetchPriceMapByCodes:', error);
     return {};
   }

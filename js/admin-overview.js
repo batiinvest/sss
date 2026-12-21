@@ -107,14 +107,14 @@ function setupAdminOverview(doc){
     retry.disabled=true;
     doc.getElementById('network').textContent='조회 중';
     doc.getElementById('queueStatus').textContent='운영 자료를 확인하고 있습니다.';
-    doc.getElementById('queueRows').replaceChildren();
+    doc.getElementById('queueStatus').classList.toggle('sss-busy',true);
     try{
       const results=await readAdminOverview(new Date(Date.now()+32400000).toISOString().slice(0,10));
       if(canShowAdminMenu())renderAdminOverview(doc,results);
     }catch{
       doc.getElementById('network').textContent='조회 실패';
       doc.getElementById('queueStatus').textContent='운영 현황을 다시 조회하세요.';
-    }finally{retry.disabled=false}
+    }finally{retry.disabled=false;doc.getElementById('queueStatus').classList.toggle('sss-busy',false)}
   }
   retry.onclick=refresh;
   return refresh();

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 거래 수동 보정</title>
-  <link rel="stylesheet" href="css/style.css?v=20261221.7">
+  <link rel="stylesheet" href="css/style.css?v=20261221.8">
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 </head>
 <body class="trade-page">
@@ -154,7 +154,8 @@
 <script src="js/config.js?v=05e6a7e4fd55"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
-<script src="js/db.js?v=5218a9f53e82"></script>
+<script src="js/view-state.js?v=ce1b19c0e553"></script>
+<script src="js/db.js?v=677683fce92d"></script>
 <script>
 let selectedBuyStock = null;
 let members  = [];
@@ -626,8 +627,9 @@ async function filterTrades(page = 0) {
   const prev = document.getElementById('historyPrev'), next = document.getElementById('historyNext');
   const status = document.getElementById('historyStatus');
   prev.disabled = next.disabled = true;
-  status.textContent = '내역을 불러오는 중…';
-  renderTrades([]);
+  SssView.pending(status,'거래 내역 조회 중…');
+  document.getElementById('tradesTbody').replaceChildren();
+  document.getElementById('mobileTradeHistory').replaceChildren();
   try {
     const result = await fetchTradeHistory({
       memberId: document.getElementById('tradeFilterMember').value,
@@ -645,7 +647,7 @@ async function filterTrades(page = 0) {
     next.disabled = (page + 1) * 50 >= result.count;
   } catch (error) {
     if (token !== historyRequest) return;
-    status.textContent = '내역 조회 실패: ' + error.message;
+    SssView.failure(status,'거래 내역을 조회하지 못했습니다.',()=>filterTrades(page));
   }
 }
 

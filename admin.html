@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 참여자 관리</title>
-  <link rel="stylesheet" href="css/style.css?v=20261221.7">
+  <link rel="stylesheet" href="css/style.css?v=20261221.8">
   <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 <style>
 #removeMember{color:var(--up);margin-right:auto}
@@ -196,10 +196,11 @@
 <script src="js/config.js?v=05e6a7e4fd55"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
-<script src="js/db.js?v=5218a9f53e82"></script>
+<script src="js/view-state.js?v=ce1b19c0e553"></script>
+<script src="js/db.js?v=677683fce92d"></script>
 <script src="js/toss-sync.js?v=20261212.3"></script>
-<script src="js/admin-operations.js?v=6140d7de575e"></script>
-<script src="js/toss-admin.js?v=20261212.5"></script>
+<script src="js/admin-operations.js?v=0e98d56bb6df"></script>
+<script src="js/toss-admin.js?v=20261221.8"></script>
 <script>
 // 현재 수정 중인 멤버 ID를 전역 변수로 관리 (hidden input 대신)
 let editingMemberId = null;
@@ -237,12 +238,15 @@ function setupNoticeDesk(){
    const button=get('dispatchRefresh');
    if(button.disabled)return;
    button.disabled=true;
+   problems.disabled=true;
+   SssView.pending(get('dispatchSummary'),'알림 발송 내역 조회 중…');
    try{
      const {data,error}=await sb.rpc('sss_notice_admin',{p:{}});
      if(error||!Array.isArray(data?.history))throw Error();
      render(data.history);
-   }catch{get('dispatchSummary').textContent=historyRows?'조회 실패 · 이전 내역입니다.':'발송 기록을 불러올 수 없습니다.'}
-   finally{button.disabled=false}
+   }catch{
+     SssView.failure(get('dispatchSummary'),historyRows?'조회 실패 · 이전 내역입니다.':'발송 기록을 불러올 수 없습니다.',refresh);
+   }finally{button.disabled=false;problems.disabled=false}
  }
  get('noticeDesk').hidden=false;
  get('dispatchRefresh').onclick=refresh;

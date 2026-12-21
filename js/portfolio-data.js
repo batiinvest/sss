@@ -27,7 +27,7 @@ async function init() {
     const status=document.createElement('p');status.setAttribute('role','status');
     main.prepend(retry,status);
     retry.onclick=async()=>{
-      retry.disabled=true;status.textContent='장부와 연동 자료 확인 중…';
+      retry.disabled=true;SssView.pending(status,'장부와 연동 자료 확인 중…');
       try{
         await loadLedger();
         const values=members.map(member=>memberValuation(member,{}));
@@ -35,11 +35,10 @@ async function init() {
         panel.innerHTML=cashPanel(cash,values);
         const delayed=globalThis.SssPerformance?.freshness(money.checked,'toss');
         status.textContent=money.unavailable?'토스 조회 실패':money.checked?(delayed?'토스 자료 지연 · 기준 시각을 확인하세요.':'장부 대조 완료 · 아래 기준 시각을 확인하세요.'):'연동 기록 없음';
-      }catch{status.textContent='장부 조회 실패 · 다시 시도하세요.'}
+      }catch{status.textContent='장부 조회 실패 · 다시 시도하세요.';return false}
       finally{retry.disabled=false}
     };
-    await retry.onclick();
-    return;
+    return retry.onclick();
   }
   await loadLedger();
   document.getElementById('desk').hidden=!requestView;
@@ -52,14 +51,17 @@ async function init() {
   const reloadDesk=setupTradeDesk();
   expandedId=fundParams.get('member');
   renderMemberCards();
-  let pricesLoaded;
+  // Wait for the desk identity, order form and list as well as the ledger.
+  const [deskLoaded,pricesLoaded]=await Promise.all([
+    reloadDesk(),tradeView ? undefined : refreshMemberPrices()
+  ]);
   if(tradeView)document.getElementById('fundPanel').scrollIntoView();
-  else pricesLoaded=await refreshMemberPrices();
   if(!requestView)window.sssResume=async()=>{
     await loadLedger();
-    await Promise.all([reloadDesk(),refreshMemberPrices()]);
+    const results=await Promise.all([reloadDesk(),refreshMemberPrices()]);
+    if(results.includes(false))throw Error('참여자 자료 조회 실패');
   };
 
   if(expandedId&&!document.getElementById('desk').open)focusPerson();
-  return pricesLoaded;
+  return deskLoaded!==false && pricesLoaded!==false;
 }

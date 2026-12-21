@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 홈</title>
-  <link rel="stylesheet" href="css/style.css?v=20261221.7">
+  <link rel="stylesheet" href="css/style.css?v=20261221.8">
   <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261221.7">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
 <link rel="stylesheet" id="appearance" href="appearance.css?v=20261221.6">
@@ -521,7 +521,7 @@ if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@s
 </script>
 <script src="js/sss-motion.js?v=3dcd3313e79a"></script>
 <script src="js/home-insights.js?v=7383728f570a"></script>
-<script src="js/view-state.js?v=1c3e48cf9a3f"></script>
+<script src="js/view-state.js?v=ce1b19c0e553"></script>
 <script src="study-charts.js?v=d8d48d808353"></script>
 <script src="js/config.js?v=05e6a7e4fd55"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
@@ -530,13 +530,13 @@ if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@s
 <script src="js/utils/presentation.js?v=e1f3e149f383"></script>
 <script src="js/utils/portfolio.js?v=c2fcebd22f17"></script>
 <script src="invest.js?v=20261220.7"></script>
-<script src="asset-history.js?v=9bd3ea5322e9"></script>
+<script src="asset-history.js?v=cd3f1d4ce2f2"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
-<script src="js/db.js?v=5218a9f53e82"></script>
+<script src="js/db.js?v=677683fce92d"></script>
 <script src="js/schedule-shared.js?v=a9d378950d41"></script>
 <script src="js/modal-pick.js?v=20261221.6"></script>
 <script src="js/modal-pres.js?v=20261221.6"></script>
-<script src="js/toss-refresh.js?v=20261220.7"></script>
+<script src="js/toss-refresh.js?v=20261221.8"></script>
 <script src="js/home-ranking.js?v=43a11db7e406"></script>
 <script>
 let currentPicks   = [];
@@ -971,7 +971,7 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}, valuations
     '<small id="syncDetail" class="quote-time" hidden></small>'+
     '<dl class="asset-facts"><div><dt>투자 원금</dt><dd>'+won(account.initialAmount)+'</dd></div>' +
     '<div><dt>배정 예수금</dt><dd>'+(owner.base_amount==null?'—':won(account.cash))+'</dd></div>' +
-    '<div><dt>매수 금액</dt><dd>'+won(account.totalCost)+'</dd></div></dl><div id="myTrend" class="asset-trend"></div></header>' +
+    '<div><dt>매수 금액</dt><dd>'+won(account.totalCost)+'</dd></div></dl><div id="myTrend" class="asset-trend"><span class="view-state view-loading" role="status">내 자산 추이 조회 중…</span></div></header>' +
     '<div class="own-list"><div class="own-title"><span>내 보유 종목 '+positions.length+'</span></div></div>';
   globalThis.SssPerformance?.status(box.querySelector('#syncTimes'),positions,globalPriceMap);
   const ownList=box.querySelector('.own-list');

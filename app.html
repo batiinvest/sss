@@ -19,7 +19,7 @@
   <link rel="manifest" href="manifest.webmanifest?v=20261220.8">
   <link rel="apple-touch-icon" href="assets/sss-b3-180.png">
   <title>수지주식스터디</title>
-  <link rel="stylesheet" href="css/style.css?v=20261221.7">
+  <link rel="stylesheet" href="css/style.css?v=20261221.8">
   <script>
     // Older installations can keep the previous shared stylesheet in cache.
     function ensureSSSTheme(doc) {
@@ -28,7 +28,7 @@
       const sheet = doc.createElement('link');
       sheet.id = 'sssThemeRefresh';
       sheet.rel = 'stylesheet';
-      sheet.href = new URL('css/style.css?v=20261221.7', location.href).href;
+      sheet.href = new URL('css/style.css?v=20261221.8', location.href).href;
       doc.head.appendChild(sheet);
     }
     ensureSSSTheme(document);
@@ -133,9 +133,9 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 .mobile-bottom-nav button{min-width:0;padding-inline:1px;white-space:nowrap}
 #adminTab[hidden],[data-admin-only][hidden]{display:none!important}
 </style><link rel="stylesheet" href="mobile-actions.css?v=20261221.6">
-<link rel="preload" as="script" href="js/app-navigation.js?v=3a64d459a5f4">
+<link rel="preload" as="script" href="js/app-navigation.js?v=6d824b4185fb">
 <link rel="preload" as="script" href="js/app-bootstrap.js?v=3e4e935403f2">
-<link rel="preload" as="script" href="js/app-actions.js?v=48e5917ca311">
+<link rel="preload" as="script" href="js/app-actions.js?v=a2b7b23c9e3f">
 <link rel="preload" as="script" href="js/app-refresh.js?v=3cd3439ec4db">
 <link rel="preload" as="script" href="js/app-notices.js?v=ee353894ba94">
 </head>
@@ -471,7 +471,7 @@ window.addEventListener('appinstalled',()=>{
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/utils/portfolio.js?v=c2fcebd22f17"></script>
 <script src="js/fees-auto.js?v=bdb94caeaa6f"></script>
-<script src="js/admin-overview.js?v=cfb710b23ad0"></script>
+<script src="js/admin-overview.js?v=bfb3838c8234"></script>
 <script src="js/study-tools.js?v=20261219.5"></script>
 <script src="js/notice-policy.js?v=20261219.1"></script>
 <script src="fast-tabs.js?v=c604da3b150c"></script>
@@ -479,12 +479,13 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/utils/presentation.js?v=e1f3e149f383"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
-<script src="js/db.js?v=5218a9f53e82"></script>
-  <script src="js/pwa.js?v=20261221.7"></script>
+<script src="js/view-state.js?v=ce1b19c0e553"></script>
+<script src="js/db.js?v=677683fce92d"></script>
+  <script src="js/pwa.js?v=20261221.8"></script>
 <script src="js/sss-motion.js?v=3dcd3313e79a"></script>
-<script src="js/app-navigation.js?v=3a64d459a5f4"></script>
+<script src="js/app-navigation.js?v=6d824b4185fb"></script>
 <script src="js/app-bootstrap.js?v=3e4e935403f2"></script>
-<script src="js/app-actions.js?v=48e5917ca311"></script>
+<script src="js/app-actions.js?v=a2b7b23c9e3f"></script>
 <script src="js/app-refresh.js?v=3cd3439ec4db"></script>
 <script src="js/app-notices.js?v=ee353894ba94"></script>
 <script src="js/notice-copy.js?v=20261219.7"></script>

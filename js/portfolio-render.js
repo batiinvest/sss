@@ -161,7 +161,7 @@ function renderFund(valuations){
     <div>누적 손익<b class="${tone(profit)}">${ready?signedWon(profit):'평가 대기'}</b><span>확정 ${signedWon(sum('baseAmount')-initial)}</span></div>
     <div>누적 수익률<b class="${tone(rate)}">${rateLabel(rate)}</b><span>투자 원금 기준</span></div>
   </section>
-  <div id="fundTrend" class="asset-trend"></div>
+  <div id="fundTrend" class="asset-trend"><span class="view-state view-loading" role="status">전체 자산 추이 조회 중…</span></div>
   ${cashPanel(sum('cash'),valuations)}</details>`;
   globalThis.SssPerformance?.status(document.getElementById('syncTimes'),valuations.flatMap(v=>v.positions),memberPriceMap,money);
   const totals=document.getElementById('ivTotals');

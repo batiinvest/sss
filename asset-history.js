@@ -186,6 +186,10 @@
     const version=typeof sharedRuntime==='undefined'?0:sharedRuntime?.epoch;
     if (!failed && records && epoch===version && Date.now()-loadedAt<1800000) return render();
     busy=true;
+    for(const id of ['myTrend','fundTrend','studyGraph','studyMonths']){
+      const box=document.getElementById(id);
+      if(box?.querySelector?.('.view-error'))SssView.pending(box,'자산 기록 조회 중…');
+    }
     try {
       const load=()=>sb.rpc('sss_daily_assets');
       const {data,error}=await (!failed&&typeof sharedRead==='function'?sharedRead('history',readPolicy.history,load):load());

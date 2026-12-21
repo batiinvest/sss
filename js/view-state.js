@@ -10,7 +10,8 @@
       const button=document.createElement('button');
       button.type='button';
       button.textContent='다시 조회';
-      button.onclick=async()=>{
+      button.onclick=async event=>{
+        event?.stopPropagation();
         if(button.disabled)return;
         button.disabled=true;
         button.textContent='조회 중…';
@@ -21,5 +22,12 @@
     }
     container.replaceChildren(panel);
   }
-  globalThis.SssView={state};
+  // Compact status for form fields, search results and individual sections.
+  function pending(container,message){
+    state(container,'loading',message,null,'span');
+  }
+  function failure(container,message,retry){
+    state(container,'error',message,retry,'span');
+  }
+  globalThis.SssView={state,pending,failure};
 })();

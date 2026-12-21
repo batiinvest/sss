@@ -5,7 +5,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23185fa5'/><text y='75' font-size='70' font-family='sans-serif' font-weight='bold' fill='white' x='50' text-anchor='middle'>S</text></svg>">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 스터디 일정</title>
-  <link rel="stylesheet" href="css/style.css?v=20261221.7">
+  <link rel="stylesheet" href="css/style.css?v=20261221.8">
   <!-- 스타일: css/style.css 참조 -->
 <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 <style>html:not(.can-schedule) :is(button[onclick*="openForm("],button[onclick*="editSchedule("],button[onclick*="confirmDelete("],#detailEditBtn,#detailDeleteBtn){display:none!important}</style>
@@ -248,8 +248,9 @@ if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@s
 <script src="js/config.js?v=05e6a7e4fd55"></script>
 <script src="js/utils/presentation.js?v=e1f3e149f383"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
-<script src="js/services/price-service.js?v=20260529"></script>
-<script src="js/db.js?v=5218a9f53e82"></script>
+<script src="js/services/price-service.js?v=20261221.8"></script>
+<script src="js/view-state.js?v=ce1b19c0e553"></script>
+<script src="js/db.js?v=677683fce92d"></script>
 <script src="js/schedule-shared.js?v=a9d378950d41"></script>
 <script>
 // ← 공통 변수는 js/schedule-shared.js 참조
@@ -926,10 +927,19 @@ function recordChange(p,quote) {
 async function fillRecordRates(host,rows) {
   const codes=[...new Set(rows.map(p=>p.stock_code).filter(code=>code&&!recordPrices.has(code)))];
   if(codes.length){
+    const status=document.createElement('div');
+    host.prepend(status);
+    SssView.pending(status,'발표 이후 수익률 조회 중…');
     try{
-      const quotes=await fetchPriceMapByCodes(codes);
+      const quotes=await fetchPriceMapByCodes(codes,{strict:true});
       for(const code of codes)if(quotes[code])recordPrices.set(code,quotes[code]);
-    }catch{ /* Keep records readable when prices are unavailable. */ }
+      status.remove();
+    }catch{
+      SssView.failure(status,'수익률을 불러오지 못했습니다.',()=>{
+        status.remove();
+        return fillRecordRates(host,rows);
+      });
+    }
   }
   if(!host.isConnected)return;
   host.querySelectorAll('[data-return-index]').forEach(el=>{

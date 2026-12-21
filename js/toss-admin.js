@@ -74,6 +74,7 @@ function setupTossAdmin() {
     let snapshot;
     try { snapshot=JSON.parse(await f.text()); } catch { throw Error('JSON 조회 파일을 확인하세요.'); }
     if (snapshot?.format!=='sss-toss-1' || !Number.isFinite(Date.parse(snapshot.asOf))) throw Error('SSS 토스 조회 파일을 선택하세요.');
+    SssView.pending(el('status'),'장부와 계좌 내역 대조 중…');
     plan=await compare(snapshot);
     file=snapshot;
     modified=f.lastModified;
@@ -87,14 +88,15 @@ function setupTossAdmin() {
     finally { lock(false); }
   }
   el('toggle').hidden=false;
-  async function refreshWorker() {
-    if (el('panel').hidden || document.hidden) return;
-    el('queue').hidden=true;
-    el('review').replaceChildren();
+  let checking=false;
+  async function refreshWorker(background=false) {
+    if (checking || el('panel').hidden || document.hidden) return;
+    checking=true;
+    if(!background)SssView.pending(el('live'),'토스 동기화 상태 조회 중…');
     try {
       const data=await corporateRpc('sss_toss_status');
       if (el('panel').hidden) return;
-      if (!data?.checked_at) {el('live').textContent='서버 자동 동기화 대기 중 · 아직 수신 내역이 없습니다.';return;}
+      if (!data?.checked_at) {el('queue').hidden=true;el('review').replaceChildren();el('live').textContent='서버 자동 동기화 대기 중 · 아직 수신 내역이 없습니다.';return;}
       const last=new Date(data.checked_at);
       const state=Date.now()-last.getTime()>25*3600000?'일일 동기화 지연 · 연결 확인 필요':'매일 20:30 자동 조회';
       el('live').textContent=state+' · 마지막 확인 '+last.toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+
@@ -106,12 +108,16 @@ function setupTossAdmin() {
           r.suggested?r.previous+' · '+r.suggested:'—'
         ]));
         el('queue').hidden=false;
+      }else{
+        el('queue').hidden=true;
+        el('review').replaceChildren();
       }
     } catch(e) {
-      el('live').textContent=e.code==='PGRST202'?'서버 동기화 설치 전 · 파일 대조 가능':'서버 동기화 상태 확인 실패';
-    }
+      if(!el('panel').hidden)SssView.failure(el('live'),e.code==='PGRST202'?'서버 동기화 설치 전 · 파일 대조 가능':
+        '서버 동기화 상태 확인 실패'+(el('queue').hidden?'':' · 이전 자료입니다.'),refreshWorker);
+    }finally{checking=false}
   }
-  setInterval(refreshWorker,60000);
+  setInterval(()=>refreshWorker(true),60000);
   el('toggle').onclick=()=>{
     if (busy) return;
     el('panel').hidden=!el('panel').hidden;

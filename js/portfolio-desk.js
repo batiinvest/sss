@@ -48,13 +48,14 @@ function setupTradeDesk(){
    box.hidden=!data?.admin||!requestView;
    el('Admin').hidden=box.hidden;
    if(box.hidden){box.textContent='';return}
+   if(!box.textContent || box.querySelector('.view-error'))SssView.pending(box,'공용 잔여 한도 조회 중…');
    try{
      const {data:b,error}=await sb.rpc('sss_free_budget');
      if(version!==budgetVersion)return;
      if(error||!b||![b.orders,b.manual,b.daily].every(Number.isInteger))throw Error();
      box.textContent='최근 31일 · 공용 잔여 한도\n주문 확인 '+b.orders+'/32회\n수동 조회 '+b.manual+'/13회\n자동 동기화 '+b.daily+'/31회\n주문 전 계좌 조회부터 1회 차감되며, 체결되지 않아도 포함됩니다.';
      el('Check').disabled=b.manual<1;
-   }catch{if(version===budgetVersion)box.textContent='공용 잔여 한도를 불러오지 못했습니다.'}
+   }catch{if(version===budgetVersion)SssView.failure(box,'공용 잔여 한도를 불러오지 못했습니다.',updateBudget)}
  }
  const badge=d=>{
    const active=d.items.filter(live).length;
@@ -129,7 +130,8 @@ function setupTradeDesk(){
    const choose=async position=>{
      const token=++seq;selected=position;portion=0;
      el('Qty').value='';el('Price').value='';update();
-     el('Quote').textContent=position?'참고 시세 확인 중…':'';
+     el('Quote').textContent='';
+     if(position)SssView.pending(el('Quote'),'참고 시세 확인 중…');
      if(!position)return;
      const code=position.stock_code;
      let entry=memberPriceMap[code];
@@ -158,14 +160,15 @@ function setupTradeDesk(){
      }else{
        el('Stock').innerHTML='<label>국내 종목 검색<input autocomplete="off" id="deskQuery" placeholder="종목명 또는 6자리 코드" maxlength="40"></label><div id="deskResults" class="meta"></div>';
        el('Query').oninput=()=>{
-         const token=++seq,q=el('Query').value.trim();selected=null;portion=0;el('Quote').textContent='';el('Qty').value='';el('Price').value='';update();el('Results').textContent=q?'검색 중…':'';
+         const token=++seq,q=el('Query').value.trim();selected=null;portion=0;el('Quote').textContent='';el('Qty').value='';el('Price').value='';update();el('Results').textContent='';
+         if(q)SssView.pending(el('Results'),'종목 검색 중…');
          if(q)setTimeout(async()=>{if(token!==seq)return;
            try{const list=await call({action:'search',q});if(token!==seq)return;
              el('Results').textContent=list.length?'':'등록된 종목이 없습니다.';
              for(const x of list){const b=document.createElement('button');b.type='button';b.textContent=x.name+' · '+x.code;
                b.onclick=()=>{el('Query').value=b.textContent;el('Results').textContent='선택 완료';choose(val().positions.find(v=>v.stock_code===x.code)||{stock_code:x.code,stock_name:x.name})};
                el('Results').appendChild(b)}
-           }catch(e){if(token===seq)problem(e)}
+           }catch(e){if(token===seq)SssView.failure(el('Results'),'종목을 검색하지 못했습니다.',()=>el('Query').oninput())}
          },300)
        };
      }
@@ -197,16 +200,36 @@ function setupTradeDesk(){
    reset();
  };
  async function load(p={}){
-   if(busy)return;busy=true;el('Funds').hidden=true;msg('확인 중…');
+   if(busy)return;
+   busy=true;
+   if(!requestView){
+     const error=document.getElementById('memberDeskError');
+     if(error.firstChild)SssView.pending(error,'내 주문 정보 확인 중…');
+   }
+   if(requestView){
+     if(p.action)msg('처리 중…');
+     else SssView.pending(el('Msg'),'주문 정보 확인 중…');
+   }
    try{data=await call(p);let status='';
      if(!p.action&&requestView){
        memberReady=false;
        if(data.me){status=await invoke({command:'status',mode:'member'});memberReady=status==='ready'}
        else if(data.admin)status=await invoke({command:'status'});
      }
-     render();msg(feedback[status]||({cancel:'신청을 취소했습니다.',close:'신청을 종료했습니다.'})[p.action]||'')}
-   catch(e){problem(e)}finally{busy=false}
-   if(p.action)window.parent.postMessage('sss-notices',location.origin);
+     render();
+     if(!requestView)document.getElementById('memberDeskError').replaceChildren();
+     if(!p.action && status==='offline')SssView.failure(el('Msg'),feedback.offline,()=>load());
+     else msg(feedback[status]||({cancel:'신청을 취소했습니다.',close:'신청을 종료했습니다.'})[p.action]||'');
+   }
+   catch(e){
+     if(p.action)problem(e);
+     else if(requestView)SssView.failure(el('Msg'),'주문 정보를 조회하지 못했습니다.',()=>load());
+     else SssView.failure(document.getElementById('memberDeskError'),'내 주문 정보 조회 실패',()=>load());
+     return false;
+   }finally{
+     busy=false;
+     if(p.action)window.parent.postMessage('sss-notices',location.origin);
+   }
    if(initialRoute && fundParams.get('desk')==='1' && !fundParams.has('side') && data){
      initialRoute=false;
      if(!root.open){skipToggle=true;root.open=true}
@@ -241,8 +264,8 @@ function setupTradeDesk(){
    if((action==='cancel'||action==='close')&&x&&confirm(desc(x)+'\n'+ask[action]))load({action,id})
  };
  el('Check').onclick=async()=>{
-   if(busy||!data.admin)return;
-   busy=true;msg('주문 없이 토스 계좌 확인 중…');
+   if(busy||!data?.admin)return;
+   busy=true;SssView.pending(el('Msg'),'주문 없이 토스 계좌 확인 중…');
    const status=await invoke({command:'check'});updateBudget();
    msg(feedback[status]||feedback.offline);busy=false;
  };
@@ -270,6 +293,5 @@ function setupTradeDesk(){
  }
  setInterval(refreshBadge,60000);
  document.addEventListener('visibilitychange',refreshBadge);
- load();
  return load;
 }

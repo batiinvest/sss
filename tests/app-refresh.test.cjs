@@ -52,7 +52,7 @@ test('initial data blocks both pull and button, then allows one navigation',asyn
   assert.deepEqual(f.counts(),[1,0,1]);
 });
 
-test('manual completion and timestamp wait for a successful read',async()=>{
+test('manual refresh finishes silently, records success and still reports failure',async()=>{
   for(const success of [true,false]){
     const f=fixture(true);
     const wait=Promise.withResolvers();
@@ -64,7 +64,9 @@ test('manual completion and timestamp wait for a successful read',async()=>{
     wait.resolve(success);
     await ready;
     assert.equal(f.frame['aria-busy'],undefined);
-    assert.match(f.status.textContent,success?/완료/:/못했습니다/);
+    assert.equal(f.status.hidden,success);
+    if(success)assert.equal(f.status.textContent,'');
+    else assert.match(f.status.textContent,/못했습니다/);
     assert.deepEqual(f.counts(),[0,Number(success),0]);
   }
 });

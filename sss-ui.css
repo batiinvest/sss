@@ -543,6 +543,8 @@ body #page-frame:is(.switching,[aria-busy="true"]) ~ #pageWait{
   opacity:1;visibility:visible;transition-delay:0s
 }
 body #page-frame.switching ~ #pageWait{pointer-events:auto}
+/* Keep the empty document out of view until its initial data has rendered. */
+body #page-frame[aria-busy="true"]{opacity:0;pointer-events:none}
 body:has(#refreshStatus.is-loading:not([hidden])) #pageWait{display:none}
 @media(prefers-reduced-motion:reduce){body #pageWait{transition:none}}
 #auth-err:empty{display:none}

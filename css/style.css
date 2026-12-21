@@ -2194,7 +2194,7 @@ button:disabled { cursor: wait; opacity: 0.62; }
 .search-error strong { color: var(--up); }
 /* Use one asset for full-page, modal, search and inline loading states. */
 body #pageWait,body .sss-page-wait,body #refreshStatus.is-loading:not([hidden]){
-  --loader-size:64px;position:fixed;inset:0;width:auto;height:auto;min-height:0;max-width:none;
+  --loader-size:64px;position:fixed;inset:0;width:auto;height:auto;height:100dvh;min-height:0;max-width:none;
   display:grid;place-items:center;z-index:350;margin:0;padding:0;border:none;border-radius:0;
   transform:none;box-shadow:none;font-size:0;background:color-mix(in srgb,var(--bg,#f4f6fa) 67%,transparent);
   backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px);pointer-events:auto
@@ -2206,7 +2206,7 @@ body .loading-spinner,body .view-loading::before,body .detail-loading::before,bo
   border-radius:24%;vertical-align:middle
 }
 body :is(#pageWait,.sss-page-wait,#refreshStatus.is-loading)::before{
-  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  position:absolute;inset:0;margin:auto;
   box-shadow:0 6px 20px #081a3d30
 }
 .sss-inline-wait,.detail-loading{display:grid;place-items:center;align-content:center;gap:10px}

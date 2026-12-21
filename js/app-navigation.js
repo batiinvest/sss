@@ -18,7 +18,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.21.6';
+const screenBuild='2026.12.21.7';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;
@@ -64,9 +64,8 @@ function normalizeRoute(input) {
 function routeFrameSrc(route, freshToken) {
   const parsed = normalizeRoute(route);
   const params = new URLSearchParams(parsed.params);
-  params.set('v', '20261221.6');
+  params.set('v', '20261221.7');
   if (['more','members','admin','mypage','index','picks','top-picks'].includes(parsed.page)) params.set('v',screenBuild);
-  else if (['fees','settle','trade','schedule-calendar','presentations'].includes(parsed.page)) params.set('v','20261221.3');
   if (freshToken) params.set('v', freshToken);
   if (parsed.page === 'index') params.set('homeVersion','20261220.8');
   if (['members','picks','mypage','top-picks','trade','settle','schedule-calendar'].includes(parsed.page) || (parsed.page==='presentations' && parsed.params.get('mine')==='1')) params.set('fundVersion','20261213.3');
@@ -248,7 +247,7 @@ window.addEventListener('message', (e) => {
 
 (function reloadAfterServiceWorkerUpgrade() {
   if (!('serviceWorker' in navigator)) return;
-  const refreshKey = 'sss-sw-refresh-20261221.6-'+screenBuild;
+  const refreshKey = 'sss-sw-refresh-20261221.7-'+screenBuild;
   let refreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     if (document.getElementById("pwaGuide")?.open || refreshing || sessionStorage.getItem(refreshKey) === 'done') return;

@@ -139,13 +139,14 @@ async function onFrameReady(event){
   if(frame.contentDocument!==doc)return;
   if(success)frame.lastRead={doc,epoch,at:performance.now()};
   if(frame!==refreshFrame || frame.classList.contains('switching'))return;
-  if(refreshPending&&!success){
-    refreshPending=false;
-    showRefresh('자료를 불러오지 못했습니다. 다시 시도하세요.',3500);
-  }
-  const time=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
   const refreshKey='sss.lastManualRefresh';
-  if(refreshPending)try{localStorage.setItem(refreshKey,String(Date.now()))}catch{}
+  if(refreshPending){
+    refreshPending=false;
+    if(success){
+      showRefresh('');
+      try{localStorage.setItem(refreshKey,String(Date.now()))}catch{}
+    }else showRefresh('자료를 불러오지 못했습니다. 다시 시도하세요.',3500);
+  }
   if(canShowAdminMenu() && doc.getElementById('retryOps'))setupAdminOverview(doc);
   const info = doc.getElementById('refreshInfo');
   if (info) {
@@ -180,7 +181,6 @@ async function onFrameReady(event){
       updateDeviceLabel();
     }
   }
-  if(refreshPending){refreshPending=false;showRefresh('✓ 새로고침 완료 · '+time,1600)}
 }
 if(refreshPending){
   showRefresh('화면을 새로고치는 중…',0,true);

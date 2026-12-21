@@ -1,5 +1,5 @@
-const APP_VERSION = '20261221.6';
-const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-uic10917952ace";
+const APP_VERSION = '20261221.7';
+const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-ui09e3ffb43514";
 const STYLE_URL = `./css/style.css?v=${APP_VERSION}`;
 
 const APP_SHELL = [
@@ -75,7 +75,8 @@ self.addEventListener('fetch', (event) => {
   if (!url.href.startsWith(self.registration.scope)) return;
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match('./offline.html'))
+      // Revalidate HTML so a new shell never reuses an outdated tab document.
+      fetch(request,{cache:'no-cache'}).catch(() => caches.match('./offline.html'))
     );
     return;
   }

@@ -514,7 +514,7 @@ test('study summary follows the next unfinished assignment and carries its id to
 
 test('legacy presentation routes normalize to the integrated canonical views', () => {
   const source = require('./page-source.cjs')('app.html');
-  const assetVersion = source.match(/includes\(parsed.page\)\) params.set\('v','([^']+)'\)/)?.[1];
+  const assetVersion = source.match(/href="css\/style\.css\?v=([^"]+)"/)[1];
   const helperSource = sourceSection(source, 'const APP_PAGES', 'function updateActiveNavigation');
   const context = { URLSearchParams };
   vm.createContext(context);
@@ -532,6 +532,7 @@ test('legacy presentation routes normalize to the integrated canonical views', (
     context.routeFrameSrc('presentations?view=prepare&schedule=abc'),
     `schedule-order.html?view=prepare&schedule=abc&v=${assetVersion}`,
   );
+  assert.equal(new URLSearchParams(context.routeFrameSrc('schedule-calendar').split('?')[1]).get('v'),assetVersion);
   assert.equal(
     context.routeFrameSrc('presentations?view=history&id=xyz'),
     `presentations.html?view=history&id=xyz&v=${assetVersion}`,

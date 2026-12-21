@@ -133,11 +133,11 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 .mobile-bottom-nav button{min-width:0;padding-inline:1px;white-space:nowrap}
 #adminTab[hidden],[data-admin-only][hidden]{display:none!important}
 </style><link rel="stylesheet" href="mobile-actions.css?v=20261221.6">
-<link rel="preload" as="script" href="js/app-navigation.js?v=3a79ae128566">
+<link rel="preload" as="script" href="js/app-navigation.js?v=c3aba3d2541b">
 <link rel="preload" as="script" href="js/app-bootstrap.js?v=3e4e935403f2">
 <link rel="preload" as="script" href="js/app-actions.js?v=a2b7b23c9e3f">
-<link rel="preload" as="script" href="js/app-refresh.js?v=186f9d145376">
-<link rel="preload" as="script" href="js/app-notices.js?v=ee353894ba94">
+<link rel="preload" as="script" href="js/app-refresh.js?v=899293fe691f">
+<link rel="preload" as="script" href="js/app-notices.js?v=a4475bd22017">
 </head>
 <body>
 <style>
@@ -218,6 +218,7 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <button type="button" id="noticePrefs" aria-label="알림 설정" title="알림 설정"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
 <button type="button" onclick="noticePanel.close()" aria-label="알림 닫기">×</button></header>
 <div id="noticeBody">
+<div id="noticeLoad"></div>
 <div id="noticeHome">
 <div id="noticeTabs" role="group" aria-label="알림 분류">
 <button data-filter="all" aria-pressed="true">전체</button><button data-filter="unread">안 읽음</button><button data-filter="study">일정</button><button data-filter="trade">매매</button><button data-filter="news">소식</button>
@@ -355,6 +356,7 @@ window.addEventListener('appinstalled',()=>{
           <a href="#" onclick="loadPage('mypage');return false;" style="font-size:11px;color:var(--accent);text-decoration:none;">내 정보 →</a>
         </div>
       </div>
+      <div id="sideStatus"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
         <div style="background:var(--surface);border-radius:4px;padding:5px 7px;">
           <div style="font-size:10px;color:var(--muted);">기준금액</div>
@@ -475,7 +477,7 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/study-tools.js?v=20261219.5"></script>
 <script src="js/notice-policy.js?v=20261219.1"></script>
 <script src="fast-tabs.js?v=c604da3b150c"></script>
-<script src="js/config.js?v=05e6a7e4fd55"></script>
+<script src="js/config.js?v=42c378134614"></script>
 <script src="js/utils/presentation.js?v=e1f3e149f383"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
@@ -483,11 +485,11 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/db.js?v=677683fce92d"></script>
   <script src="js/pwa.js?v=20261221.8"></script>
 <script src="js/sss-motion.js?v=3dcd3313e79a"></script>
-<script src="js/app-navigation.js?v=3a79ae128566"></script>
+<script src="js/app-navigation.js?v=c3aba3d2541b"></script>
 <script src="js/app-bootstrap.js?v=3e4e935403f2"></script>
 <script src="js/app-actions.js?v=a2b7b23c9e3f"></script>
-<script src="js/app-refresh.js?v=186f9d145376"></script>
-<script src="js/app-notices.js?v=ee353894ba94"></script>
+<script src="js/app-refresh.js?v=899293fe691f"></script>
+<script src="js/app-notices.js?v=a4475bd22017"></script>
 <script src="js/notice-copy.js?v=20261219.7"></script>
 <script src="js/mobile-actions.js?v=20261219.7"></script>
 <script>initApp();</script>

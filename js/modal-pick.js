@@ -62,6 +62,7 @@ const ModalPick = (() => {
       </div>
       <button class="btn" onclick="ModalPick.close()" style="font-size:12px;">닫기</button>
     </div>
+    <div id="pick-quote-status"></div>
     <div id="pick-panel"></div>
   </div>
 </div>`;
@@ -72,8 +73,15 @@ const ModalPick = (() => {
   }
 
   // ── 열기
+  let quoteRead=0;
+  function resetQuote(){
+    quoteRead++;
+    document.getElementById('pick-panel').inert=false;
+    document.getElementById('pick-quote-status').replaceChildren();
+  }
   async function open(opts = {}) {
     mount();
+    resetQuote();
     _dirty = false;
     _returnFocus = document.activeElement;
     document.getElementById('pickModal').style.display = 'flex';
@@ -112,6 +120,7 @@ const ModalPick = (() => {
     if (_submitting) return;
     if (_dirty && !confirm('입력 중인 내용이 있습니다. 닫을까요?')) return;
     _dirty = false;
+    resetQuote();
     document.getElementById('pickModal').style.display = 'none';
     _returnFocus?.focus?.();
   }
@@ -295,6 +304,26 @@ const ModalPick = (() => {
 
     if (!stockName || !stockCode) return;
 
+    const panel=document.getElementById('pick-panel');
+    if(panel.inert)return;
+    const status=document.getElementById('pick-quote-status'),read=++quoteRead;
+    panel.inert=true;
+    SssView.pending(status,'현재가와 시가총액 조회 중…');
+    let quote;
+    try{
+      const {data,error}=await sb.from('stock_prices')
+        .select('price,market_cap').eq('stock_code',stockCode).single();
+      if(read!==quoteRead)return;
+      if(error||!data?.price)throw Error();
+      quote=data;
+      status.replaceChildren();
+    }catch{
+      if(read===quoteRead)SssView.failure(status,'시세를 확인하지 못했습니다. 직접 입력하거나 다시 조회하세요.',carryOver);
+      return;
+    }finally{
+      if(read===quoteRead)panel.inert=false;
+    }
+
     // 폼에 종목 자동 입력
     const inp = document.getElementById('pick-input');
     if (inp) {
@@ -314,18 +343,12 @@ const ModalPick = (() => {
     }
 
     // 현재가 조회 후 매수가·시총 자동 입력
-    try {
-      const { data } = await sb.from('stock_prices')
-        .select('price,market_cap').eq('stock_code', stockCode).single();
-      if (data?.price) {
-        const curP  = document.getElementById('pick-cur-price');
-        const curC  = document.getElementById('pick-cur-cap');
-        const buyP  = document.getElementById('pick-buy-price'); // 매수가 = 현재가
-        if (curP)  { curP.value  = data.price; curP.dispatchEvent(new Event('input')); }
-        if (buyP)  { buyP.value  = data.price; }  // 유지 시 매수가 = 오늘 현재가
-        if (curC && data.market_cap) { curC.value = data.market_cap; curC.dispatchEvent(new Event('input')); }
-      }
-    } catch(e) {}
+    const curP=document.getElementById('pick-cur-price');
+    const curC=document.getElementById('pick-cur-cap');
+    const buyP=document.getElementById('pick-buy-price');
+    if(curP){curP.value=quote.price;curP.dispatchEvent(new Event('input'))}
+    if(buyP)buyP.value=quote.price;
+    if(curC){curC.value=quote.market_cap||'';curC.dispatchEvent(new Event('input'))}
 
     // 전월 목표가·시총·매수사유 복사 (매수가는 현재가로 이미 입력됨)
     const tgtP   = document.getElementById('pick-tgt-price');
@@ -346,6 +369,7 @@ const ModalPick = (() => {
 
   // ── 종목 초기화
   function clearStock() {
+    resetQuote();
     const inp = document.getElementById('pick-input');
     if (inp) { inp.value = ''; inp.dataset.stockCode = ''; inp.focus(); }
     document.getElementById('pick-dd') && (document.getElementById('pick-dd').style.display = 'none');

@@ -74,6 +74,7 @@ body .settlementHeading,#closedPanel>.table-wrap{display:none!important}
           </div>
 
           <!-- 미리보기 -->
+          <div id="annualStatus"></div>
           <div id="annualPreview" style="display:none;background:var(--bg);border-radius:var(--r-md);padding:1rem;">
             <div style="font-size:13px;font-weight:500;margin-bottom:10px;">결산 미리보기</div>
             <div id="annualPreviewBody"></div>
@@ -81,7 +82,7 @@ body .settlementHeading,#closedPanel>.table-wrap{display:none!important}
 
           <div class="flex-end">
             <button class="btn" onclick="closeAnnualForm()">취소</button>
-            <button class="btn" onclick="calcAnnualPreview()">계산해보기</button>
+            <button class="btn" id="annualCalculate" onclick="calcAnnualPreview()">계산해보기</button>
             <button class="btn btn-primary" id="annualConfirmBtn" style="display:none;" onclick="executeAnnualSettlement()">결산 확정</button>
           </div>
         </div>
@@ -117,7 +118,8 @@ body .settlementHeading,#closedPanel>.table-wrap{display:none!important}
 <div id="toast" class="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=05e6a7e4fd55"></script>
+<script src="js/view-state.js?v=ce1b19c0e553"></script>
+<script src="js/config.js?v=42c378134614"></script>
 <script src="js/db.js?v=677683fce92d"></script>
 <script>
 let allSettles = [];
@@ -202,11 +204,18 @@ function openAnnualForm() {
   form.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+let annualRead=0;
 function closeAnnualForm() {
+  annualRead++;
+  document.getElementById('annualCalculate').disabled=false;
+  document.getElementById('annualStatus').replaceChildren();
   document.getElementById('annualForm').style.display = 'none';
 }
 
 async function calcAnnualPreview() {
+  const button=document.getElementById('annualCalculate'),status=document.getElementById('annualStatus');
+  if(button.disabled)return;
+  status.replaceChildren();
   window._annualCalc = null;
   document.getElementById('annualConfirmBtn').style.display = 'none';
   if (!annualAdmin || annualSettlementLocked) { toast('관리자 확인 또는 결산 복구가 필요합니다.'); return; }
@@ -216,8 +225,25 @@ async function calcAnnualPreview() {
   if (!Number.isInteger(year) || year < 2020 || year > 2099) { toast('유효한 결산 연도를 입력하세요.'); return; }
   if (prize < 0) { toast('시상금은 0 이상이어야 합니다.'); return; }
 
-  try { members = await fetchMembers({ strict: true }); }
-  catch (error) { toast('회원 금액을 확인하지 못했습니다. 다시 시도해 주세요.'); return; }
+  const read=++annualRead;
+  button.disabled=true;
+  SssView.pending(status,'결산 기준금액 확인 중…');
+  try {
+    const rows=await fetchMembers({strict:true});
+    if(read!==annualRead)return;
+    status.replaceChildren();
+    if(year!==parseInt(document.getElementById('a-year').value) ||
+       prize!==(parseInt(document.getElementById('a-prize').value)||0)){
+      status.textContent='입력값이 변경되었습니다. 다시 계산하세요.';
+      return;
+    }
+    members=rows;
+  }catch{
+    if(read===annualRead)SssView.failure(status,'회원 금액을 확인하지 못했습니다.',calcAnnualPreview);
+    return;
+  }finally{
+    if(read===annualRead)button.disabled=false;
+  }
 
   // 현재 활성 멤버의 base_amount 합산
   const activeMembers = members.filter(m => m.is_active);

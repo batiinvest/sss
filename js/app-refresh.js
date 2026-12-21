@@ -9,10 +9,12 @@ if(refreshToken!==null){
   refreshURL.searchParams.delete('_fresh');
   history.replaceState(history.state,'',refreshURL.href);
 }
-function refreshBlocked(doc){
+function refreshBlocked(doc,manual=false){
   return refreshBusy || refreshPending || !doc || refreshFrame.contentDocument!==doc ||
     refreshFrame.classList?.contains('switching') || refreshFrame.refreshingDoc===doc ||
-    doc.sssLoading || doc.sssPriceLoading;
+    doc.sssLoading || doc.sssPriceLoading ||
+    (manual && Array.from(doc.querySelectorAll?.('.view-loading,.sss-busy,.sss-inline-wait')||[])
+      .some(node=>node.getClientRects().length));
 }
 async function refreshVisibleTab(frame,automatic=false){
   const page=frame.contentWindow, doc=frame.contentDocument;
@@ -66,7 +68,7 @@ function showRefresh(message,ms=0,loading=false){
   if(ms)refreshTimer=setTimeout(()=>{refreshStatus.hidden=true},ms);
 }
 async function refreshScreenNow(){
-  if(refreshBlocked(refreshFrame.contentDocument))return;
+  if(refreshBlocked(refreshFrame.contentDocument,true))return;
   if(!navigator.onLine){showRefresh('인터넷 연결을 확인하세요',3200);return}
   if(edited&&!confirm('작성 중인 내용이 사라질 수 있습니다. 새로고침할까요?')){showRefresh('');return}
   const revision=edited,page=refreshFrame.contentDocument,route=location.href;
@@ -91,14 +93,14 @@ function attachPull(doc){
   function stop(){if(dragging&&!refreshBusy&&!refreshPending)showRefresh('');start=null;dragging=false;ready=false}
   doc.addEventListener('touchstart',e=>{
     stop();
-    if(refreshBlocked(doc)||e.touches.length!==1||!top()||e.defaultPrevented)return;
+    if(refreshBlocked(doc,true)||e.touches.length!==1||!top()||e.defaultPrevented)return;
     if(e.target.closest('input,textarea,select,button,a,[contenteditable],[role="slider"],dialog,[role="dialog"],canvas,video')||doc.querySelector('dialog[open],[aria-modal="true"]:not([hidden]):not([aria-hidden="true"])')?.getClientRects().length)return;
     for(let el=e.target;el&&el!==doc.body;el=el.parentElement)if(el.scrollTop>0||el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(doc.defaultView.getComputedStyle(el).overflowY))return;
     const t=e.touches[0];start={x:t.clientX,y:t.clientY};
   },{passive:true});
   doc.addEventListener('touchmove',e=>{
     if(!start)return;
-    if(e.touches.length!==1||!top()||refreshBlocked(doc)||e.defaultPrevented)return stop();
+    if(e.touches.length!==1||!top()||refreshBlocked(doc,true)||e.defaultPrevented)return stop();
     const t=e.touches[0],dy=t.clientY-start.y,dx=Math.abs(t.clientX-start.x);
     if(!dragging&&Math.max(Math.abs(dy),dx)<7)return;
     if(dy<=0||dx>dy*.8)return stop();
@@ -109,10 +111,28 @@ function attachPull(doc){
   },{passive:false});
   doc.addEventListener('touchcancel',stop,{passive:true});
   doc.addEventListener('touchend',e=>{
-    const run=ready&&top()&&!e.touches.length&&!refreshBlocked(doc);stop();if(run)refreshScreenNow();
+    const run=ready&&top()&&!e.touches.length&&!refreshBlocked(doc,true);stop();if(run)refreshScreenNow();
   },{passive:true});
 }
 refreshFrame.addEventListener('load',onFrameReady);
+async function loadSettingsProfile(doc){
+  const status=doc.getElementById('profileStatus');
+  doc.getElementById('settingsRole').textContent=currentUserIsAdmin?'관리자':'회원';
+  if(!doc.sssLoading)SssView.pending(status,'내 정보 조회 중…');
+  try{
+    const member=await getCurrentMember();
+    if(frameChanged())return false;
+    if(member?.name){
+      doc.getElementById('settingsName').textContent=member.name;
+      doc.getElementById('initials').textContent=Array.from(member.name.trim()).slice(0,2).join('');
+    }
+    status.replaceChildren();
+  }catch{
+    if(!frameChanged())SssView.failure(status,'내 정보를 불러오지 못했습니다.',()=>loadSettingsProfile(doc));
+    return false;
+  }
+  function frameChanged(){return refreshFrame.contentDocument!==doc}
+}
 async function onFrameReady(event){
   if(event.target!==refreshFrame)return;
   const doc=refreshFrame.contentDocument;
@@ -125,14 +145,17 @@ async function onFrameReady(event){
   bindMobileGestures(doc);
   // The iframe load event can precede the page's asynchronous data fetch.
   let success=true;
-  // The shell owns the admin menu's first read, unlike self-loading pages.
+  // Menu data is read by the shell, while other pages own their first read.
   const adminOverview=canShowAdminMenu() && doc.getElementById('retryOps');
-  if(doc.sssInitialLoad || adminOverview){
+  const settings=doc.getElementById('settingsName');
+  if(doc.sssInitialLoad || adminOverview || settings){
     doc.sssLoading=true;
     frame.setAttribute('aria-busy','true');
     try{
-      const initial=adminOverview ? setupAdminOverview(doc) : doc.sssInitialLoad;
-      success=(await initial)!==false;
+      const reads=[doc.sssInitialLoad];
+      if(adminOverview)reads.push(setupAdminOverview(doc));
+      if(settings)reads.push(loadSettingsProfile(doc),updateDeviceLabel());
+      success=!(await Promise.all(reads)).includes(false);
     }
     catch(error){success=false;console.error(error)}
     finally{
@@ -171,18 +194,6 @@ async function onFrameReady(event){
           last.textContent=(d.toDateString()===new Date().toDateString()?'오늘':(d.getMonth()+1)+'/'+d.getDate())+' '+hm;
         }
       }catch{}
-    }
-    const name=doc.getElementById('settingsName');
-    if(name){
-      doc.getElementById('settingsRole').textContent=currentUserIsAdmin?'관리자':'회원';
-      getCurrentMember().then(member=>{
-        if(member?.name){
-          name.textContent=member.name;
-          const avatar=doc.getElementById('initials');
-          if(avatar)avatar.textContent=Array.from(member.name.trim()).slice(0,2).join('');
-        }
-      }).catch(()=>{});
-      updateDeviceLabel();
     }
   }
 }

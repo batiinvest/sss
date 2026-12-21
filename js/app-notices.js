@@ -80,6 +80,7 @@ function updateChannels(data){
  }
 }
 function updateNotices(data){
+ if(noticeEl('Load')?.querySelector('.view-error'))noticeEl('Load').replaceChildren();
  updateChannels(data);
  recordSeen(data.items);
  inboxData=data;
@@ -372,14 +373,24 @@ async function checkPush(auto){
    if(on&&noticePanel.open)await detailPreference();
  }catch{diagnosis.textContent='앱 내 알림 켜짐 · 기기 연결 확인 실패. 다시 열어 주세요.'}
 }
+let noticeLoadId=0;
 async function openNotices(settings=false){
+ const id=++noticeLoadId,load=noticeEl('Load');
  noticeEl('Toggle').disabled=true;noticeEl('Enable').hidden=true;
- noticePanel.showModal();showNoticeSettings(settings===true);showNoticeView('all');
- note('알림 확인 중…');
+ if(!noticePanel.open)noticePanel.showModal();
+ showNoticeSettings(settings===true);showNoticeView('all');
+ note('');
+ SssView.pending(load,'알림 확인 중…');
  try{
-   await noticeFetch();note('');
+   await noticeFetch();
+   if(id!==noticeLoadId)return;
+   load.replaceChildren();
    await inspectPush(true);
- }catch{note('알림 조회 실패 · 연결을 확인하세요.');noticeEl('Diagnosis').textContent='서버 연결 확인 필요'}
+ }catch{
+   if(id!==noticeLoadId)return;
+   SssView.failure(load,'알림 조회 실패 · 연결을 확인하세요.',()=>openNotices(noticeSettingsOpen));
+   noticeEl('Diagnosis').textContent='서버 연결 확인 필요';
+ }
 }
 
 async function detailPreference(enabled=null){

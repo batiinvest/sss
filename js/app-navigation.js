@@ -18,7 +18,7 @@ const PAGE_LABELS = {
   'corporate-actions': '무상증자 관리',
 };
 let currentPage = '';
-const screenBuild='2026.12.21.9';
+const screenBuild='2026.12.21.10';
 let currentRoute = '';
 let currentUserIsAdmin = false;
 let searchTimer = null;

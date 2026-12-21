@@ -134,3 +134,35 @@ test('resume and price requests suppress pulls even if started during a drag',as
   f.pull();
   assert.equal(f.counts()[0],1);
 });
+
+test('settings waits for the profile and device before recording success',async()=>{
+  const f=fixture(), profile=Promise.withResolvers(), device=Promise.withResolvers();
+  const nodes={settingsName:{},settingsRole:{},initials:{},profileStatus:{replaceChildren(){}}};
+  f.doc.getElementById=id=>nodes[id];
+  Object.assign(f.ctx,{currentUserIsAdmin:true,getCurrentMember:()=>profile.promise,updateDeviceLabel:()=>device.promise});
+  const ready=f.ready();
+  profile.resolve({name:'테스트'});
+  await new Promise(setImmediate);
+  assert.equal(nodes.initials.textContent,'테스');
+  assert.equal(f.frame['aria-busy'],'true');
+  assert.equal(f.frame.lastRead,undefined);
+  device.resolve();
+  await ready;
+  assert.equal(f.frame['aria-busy'],undefined);
+  assert.equal(f.frame.lastRead.doc,f.doc);
+});
+
+test('manual refresh ignores hidden loaders and stops when a section starts loading',async()=>{
+  const f=fixture();
+  await f.ready();
+  let visible=false;
+  f.doc.querySelectorAll=()=>[{getClientRects:()=>visible?[{}]:[]}];
+  f.start();
+  visible=true;
+  f.end();
+  await f.ctx.refreshScreenNow();
+  assert.deepEqual(f.counts(),[0,0,0]);
+  visible=false;
+  await f.ctx.refreshScreenNow();
+  assert.deepEqual(f.counts(),[1,0,1]);
+});

@@ -151,7 +151,7 @@
 <div id="toast" class="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=05e6a7e4fd55"></script>
+<script src="js/config.js?v=42c378134614"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
 <script src="js/view-state.js?v=ce1b19c0e553"></script>
@@ -387,7 +387,7 @@ async function loadAvailableSellQuantity() {
   if (option) option.dataset.buy = '';
   calcSellReturn();
   if (!pickId) { message.textContent = '매도 가능 수량: 종목을 선택하세요.'; return; }
-  message.textContent = '매도 가능 수량을 확인하는 중…';
+  SssView.pending(message,'매도 가능 수량 확인 중…');
     try {
       if (!await corporateBackendAvailable()) throw new Error('거래일 기준 잔고를 확인할 수 없습니다. 관리자에게 문의하세요.');
       if (!date) throw new Error('매도일을 선택하세요.');
@@ -409,7 +409,7 @@ async function loadAvailableSellQuantity() {
       return true;
     } catch (error) {
       if (token !== sellBalanceRequest) return;
-      message.textContent = error.message;
+      SssView.failure(message,error.message||'매도 가능 수량 조회 실패',loadAvailableSellQuantity);
       document.getElementById('sell-qty').max = '0';
       return;
     }

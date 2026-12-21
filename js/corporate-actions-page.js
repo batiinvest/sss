@@ -9,6 +9,7 @@ function caReadForm() {
     source_url: caElement('caSource').value.trim() });
 }
 function caInvalidate() {
+  caElement('caPreviewStatus').replaceChildren();
   caPreviewState = null;
   caElement('caPreview').hidden = true;
   const existing = Number(caElement('caExisting').value);
@@ -90,7 +91,16 @@ caElement('caForm').onsubmit = event => {
   event.preventDefault();
   caRun(async () => {
     const payload = caReadForm();
-    const preview = await corporateRpc('sss_preview_bonus', { p_action: payload });
+    const status=caElement('caPreviewStatus');
+    SssView.pending(status,'변경 내역 확인 중…');
+    let preview;
+    try{
+      preview=await corporateRpc('sss_preview_bonus',{p_action:payload});
+      status.replaceChildren();
+    }catch(error){
+      SssView.failure(status,error.message||'변경 내역 조회 실패',()=>caElement('caForm').requestSubmit());
+      return;
+    }
     caPreviewState = { payload, token: preview.token, requestId: crypto.randomUUID() };
     caElement('caPreviewBody').innerHTML = (preview.positions || []).map(row => '<p><strong>' + escapeHtml(row.member_name) +
       '</strong> · ' + Number(row.beforeQuantity).toLocaleString('ko-KR') + '주 → ' +

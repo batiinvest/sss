@@ -150,3 +150,133 @@ test('personal and fund charts have placeholders, and a failed refresh can be re
   await retry;
   assert.equal(chart.firstChild.role,'alert');
 });
+
+test('history waits for both reads, including failures, without a second toggle read',async()=>{
+  const {ctx,run,get}=fixture(),calls=[];
+  const dispatch=Promise.withResolvers(),audit=Promise.withResolvers();
+  Object.assign(ctx,{currentUserIsAdmin:false,requireAuth:async()=>true,isAdmin:async()=>true,
+    checkDBConnection(){},location:{search:'?view=history'},fetchAllTrades:async()=>[],navigator:{onLine:true},
+    sb:{rpc:name=>{
+      calls.push(name);
+      if(name==='sss_notice_admin')return dispatch.promise;
+      if(name==='sss_recent_changes')return audit.promise;
+      return Promise.resolve({data:{}});
+    }}});
+  run(read('js/admin-operations.js'));
+  run(section('admin.html','function setupNoticeDesk','function applyAdminUI'));
+  let done=false;
+  const result=ctx.init().then(ok=>{done=true;return ok});
+  await new Promise(setImmediate);
+  assert.equal(get('opsStatus').firstChild.role,'status');
+  assert.equal(get('dispatchSummary').firstChild.role,'status');
+  dispatch.reject(Error('offline'));
+  await new Promise(setImmediate);
+  assert.equal(done,false);
+  audit.resolve({error:true});
+  assert.equal(await result,false);
+  get('ops').ontoggle();
+  assert.equal(calls.length,3);
+  assert.equal(get('opsAudit').firstChild.role,'alert');
+});
+
+test('sidebar waits for both ledger sources and restores amounts after retry',async()=>{
+  const {ctx,run,get}=fixture(),read=Promise.withResolvers();
+  for(const key of ['sideCash','sideInvested'])Object.assign(get(key),{textContent:'—',parentElement:{}});
+  get('nav-admin').classList={toggle(){}};
+  let result=read.promise;
+  Object.assign(ctx,{BASE_AMOUNT:10000,isAdmin:async()=>true,getCurrentMember:async()=>({name:'test',base_amount:10000}),
+    sb:{from:()=>({select:()=>({eq:()=>result})})},buildMemberPortfolioValuation:()=>({totalCost:10000,cash:20000}),
+    console:{warn(){}}});
+  run(section('js/config.js','async function initSidebarAuth','// ── 햄버거'));
+  const init=ctx.initSidebarAuth();
+  await new Promise(setImmediate);
+  assert.equal(get('sideCash').parentElement.hidden,true);
+  assert.equal(get('sideStatus').firstChild.role,'status');
+  read.reject(Error('offline'));
+  await init;
+  result=Promise.resolve({data:[]});
+  await get('sideStatus').firstChild.firstChild.onclick();
+  assert.equal(get('sideCash').textContent,'2만원');
+  assert.equal(get('sideCash').parentElement.hidden,false);
+});
+
+test('home sync and order count provide a local retry on failure',async()=>{
+  const {ctx,run,get}=fixture(),q=Promise.withResolvers();
+  let calls=0;
+  ctx.sb={rpc:()=>{calls++;return q.promise}};
+  get('tossRefreshBar').hidden=true;
+  run(read('js/toss-refresh.js'));
+  run(section('js/top-picks.js','async function loadOrderBadge','async function reloadIdeas'));
+  const sync=ctx.setupTossRefresh(),orders=ctx.loadOrderBadge();
+  assert.equal(get('tossRefreshBar').hidden,false);
+  assert.equal(get('tossRefreshStatus').firstChild.role,'status');
+  await get('tossRefreshButton').onclick();
+  assert.equal(calls,2);
+  q.reject(Error('offline'));
+  await sync;
+  assert.equal(await orders,false);
+  assert.equal(get('tossRefreshStatus').firstChild.role,'alert');
+  assert.equal(get('ideaOrderStatus').firstChild.role,'alert');
+});
+
+test('inbox preserves items and offers retry while offline',async()=>{
+  const {ctx,run,get}=fixture(),q=Promise.withResolvers();
+  Object.assign(ctx,{noticeEl:get,noticePanel:{showModal(){}},showNoticeView(){},showNoticeSettings(){},
+    note(){},noticeFetch:()=>q.promise});
+  run(section('js/app-notices.js','let noticeLoadId','async function detailPreference'));
+  get('Items').innerHTML='existing';
+  const pending=ctx.openNotices();
+  assert.equal(get('Load').firstChild.role,'status');
+  assert.equal(get('Items').innerHTML,'existing');
+  q.reject(Error('offline'));
+  await pending;
+  assert.equal(get('Load').firstChild.role,'alert');
+});
+
+test('annual preview prevents duplicates and ignores requests after close',async()=>{
+  const {ctx,run,get}=fixture(),q=Promise.withResolvers();
+  let calls=0;
+  Object.assign(ctx,{annualAdmin:true,annualSettlementLocked:false,fetchMembers:()=>{calls++;return q.promise}});
+  run(section('settle.html','let annualRead','async function executeAnnualSettlement'));
+  get('a-year').value='2026';
+  const calc=ctx.calcAnnualPreview();
+  await ctx.calcAnnualPreview();
+  assert.equal(calls,1);
+  assert.equal(get('annualStatus').firstChild.role,'status');
+  ctx.closeAnnualForm();
+  q.resolve([]);
+  await calc;
+  assert.equal(get('annualStatus').firstChild,undefined);
+  assert.equal(get('annualCalculate').disabled,false);
+});
+
+test('corporate preview offers a read-only retry and releases the form',async()=>{
+  const {ctx,run,get}=fixture(),q=Promise.withResolvers();
+  ctx.document.querySelectorAll=()=>[get('caPreviewButton')];
+  Object.assign(ctx,{caBusy:false,caElement:get,caReadForm:()=>({}),corporateRpc:name=>{
+    assert.equal(name,'sss_preview_bonus');return q.promise;
+  }});
+  run(section('js/corporate-actions-page.js','async function caRun','async function caLoadHistory'));
+  run(section('js/corporate-actions-page.js',"caElement('caForm').onsubmit","caElement('caApply').onclick"));
+  get('caForm').onsubmit({preventDefault(){}});
+  assert.equal(get('caPreviewStatus').firstChild.role,'status');
+  q.reject(Error('offline'));await new Promise(setImmediate);
+  assert.equal(get('caPreviewStatus').firstChild.role,'alert');
+  assert.equal(get('caPreviewButton').disabled,false);
+});
+
+test('closing a pick during the quote read cannot populate a reopened form',async()=>{
+  const {ctx,run,get}=fixture(),q=Promise.withResolvers();
+  get('prev-pick-banner').querySelector=s=>({textContent:s.includes('weight')?'test':'123456'});
+  ctx.sb={from:()=>({select:()=>({eq:()=>({single:()=>q.promise})})})};
+  run(section('js/modal-pick.js','let quoteRead','async function open('));
+  run(section('js/modal-pick.js','async function carryOver','function clearStock'));
+  const pending=ctx.carryOver();
+  assert.equal(get('pick-panel').inert,true);
+  assert.equal(get('pick-quote-status').firstChild.role,'status');
+  ctx.resetQuote();
+  q.resolve({data:{price:100}});
+  await pending;
+  assert.equal(get('pick-input').value,'');
+  assert.equal(get('pick-panel').inert,false);
+});

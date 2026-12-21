@@ -19,6 +19,10 @@ function fixture(extra = {}) {
   const ctx = vm.createContext({ console, document: { getElementById: el }, allPicks: [], allTrades: [], members: [], admin: true,
     sellBalanceRequest: 0, sellBalanceReady: false, availableSellQuantity: 0, escapeHtml: value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
     calcSellReturn() {}, loadAvailableSellQuantity() {}, toast() {}, ...extra });
+  ctx.SssView={
+    pending(node,text){node.textContent=text;node.pending=true},
+    failure(node,text,retry){node.textContent=text;node.pending=false;node.retry=retry}
+  };
   return { ctx, el };
 }
 
@@ -64,6 +68,7 @@ test('older sell balance failure cannot erase a newer successful selection', asy
   el('sell-date').value = '2026-11-25'; el('sell-pick').value = 'a';
   const first = ctx.loadAvailableSellQuantity(); await new Promise(setImmediate);
   el('sell-pick').value = 'b'; const second = ctx.loadAvailableSellQuantity(); await new Promise(setImmediate);
+  assert.equal(el('sellAvailable').pending,true);
   pending[1].resolve([{ pick_id: 'b', tradableQuantity: 7, averagePrice: 200, pendingQuantity: 0 }]); await second;
   pending[0].reject(Error('old request failed')); await first;
   assert.equal(ctx.availableSellQuantity, 7);
@@ -81,6 +86,7 @@ test('balance lookup errors, missing backend and invalid quantities never leave 
   el('sell-pick').value = 'p'; el('sell-date').value = '2026-11-25';
   await ctx.loadAvailableSellQuantity();
   assert.equal(el('sellAvailable').textContent, 'offline');
+  assert.equal(el('sellAvailable').retry,ctx.loadAvailableSellQuantity);
   assert.equal(ctx.availableSellQuantity, 0);
   ctx.corporateBackendAvailable = async () => false;
   await ctx.loadAvailableSellQuantity();
@@ -116,13 +122,13 @@ test('stock search chooses a real stock, clears stale account selection and pres
 
 test('registration modal permits an admin-selected owner and rejects that override for an ordinary member', async () => {
   const modal = read('js/modal-pick.js');
-  const openSource = modal.slice(modal.indexOf('  async function open('), modal.indexOf('  // ── 닫기'));
+  const openSource = modal.slice(modal.indexOf('  let quoteRead='), modal.indexOf('  // ── 닫기'));
   let admin = true, rendered;
   const nodes = new Map();
   const ctx = vm.createContext({ mount() {}, getCurrentMember: async () => ({ id: 'me', name: '나' }),
     isAdmin: async () => admin, currentMonth: () => '2026-11', fetchCarryForwardSourcePicks: async () => [],
     renderPanel: member => { rendered = member; },
-    document: { activeElement: {}, getElementById: id => { if (!nodes.has(id)) nodes.set(id, { style: {} }); return nodes.get(id); } },
+    document: { activeElement: {}, getElementById: id => { if (!nodes.has(id)) nodes.set(id, { style: {}, replaceChildren(){} }); return nodes.get(id); } },
     sb: { from: () => ({ select() { return this; }, eq() { return this; }, limit: async () => ({ data: [] }) }) },
   });
   vm.runInContext(openSource, ctx);

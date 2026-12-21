@@ -331,6 +331,7 @@ async function lookupMember(){
 
 // ── 사이드바 권한 제어 + 미니 프로필 카드
 async function initSidebarAuth() {
+  const status=document.getElementById('sideStatus');
   try {
     if(!document.getElementById('sideProfile'))return;
     const [admin, me] = await Promise.all([isAdmin(), getCurrentMember()]);
@@ -341,6 +342,9 @@ async function initSidebarAuth() {
     // 미니 프로필 카드
     const card = document.getElementById('sideProfile');
     if (!card || !me) return;
+    const amounts=['sideInvested','sideCash'].map(id=>document.getElementById(id));
+    for(const amount of amounts)if(amount.textContent==='—')amount.parentElement.hidden=true;
+    SssView.pending(status,'투자금과 잔액 조회 중…');
     card.style.display = 'block';
 
     document.getElementById('sideAvatar').textContent = me.name.slice(0, 2);
@@ -366,7 +370,10 @@ async function initSidebarAuth() {
     document.getElementById('sideInvested').textContent = Math.round(invested / 10000) + '만원';
     document.getElementById('sideCash').textContent     = Math.round(cash / 10000) + '만원';
     document.getElementById('sideCash').style.color     = cash < 0 ? '#a32d2d' : '';
+    for(const amount of amounts)amount.parentElement.hidden=false;
+    status.replaceChildren();
   } catch (e) {
+    if(status)SssView.failure(status,'투자금과 잔액 조회 실패',initSidebarAuth);
     console.warn('initSidebarAuth 오류:', e.message);
   }
 }

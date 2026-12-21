@@ -55,7 +55,7 @@ function setupOperations(historyOnly){
       if(history.value?.error||!Array.isArray(history.value?.data)){
         stale=true;
         SssView.failure(audit,events?'조회 실패 · 이전 이력입니다.':'변경 이력을 조회하지 못했습니다.',refresh);
-        return;
+        return false;
       }
       stale=false;
       events=history.value.data;
@@ -65,8 +65,10 @@ function setupOperations(historyOnly){
         sourceFilter.add(new Option(sources[table]||table,table,false,table===selected));
       }
       render();
+      return ledger.status==='fulfilled' && account.status==='fulfilled' && !account.value?.error;
     }catch{
       SssView.failure(status,'운영 상태를 조회하지 못했습니다.',refresh);
+      return false;
     }finally{
       button.disabled=false;
       sourceFilter.disabled=actionFilter.disabled=!events?.length;
@@ -75,6 +77,14 @@ function setupOperations(historyOnly){
   sourceFilter.onchange=actionFilter.onchange=render;
   document.getElementById('opsRefresh').onclick=refresh;
   box.hidden=false;
-  box.ontoggle=()=>{if(box.open)refresh()};
-  if(historyOnly)box.open=true;
+  // Opening the history page queues a toggle even when the first read is already done.
+  let opening=historyOnly && !box.open;
+  box.ontoggle=()=>{
+    if(opening){opening=false;return}
+    if(box.open)refresh();
+  };
+  if(historyOnly){
+    box.open=true;
+    return refresh();
+  }
 }

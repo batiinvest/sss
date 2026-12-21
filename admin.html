@@ -193,13 +193,13 @@
 <div id="toast" class="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=05e6a7e4fd55"></script>
+<script src="js/config.js?v=42c378134614"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
 <script src="js/view-state.js?v=ce1b19c0e553"></script>
 <script src="js/db.js?v=677683fce92d"></script>
 <script src="js/toss-sync.js?v=20261212.3"></script>
-<script src="js/admin-operations.js?v=0e98d56bb6df"></script>
+<script src="js/admin-operations.js?v=2e82d2ff7f41"></script>
 <script src="js/toss-admin.js?v=20261221.8"></script>
 <script>
 // 현재 수정 중인 멤버 ID를 전역 변수로 관리 (hidden input 대신)
@@ -246,6 +246,7 @@ function setupNoticeDesk(){
      render(data.history);
    }catch{
      SssView.failure(get('dispatchSummary'),historyRows?'조회 실패 · 이전 내역입니다.':'발송 기록을 불러올 수 없습니다.',refresh);
+     return false;
    }finally{button.disabled=false;problems.disabled=false}
  }
  get('noticeDesk').hidden=false;
@@ -263,7 +264,7 @@ function setupNoticeDesk(){
    }catch(err){status.textContent=err.message?.includes('Wait one minute')?'1분 후 다시 시도하세요.':'발송 여부를 내역에서 먼저 확인해 주세요.'}
    finally{button.disabled=false}
  };
- refresh();
+ return refresh();
 }
 async function init() {
   await requireAuth();
@@ -273,10 +274,11 @@ async function init() {
     const historyOnly=new URLSearchParams(location.search).get('view')==='history';
     if(historyOnly){
       document.querySelector('main').replaceChildren(document.getElementById('ops'));
-      setupNoticeDesk();
-    }else setupTossAdmin();
-    setupOperations(historyOnly);
-    if(historyOnly)return;
+      const results=await Promise.all([setupNoticeDesk(),setupOperations(true)]);
+      return !results.includes(false);
+    }
+    setupTossAdmin();
+    setupOperations(false);
   }
   applyAdminUI();
   await loadData();

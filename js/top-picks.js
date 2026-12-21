@@ -14,13 +14,26 @@ document.getElementById('ideaMode').onclick=e=>{
   document.getElementById('ideaSearch').value='';
   renderIdeas();
 };
+async function loadOrderBadge(retry=false){
+  const status=document.getElementById('ideaOrderStatus');
+  if(retry)SssView.pending(status,'진행 중인 주문 확인 중…');
+  try{
+    const {data,error}=await sb.rpc('sss_trade_desk',{p:{}});
+    if(error||!Array.isArray(data?.items))throw Error();
+    investBadge(data);
+    status.replaceChildren();
+  }catch{
+    SssView.failure(status,'진행 중인 주문 건수 조회 실패',()=>loadOrderBadge(true));
+    return false;
+  }
+}
 async function reloadIdeas() {
   const select=document.getElementById('ideaMember');
   const selected=select.value;
   [ideas,ideaMembers]=await Promise.all([fetchAllPicks({},{strict:true}),fetchMembers({strict:true})]);
   select.replaceChildren(new Option('전체 담당자',''),...ideaMembers.map(m=>new Option(m.name,m.id)));
   select.value=ideaMembers.some(m=>String(m.id)===selected)?selected:'';
-  await priceIdeas();
+  await Promise.all([priceIdeas(),loadOrderBadge()]);
 }
 async function priceIdeas() {
   const codes=[...new Set(ideas.map(x=>x.stock_code).filter(Boolean))];
@@ -98,7 +111,7 @@ async function initIdeas() {
       sharedRead('directory',0,()=>fetchMembers({ strict:true })), getCurrentMember(), isAdmin(),
       sharedRead('ideas',0,()=>fetchAllPicks({}, { strict:true }))
     ]);
-    sb.rpc('sss_trade_desk',{p:{}}).then(r=>investBadge(r.data),()=>{});
+    const orders=loadOrderBadge();
     const params = new URLSearchParams(location.search);
     document.getElementById('ideaMonth').value = params.get('month') || currentMonth();
     document.getElementById('ideaSearch').value = params.get('search') || '';
@@ -106,7 +119,7 @@ async function initIdeas() {
     document.getElementById('newIdea').disabled = !ideaMe && !ideaAdmin;
     ModalPick.mount();
     ModalPick._onSubmit = reloadIdeas;
-    await priceIdeas();
+    const [,ordersLoaded]=await Promise.all([priceIdeas(),orders]);
     window.sssResume=reloadIdeas;
     const target = ideas.find(row => String(row.pick_id || row.id) === params.get('id'));
     if (target) {
@@ -118,6 +131,7 @@ async function initIdeas() {
       if (params.get('presentation')) await openPickFromPresentation(params.get('presentation'));
       else await openPickForm();
     }
+    return ordersLoaded!==false;
   } catch (error) {
     document.getElementById('ideaList').replaceChildren();
     document.getElementById('ideaNotice').textContent = '탑픽을 불러오지 못했습니다. 새로고침해 주세요. ' + (error.message || '');

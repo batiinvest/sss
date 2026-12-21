@@ -17,6 +17,7 @@
 <button data-fund="ideas" aria-current="page" onclick="navigateToAppRoute('top-picks')">탑픽</button>
 <button data-fund="manage" onclick="navigateToAppRoute('members?desk=1&view=manage')">매매 관리 <span id="manageBadge" hidden></span></button>
 </nav>
+<div id="ideaOrderStatus"></div>
 <div class="iv-line"><strong id="ideaTotal">월별 탑픽</strong><button class="btn btn-primary" id="newIdea" onclick="openPickForm()">탑픽 등록·수정</button></div>
 <div class="iv-switch" id="ideaMode"><button aria-pressed="true" data-idea-mode="all">전체</button><button data-idea-mode="mine" aria-pressed="false">내 탑픽</button><button data-idea-mode="missing" aria-pressed="false">미등록</button></div>
 <div id="ideaFilters"><div class="iv-line">
@@ -40,12 +41,12 @@
 try { window.supabase=window.parent.supabase; } catch {}
 if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
 </script>
-<script src="js/config.js?v=05e6a7e4fd55"></script>
+<script src="js/config.js?v=42c378134614"></script>
 <script src="js/utils/corporate-actions.js?v=20261127.1"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
 <script src="js/view-state.js?v=ce1b19c0e553"></script>
 <script src="js/db.js?v=677683fce92d"></script>
 <script src="js/utils/presentation.js?v=e1f3e149f383"></script>
-<script src="js/modal-pick.js?v=20261221.6"></script>
-<script src="js/top-picks.js?v=2208dd8b1e8a"></script>
+<script src="js/modal-pick.js?v=20261221.10"></script>
+<script src="js/top-picks.js?v=d5d0461d19df"></script>
 </body></html>

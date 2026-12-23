@@ -61,6 +61,7 @@ function listen(agent,token,seq,probe,signal,until){
       }catch{end(Error('read'))}finally{checking=false}
     },45000);
     ws.on('open',()=>ws.send(JSON.stringify([{type:'personal:order',codes:[seq]}])));
+    const seen=new Set();
     ws.on('message',buf=>{
       last=Date.now();
       try{
@@ -75,6 +76,8 @@ function listen(agent,token,seq,probe,signal,until){
         const o=m.data?.order;
         if(active&&!probe&&m.topic===topic&&m.data.event==='FILL'&&o?.status==='FILLED'&&o.currency==='KRW'&&typeof o.orderId==='string'){
           const id=hash('SSS:toss:v1:'+o.orderId).slice(0,32);
+          if(seen.has(id))return;
+          seen.add(id);
           tail=tail.then(()=>signal('fill',id)).catch(()=>end(Error('notify')));
         }
       }catch{end(Error('format'))}
@@ -85,6 +88,9 @@ function listen(agent,token,seq,probe,signal,until){
 }
 async function main(){
   const probe=env.MODE==='probe', until=Date.now()+335*60000;
+  if(!probe&&kst().getUTCHours()===8&&kst().getUTCDay()%6!==0){
+    await wait((60-kst().getUTCMinutes())*60000-kst().getUTCSeconds()*1000);
+  }
   if(!probe&&!open())return;
   const u=new URL(env.FIXIE_URL);
   if(!/^https?:$/.test(u.protocol)||u.username!=='fixie'||!/^[-a-z0-9]+\.usefixie\.com$/i.test(u.hostname))throw Error('proxy');
@@ -117,7 +123,8 @@ async function main(){
     if(session)await post('/auth/v1/logout?scope=local',{},session.access_token).catch(()=>{});
   }
 }
-main().catch(e=>{
+module.exports={listen};
+if(require.main===module)main().catch(e=>{
   console.error(/^(database-\d+|broker-\d+|subscription-rejected|stream-error|stream-closed|ack-timeout|quota|account|format)$/.test(e.message)?e.message:'listener-failed');
   process.exitCode=1;
 });

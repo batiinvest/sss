@@ -54,6 +54,7 @@ function setupTradeDesk(){
      if(version!==budgetVersion)return;
      if(error||!b||![b.orders,b.manual,b.daily].every(Number.isInteger))throw Error();
      box.textContent='최근 31일 · 공용 잔여 한도\n주문 확인 '+b.orders+'/32회\n수동 조회 '+b.manual+'/13회\n자동 동기화 '+b.daily+'/31회\n주문 전 계좌 조회부터 1회 차감되며, 체결되지 않아도 포함됩니다.';
+     if(Number.isInteger(b.available))box.textContent+='\n정기 조회분을 제외한 공용 호출 잔여량 '+b.available+'회 · 주문과 체결 확인이 함께 사용합니다.';
      el('Check').disabled=b.manual<1;
    }catch{if(version===budgetVersion)SssView.failure(box,'공용 잔여 한도를 불러오지 못했습니다.',updateBudget)}
  }
@@ -285,7 +286,7 @@ function setupTradeDesk(){
    navigateToAppRoute('members?'+new URLSearchParams({desk:1,member:b.dataset.owner,code:b.dataset.code,side:b.dataset.orderSide}));
  });
  let refreshing=false,needsReload=false;
- const awaitingFill=()=>data?.items?.some(x=>x.state==='approved'&&x.delivery==='accepted');
+ const awaitingFill=()=>data?.items?.some(x=>x.state==='approved'&&x.delivery==='accepted'&&Date.now()-Date.parse(x.decided_at)<7*3600000);
  async function refreshBadge(){
    if(needsReload||!data||busy||refreshing||document.hidden||window.frameElement?.style.display==='none')return;
    refreshing=true;const version=revision;

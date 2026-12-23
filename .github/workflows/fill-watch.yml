@@ -1,0 +1,38 @@
+name: SSS pending order notifications
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [probe, watch]
+        default: probe
+        required: true
+  schedule:
+    # Staggered wake-ups tolerate late runners. Only one listener can run.
+    - cron: '17 15,18,21,23 * * 0-4'
+    - cron: '17 0,2,4,5 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: sss-order-events
+  cancel-in-progress: false
+jobs:
+  watch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    environment: toss-sync
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --prefix .github/fills --ignore-scripts --no-fund --no-audit
+      - name: Check pending orders and subscribe only while needed
+        env:
+          MODE: ${{ inputs.mode || 'watch' }}
+          FIXIE_URL: ${{ secrets.FIXIE_URL }}
+          TOSS_CLIENT_ID: ${{ secrets.TOSS_CLIENT_ID }}
+          TOSS_CLIENT_SECRET: ${{ secrets.TOSS_CLIENT_SECRET }}
+          SSS_EMAIL: ${{ secrets.SSS_EMAIL }}
+          SSS_PASSWORD: ${{ secrets.SSS_PASSWORD }}
+        run: node .github/fills/watch.cjs

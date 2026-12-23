@@ -312,7 +312,9 @@ async function requestInbox(p,openingId){
  if(error?.code==='PGRST202' && p.action!=='test') ({data,error}=await sb.rpc('sss_notices',{p}));
  if(error||!data)throw Error('알림 조회 실패');
  if(seq!==noticeSeq)return;
+ const firstKey=!noticeKey&&data.key;
  noticeKey=data.key;
+ if(firstKey&&noticeReady&&!noticeDeviceBusy)void inspectPush(true).catch(()=>{});
  if(openedNotice && noticeReady){
    const match=data.items.find(x=>x.kind+'.'+x.request_id===openedNotice&&!x.seen);
    openedNotice=null;
@@ -336,8 +338,53 @@ function noticePoll(){
    if(noticePanel.open)noticeEl('Status').textContent='알림 조회 실패 · 연결 후 다시 확인합니다.';
  });
 }
+function pushNeedsInstall(){
+ return (/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&!installedSSS();
+}
 function pushAllowed(){
- return !(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!installedSSS())&&'Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator;
+ return !pushNeedsInstall()&&'Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator;
+}
+let pushVerified=false,pushPaused=false;
+function showPushOffer(doc=refreshFrame.contentDocument){
+ const anchor=doc?.getElementById('homeError');
+ if(!anchor)return;
+ let box=doc.getElementById('sssPushOffer');
+ if(box)box.hidden=true;
+ if(!noticeReady||!noticeKey||pushPaused||noticeDeviceBusy)return;
+ const install=pushNeedsInstall();
+ if(!install&&!pushAllowed())return;
+ const permission=install?'install':Notification.permission;
+ if(permission==='granted'&&pushVerified)return;
+ try{
+   if(localStorage.getItem(choiceKey())==='off'||Number(localStorage.getItem(choiceKey()+':later'))>Date.now())return;
+ }catch{return}
+ if(!box){
+   box=doc.createElement('aside');
+   box.id='sssPushOffer';
+   box.setAttribute('aria-label','기기 알림 설정');
+   box.style.cssText='margin:0 0 14px;padding:14px 16px;border:1px solid var(--border,#dce5ef);border-radius:14px;background:var(--card,#fff);color:var(--navy,#172b4d)';
+   box.innerHTML='<strong style="font-size:15px">매매 체결과 일정 알림</strong><p style="font-size:13px;line-height:1.55;margin:5px 0 10px"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-primary"></button><button type="button" class="btn">나중에</button></div>';
+   anchor.before(box);
+ }
+ const [accept,later]=box.querySelectorAll('button');
+ const blocked=permission==='denied',retry=permission==='granted';
+ box.querySelector('p').textContent=install?'홈 화면에 앱을 추가한 뒤 앱에서 알림을 허용해 주세요.':
+   blocked?'기기에서 알림이 차단돼 있습니다. 브라우저나 기기 설정에서 알림을 허용해 주세요.':
+   retry?'이 기기의 알림 연결을 확인해 주세요.':'알림함에는 기본으로 도착합니다. 이 기기에서도 바로 받으려면 알림을 허용해 주세요.';
+ accept.textContent=install?'설치 방법':blocked||retry?'알림 설정':'알림 허용';
+ accept.disabled=false;
+ accept.onclick=async()=>{
+   if(install)return openInstallGuide();
+   if(blocked||retry||Notification.permission!=='default'||noticeEl('Toggle').disabled)return openNotices(true);
+   accept.disabled=true;
+   await noticeEl('Toggle').onclick();
+   showPushOffer(doc);
+ };
+ later.onclick=()=>{
+   pushPaused=true;box.hidden=true;
+   try{localStorage.setItem(choiceKey()+':later',String(Date.now()+7*86400000))}catch{}
+ };
+ box.hidden=false;
 }
 async function connectPush(){
  const bytes=Uint8Array.from(atob(noticeKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
@@ -356,7 +403,7 @@ async function connectPush(){
 let deviceCheck=null;
 function inspectPush(auto=false){
  if(deviceCheck)return deviceCheck;
- deviceCheck=checkPush(auto).finally(()=>{deviceCheck=null});
+ deviceCheck=checkPush(auto).finally(()=>{deviceCheck=null;showPushOffer()});
  return deviceCheck;
 }
 async function checkPush(auto){
@@ -365,7 +412,7 @@ async function checkPush(auto){
  diagnosis.textContent='앱 내 알림 켜짐 · 기기 연결 확인 중';
  noticeEl('Help').textContent='아래에서 받을 일정 알림을 선택하세요. 내 발표 알림은 별도입니다. 7일 전 두 알림을 모두 켜면 발표자는 발표 안내 한 건만 받습니다.';
  if(!pushAllowed()){
-   diagnosis.textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!installedSSS()?'앱 내 알림 켜짐 · 홈 화면에 추가한 앱에서 푸시를 켜세요.':'앱 내 알림 켜짐 · 이 환경은 푸시를 지원하지 않습니다.';return;
+   diagnosis.textContent=pushNeedsInstall()?'앱 내 알림 켜짐 · 홈 화면에 추가한 앱에서 푸시를 켜세요.':'앱 내 알림 켜짐 · 이 환경은 푸시를 지원하지 않습니다.';return;
  }
  if(!noticeKey){diagnosis.textContent='앱 내 알림 켜짐 · 푸시 서버 준비 중';return}
  if(Notification.permission==='denied'){diagnosis.textContent='앱 내 알림 켜짐 · 푸시 차단됨. 기기 설정에서 알림 권한을 허용하세요.';return}
@@ -375,10 +422,29 @@ async function checkPush(auto){
    if(!noticeReg?.active)throw Error();
    noticeSub=await noticeReg.pushManager.getSubscription();
    const owner=localStorage.getItem('sss-notice-owner'),choice=localStorage.getItem(choiceKey());
-   if(auto&&!noticeSub&&NoticePolicy.automatic(Notification.permission,choice,owner,noticeUid)&&noticeReady){
-     try{await connectPush()}catch{diagnosis.textContent='자동 연결 실패 · 이 기기 알림 켜기로 재시도하세요.';toggle.disabled=false;enable.hidden=noticeSettingsOpen;return}
+   if(auto&&NoticePolicy.automatic(Notification.permission,choice,owner,noticeUid)&&noticeReady){
+     const uid=noticeUid;
+     try{
+       if(!noticeSub)await connectPush();
+       else{
+         // Re-register only a missing endpoint. Upserting a healthy one resets its privacy preference.
+         const sub=noticeSub;
+         const {data,error}=await sb.rpc('sss_device_detail',{ep:sub.endpoint,enabled:null});
+         if(!noticeReady||uid!==noticeUid||sub!==noticeSub||localStorage.getItem(choiceKey())==='off')return;
+         if(error?.message==='Device not registered'&&owner===uid){
+           await noticeFetch({action:'subscribe',subscription:sub.toJSON(),key:noticeKey});
+         }else if(error||typeof data!=='boolean')throw Error();
+         localStorage.setItem('sss-notice-owner',uid);
+       }
+     }catch{
+       pushVerified=false;
+       diagnosis.textContent='자동 연결 실패 · 알림 설정에서 다시 연결하세요.';
+       toggle.textContent='다시 연결';
+       toggle.disabled=false;enable.hidden=noticeSettingsOpen;return;
+     }
    }
-   const on=!!noticeSub&&localStorage.getItem('sss-notice-owner')===noticeUid&&Notification.permission==='granted';
+   const on=!!noticeSub&&localStorage.getItem(choiceKey())!=='off'&&localStorage.getItem('sss-notice-owner')===noticeUid&&Notification.permission==='granted';
+   pushVerified=on;
    toggle.textContent=on?'이 기기 알림 끄기':'이 기기 알림 켜기';
    toggle.disabled=false;
    enable.hidden=noticeSettingsOpen||on||choice==='off';
@@ -438,16 +504,23 @@ noticeEl('Toggle').onclick=async()=>{
  noticeDeviceBusy=true;
  const toggle=noticeEl('Toggle');toggle.disabled=true;
  try{
-   if(noticeSub&&localStorage.getItem('sss-notice-owner')===noticeUid&&Notification.permission==='granted'){
+   if(pushVerified&&noticeSub&&localStorage.getItem('sss-notice-owner')===noticeUid&&Notification.permission==='granted'){
      localStorage.setItem(choiceKey(),'off');
      await removeNoticeDevice();note('이 기기 알림을 껐습니다.');
    }else{
      if(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted'){note('기기 알림 권한이 필요합니다.');return}
-     if(noticeSub){await noticeSub.unsubscribe();noticeSub=null}
-     await connectPush();note('이 기기에서 일정·매매 알림을 받습니다.');
+     if(noticeSub&&localStorage.getItem('sss-notice-owner')===noticeUid){
+       localStorage.setItem(choiceKey(),'on');
+       await inspectPush(true);
+       if(!pushVerified)throw Error();
+     }else{
+       if(noticeSub){await noticeSub.unsubscribe();noticeSub=null}
+       await connectPush();
+     }
+     note('이 기기에서 일정·매매 알림을 받습니다.');
    }
  }catch{note('알림 설정을 저장하지 못했습니다. 권한과 연결을 확인하세요.')}
- finally{noticeDeviceBusy=false;await inspectPush();updateDeviceLabel()}
+ finally{noticeDeviceBusy=false;await inspectPush(true);updateDeviceLabel()}
 };
 
 noticeEl('Test').onclick=async()=>{
@@ -472,7 +545,7 @@ async function updateDeviceLabel(){
    }
    const reg=await navigator.serviceWorker.getRegistration();
    const sub=await reg?.pushManager?.getSubscription();
-   const enabled=Notification.permission==='granted'&&sub&&localStorage.getItem('sss-notice-owner')===noticeUid;
+   const enabled=Notification.permission==='granted'&&sub&&localStorage.getItem(choiceKey())!=='off'&&localStorage.getItem('sss-notice-owner')===noticeUid;
    label.dataset.state=enabled?'on':Notification.permission==='denied'?'blocked':'off';
    label.textContent=enabled?'켜짐':Notification.permission==='denied'?'권한 차단':'꺼짐';
  }catch{label.textContent='상태 확인 필요'}
@@ -486,7 +559,7 @@ function startNotices(uid){
      const showNews=openedNotice?.startsWith('broadcast.');
      await noticeFetch();
      if(showNews){await openNotices();showNoticeView('news')}
-     if(pushAllowed()&&Notification.permission==='granted')await inspectPush(true);
+     if(deviceCheck)await deviceCheck;
      updateDeviceLabel();
    }catch{noticePoll()}
  }
@@ -497,7 +570,15 @@ function startNotices(uid){
  });
  window.addEventListener('pageshow',noticePoll);
  window.addEventListener('online',()=>{noticeFailures=0;noticePoll();if(!noticeDeviceBusy&&noticeReady&&pushAllowed()&&Notification.permission==='granted')inspectPush(true);updateDeviceLabel()});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDeviceLabel()});
+ document.addEventListener('load',event=>{
+   if(event.target?.tagName==='IFRAME'&&event.target===refreshFrame&&!deviceCheck)showPushOffer();
+ },true);
+ document.addEventListener('visibilitychange',()=>{
+   if(document.hidden||!noticeReady||noticeDeviceBusy)return;
+   if(pushAllowed()&&Notification.permission==='granted'&&!pushVerified)inspectPush(true);
+   else showPushOffer();
+   updateDeviceLabel();
+ });
  navigator.serviceWorker?.addEventListener('controllerchange',noticePoll);
  document.addEventListener('visibilitychange',noticePoll);
  navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='sss-notices')noticePoll()});

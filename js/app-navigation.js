@@ -145,6 +145,7 @@ function loadPage(route, options = {}) {
       next.focus({preventScroll:true});
       // Paint the restored document before starting network work.
       const restoredDoc=next.contentDocument;
+      if(parsed.route==='index'&&typeof showPushOffer==='function')showPushOffer(restoredDoc);
       next.reusedRead=false;
       if(parsed.route==='index')globalThis.SssRuntime?.measureHoldings?.(next,navigationStart);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{

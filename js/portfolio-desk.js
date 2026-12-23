@@ -19,7 +19,7 @@ function setupTradeDesk(){
  const desc=x=>name(x.owner_id)+' · '+x.stock+' ('+x.symbol+') '+side(x)+' '+x.qty+'주 × '+won(x.price)+' = '+won(x.qty*x.price);
  const call=async p=>{const {data,error}=await sb.rpc('sss_trade_desk',{p});if(error)throw error;return data};
  const delivery={sending:'전송 기록 있음 · 토스 확인 필요',accepted:'토스 접수 · 체결 대기',declined:'토스 거절',unknown:'접수 불명 · 재주문 금지'};
- const feedback={setup:'서버 연결 전입니다. 실주문은 비활성 상태입니다.',connected:'계좌 일치 · 조회 성공. ORDER 권한은 토스 설정에서 확인하세요.',ready:'공용 토스증권 계좌 · 국내 지정가 주문',limit:'배정 예수금 또는 매도 가능 수량을 초과했습니다.',pending:'이미 진행 중인 종목입니다.',held:'다른 참여자가 보유한 종목입니다.',quota:'최근 31일의 해당 한도를 모두 사용했습니다. 주문과 수동 조회는 별도입니다.',hours:'평일 09:00~15:30 한국 시간에 주문하세요. 장외 예약은 지원하지 않습니다.',security:'주문 대상 종목 또는 금액을 확인하세요.',balance:'토스 계좌의 주문가능금액 또는 수량을 확인하세요.',auth:'토스 키 인증 실패',account:'등록 계좌를 확인할 수 없습니다.',stale:'주문이 변경됐거나 확인 시간이 지났습니다.',denied:'권한·잔액·조회 한도를 확인하세요.',offline:'연결 상태를 확인하세요.',accepted:'토스에 주문이 접수됐습니다. 체결 여부는 별도 확인하세요.',declined:'토스 주문 거절 · 권한과 주문 조건을 확인하세요.',unknown:'결과 미확인 · 재주문하지 말고 토스 주문내역을 확인하세요.'};
+ const feedback={setup:'서버 연결 전입니다. 실주문은 비활성 상태입니다.',connected:'계좌 일치 · 조회 성공. ORDER 권한은 토스 설정에서 확인하세요.',ready:'공용 토스증권 계좌 · 국내 지정가 주문',limit:'배정 예수금 또는 매도 가능 수량을 초과했습니다.',pending:'이미 진행 중인 종목입니다.',held:'다른 참여자가 보유한 종목입니다.',quota:'최근 31일의 해당 한도를 모두 사용했습니다. 주문과 수동 조회는 별도입니다.',hours:'평일 09:00~15:30 한국 시간에 주문하세요. 장외 예약은 지원하지 않습니다.',security:'주문 대상 종목 또는 금액을 확인하세요.',balance:'토스 계좌의 주문가능금액 또는 수량을 확인하세요.',auth:'토스 키 인증 실패',account:'등록 계좌를 확인할 수 없습니다.',stale:'주문이 변경됐거나 확인 시간이 지났습니다.',denied:'권한·잔액·조회 한도를 확인하세요.',offline:'연결 상태를 확인하세요.',accepted:'토스 접수 완료 · 전량 체결을 자동 확인합니다. 확인이 늦어지면 토스 내역을 확인하세요.',declined:'토스 주문 거절 · 권한과 주문 조건을 확인하세요.',unknown:'결과 미확인 · 재주문하지 말고 토스 주문내역을 확인하세요.'};
  const invoke=async body=>{
    try{const r=await sb.functions.invoke('sss-limit-order',{body});if(!r.error&&r.data?.status)return r.data.status}catch{}
    return body.command==='send'?'unknown':'offline';
@@ -269,7 +269,11 @@ function setupTradeDesk(){
    const status=await invoke({command:'check'});updateBudget();
    msg(feedback[status]||feedback.offline);busy=false;
  };
- el('Reload').onclick=()=>load();
+ el('Reload').onclick=async()=>{
+   if(busy)return;
+   try{await loadLedger();renderMemberCards();needsReload=false;await load()}
+   catch{msg('원장 조회 실패 · 다시 새로고침하세요.')}
+ };
  // Reconcile after connectivity returns. Never replay a submit or approval.
  window.addEventListener('online',()=>{
    if(requestView&&!busy&&!root.querySelector('input:focus,textarea:focus'))load();
@@ -280,18 +284,43 @@ function setupTradeDesk(){
    const b=e.target.closest('[data-order-side]');if(!b||busy)return;
    navigateToAppRoute('members?'+new URLSearchParams({desk:1,member:b.dataset.owner,code:b.dataset.code,side:b.dataset.orderSide}));
  });
- let refreshing=false;
+ let refreshing=false,needsReload=false;
+ const awaitingFill=()=>data?.items?.some(x=>x.state==='approved'&&x.delivery==='accepted');
  async function refreshBadge(){
-   if(!data?.admin||busy||refreshing||document.hidden||window.frameElement?.style.display==='none')return;
+   if(needsReload||!data||busy||refreshing||document.hidden||window.frameElement?.style.display==='none')return;
    refreshing=true;const version=revision;
    try{
      const fresh=await call({});
-     if(version!==revision||busy||!fresh.admin)return;
-     badge(fresh);updateBudget();
+     if(version!==revision||busy)return;
+     const fills=fresh.items.filter(x=>x.state==='filled'&&!data.items.some(y=>y.id===x.id&&y.state==='filled'));
+     if(fills.length){
+       await loadLedger();
+       if(version!==revision||busy)return;
+       // Preserve an unsubmitted draft. Never submit it or silently change its terms.
+       const drafting=requestView&&!el('Form').hidden&&(el('Qty')?.value||el('Price')?.value||el('Query')?.value);
+       if(drafting){
+         needsReload=true;
+         badge(fresh);
+         memberReady=false;
+         el('Submit').disabled=true;
+         msg('체결이 반영됐습니다. 주문 전 목록 새로고침을 눌러 잔액과 수량을 다시 확인하세요.');
+         return;
+       }
+       data=fresh;
+       if(requestView)renderMemberCards();
+       render();
+       msg(fills.map(x=>x.stock+' '+side(x)+' '+fmt(x.qty)+'주 체결').join(' · ')+' · 예수금 반영 완료');
+       window.parent.postMessage('sss-notices',location.origin);
+       return;
+     }
+     badge(fresh);
+     if(fresh.admin&&!awaitingFill())updateBudget();
      if(root.open&&fresh.items.some(x=>x.state==='pending'&&!data.items.some(y=>y.id===x.id)))msg('새 신청이 있습니다. 목록 새로고침을 눌러 확인하세요.');
    }catch{}finally{refreshing=false}
  }
- setInterval(refreshBadge,60000);
+ // Poll only the app ledger, never the brokerage or order endpoint.
+ setInterval(()=>{if(awaitingFill())refreshBadge()},5000);
+ setInterval(()=>{if(!awaitingFill())refreshBadge()},60000);
  document.addEventListener('visibilitychange',refreshBadge);
  return load;
 }

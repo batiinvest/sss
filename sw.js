@@ -1,5 +1,5 @@
 const APP_VERSION = '20261221.8';
-const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-ui662cc99a2271";
+const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-ui1b7e007a528a";
 const STYLE_URL = `./css/style.css?v=${APP_VERSION}`;
 
 const APP_SHELL = [
@@ -168,6 +168,6 @@ self.addEventListener('notificationclick',event=>{
   const url=new URL('app.html',self.registration.scope);
   const kind=event.notification.data?.kind;
   if (/^[a-f0-9-]{36}$/.test(id) && /^[a-z_]{1,24}$/.test(kind)) url.searchParams.set('openedNotice',kind+'.'+id);
-  url.hash=kind==='broadcast'?'home':['study_assigned','study_week','study_three'].includes(kind)?'presentations?view=prepare&schedule='+encodeURIComponent(id):kind==='sync_alert'?'members?reconcile=1':kind==='signup'?'admin':['sync_alert','price_alert'].includes(kind)?'admin?view=history':kind==='study_cancel'?'schedule-calendar':event.notification.data?.study?'schedule-calendar'+(/^[a-f0-9-]{36}$/.test(id)?'?schedule='+id:''):kind==='filled'?'members?view=trades':'members?desk=1'+(/^[a-f0-9-]{36}$/.test(id)?'&notice='+id:'');
+  url.hash=kind==='broadcast'?'home':['study_assigned','study_week','study_three'].includes(kind)?'presentations?view=prepare&schedule='+encodeURIComponent(id):kind==='sync_alert'?'members?reconcile=1':kind==='signup'?'admin':['sync_alert','price_alert'].includes(kind)?'admin?view=history':kind==='study_cancel'?'schedule-calendar':event.notification.data?.study?'schedule-calendar'+(/^[a-f0-9-]{36}$/.test(id)?'?schedule='+id:''):['filled','partial'].includes(kind)?'members?view=trades':'members?desk=1'+(/^[a-f0-9-]{36}$/.test(id)?'&notice='+id:'');
   event.waitUntil(self.clients.openWindow(url.href));
 });

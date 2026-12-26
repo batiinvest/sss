@@ -19,7 +19,7 @@ function setupTradeDesk(){
  const desc=x=>name(x.owner_id)+' · '+x.stock+' ('+x.symbol+') '+side(x)+' '+x.qty+'주 × '+won(x.price)+' = '+won(x.qty*x.price);
  const call=async p=>{const {data,error}=await sb.rpc('sss_trade_desk',{p});if(error)throw error;return data};
  const delivery={sending:'전송 기록 있음 · 토스 확인 필요',accepted:'토스 접수 · 체결 대기',declined:'토스 거절',unknown:'접수 불명 · 재주문 금지'};
- const feedback={setup:'서버 연결 전입니다. 실주문은 비활성 상태입니다.',connected:'계좌 일치 · 조회 성공. ORDER 권한은 토스 설정에서 확인하세요.',ready:'공용 토스증권 계좌 · 국내 지정가 주문',limit:'배정 예수금 또는 매도 가능 수량을 초과했습니다.',pending:'이미 진행 중인 종목입니다.',held:'다른 참여자가 보유한 종목입니다.',quota:'최근 31일의 해당 한도를 모두 사용했습니다. 주문과 수동 조회는 별도입니다.',hours:'평일 09:00~15:30 한국 시간에 주문하세요. 장외 예약은 지원하지 않습니다.',security:'주문 대상 종목 또는 금액을 확인하세요.',balance:'토스 계좌의 주문가능금액 또는 수량을 확인하세요.',auth:'토스 키 인증 실패',account:'등록 계좌를 확인할 수 없습니다.',stale:'주문이 변경됐거나 확인 시간이 지났습니다.',denied:'권한·잔액·조회 한도를 확인하세요.',offline:'연결 상태를 확인하세요.',accepted:'토스 접수 완료 · 전량 체결을 자동 확인합니다. 확인이 늦어지면 토스 내역을 확인하세요.',declined:'토스 주문 거절 · 권한과 주문 조건을 확인하세요.',unknown:'결과 미확인 · 재주문하지 말고 토스 주문내역을 확인하세요.'};
+ const feedback={setup:'서버 연결 전입니다. 실주문은 비활성 상태입니다.',connected:'계좌 일치 · 조회 성공. ORDER 권한은 토스 설정에서 확인하세요.',ready:'공용 토스증권 계좌 · 국내 지정가 주문',limit:'배정 예수금 또는 매도 가능 수량을 초과했습니다.',pending:'이미 진행 중인 종목입니다.',held:'다른 참여자가 보유한 종목입니다.',quota:'최근 31일의 해당 한도를 모두 사용했습니다. 주문과 수동 조회는 별도입니다.',hours:'평일 09:00~15:30 한국 시간에 주문하세요. 장외 예약은 지원하지 않습니다.',security:'주문 대상 종목 또는 금액을 확인하세요.',balance:'토스 계좌의 주문가능금액 또는 수량을 확인하세요.',auth:'토스 키 인증 실패',account:'등록 계좌를 확인할 수 없습니다.',stale:'주문이 변경됐거나 확인 시간이 지났습니다.',denied:'권한·잔액·조회 한도를 확인하세요.',offline:'연결 상태를 확인하세요.',accepted:'토스 접수 완료 · 부분·전량 체결을 자동 확인합니다. 확인이 늦어지면 토스 내역을 확인하세요.',declined:'토스 주문 거절 · 권한과 주문 조건을 확인하세요.',unknown:'결과 미확인 · 재주문하지 말고 토스 주문내역을 확인하세요.'};
  const invoke=async body=>{
    try{const r=await sb.functions.invoke('sss-limit-order',{body});if(!r.error&&r.data?.status)return r.data.status}catch{}
    return body.command==='send'?'unknown':'offline';
@@ -93,8 +93,9 @@ function setupTradeDesk(){
        if(x.owner_id===data.me)controls+=button('cancel',x.id,'신청 취소');
      }
      if(x.state==='approved'&&data.admin)controls='<div class="note">토스 주문 내역을 먼저 확인하세요. 재주문하지 마세요. 주문 취소는 토스에서 직접 하세요.</div><a href="https://www.tossinvest.com/" target="_blank" rel="noopener noreferrer">토스증권 열기 ↗</a>'+button('close',x.id,'미주문·취소 확인 후 종료');
-     return `<div class="ticket" data-state="${escapeHtml(x.state)}" data-notice="${escapeHtml(x.id)}"><div class="order-head"><strong>${escapeHtml(x.stock)} · ${side(x)}</strong><b>${x.state==='filled'?label.filled:!live(x)?label[x.state]:(delivery[x.delivery]||label[x.state])}</b></div>
+     return `<div class="ticket" data-state="${escapeHtml(x.state)}" data-notice="${escapeHtml(x.id)}"><div class="order-head"><strong>${escapeHtml(x.stock)} · ${side(x)}</strong><b>${x.state==='filled'?label.filled:!live(x)?label[x.state]:x.executed>0?'부분 체결':(delivery[x.delivery]||label[x.state])}</b></div>
        <div>${escapeHtml(name(x.owner_id))} · ${x.symbol} · ${fmt(x.qty)}주 × ${won(x.price)} = ${won(x.qty*x.price)}</div>
+       ${x.executed>0?'<div>누적 체결 '+fmt(x.executed)+' / '+fmt(x.qty)+'주 · '+(live(x)?'잔여 ':'미체결 ')+fmt(x.qty-x.executed)+'주 · '+won(x.executed_amount)+'</div>':''}
        <div class="meta">등록 ${fmtTime(x.created_at)}${x.decided_at?' · 처리 '+fmtTime(x.decided_at):''}${x.fill_price?' · 체결가 '+won(x.fill_price):''}</div>${controls}</div>`;
    });
    el('Views').firstElementChild.textContent='진행 중 '+activeCount;
@@ -108,7 +109,7 @@ function setupTradeDesk(){
    const sellable=()=>Math.max(0,Math.floor(Math.min(selected?.quantity||0,Number(selected?._corporatePosition?.tradableQuantity??selected?.quantity??0))));
    const update=()=>{
      const v=val(),buy=el('Side').value==='buy',price=Number(el('Price').value);let qty=Number(el('Qty').value);
-     const held=items.filter(x=>live(x)&&x.side==='buy'&&x.owner_id===owner().id).reduce((n,x)=>n+x.qty*x.price,0);
+     const held=items.filter(x=>live(x)&&x.side==='buy'&&x.owner_id===owner().id).reduce((n,x)=>n+(x.qty-(x.executed||0))*x.price,0);
      const cash=Math.max(0,Math.floor(v.cash-held));
      el('Funds').hidden=!requestView||!Number.isFinite(cash);el('Cash').textContent=won(cash);
      const limit=items.some(x=>live(x)&&x.symbol===selected?.stock_code)?0:sellable();
@@ -293,7 +294,11 @@ function setupTradeDesk(){
    try{
      const fresh=await call({});
      if(version!==revision||busy)return;
-     const fills=fresh.items.filter(x=>x.state==='filled'&&!data.items.some(y=>y.id===x.id&&y.state==='filled'));
+     const fills=fresh.items.filter(x=>{
+       const old=data.items.find(y=>y.id===x.id);
+       return (x.state==='filled'&&old?.state!=='filled')||(x.executed||0)>(old?.executed||0)||
+         (x.state==='closed'&&old?.state==='approved');
+     });
      if(fills.length){
        await loadLedger();
        if(version!==revision||busy)return;
@@ -310,7 +315,7 @@ function setupTradeDesk(){
        data=fresh;
        if(requestView)renderMemberCards();
        render();
-       msg(fills.map(x=>x.stock+' '+side(x)+' '+fmt(x.qty)+'주 체결').join(' · ')+' · 예수금 반영 완료');
+       msg(fills.map(x=>x.stock+' '+side(x)+' '+(x.state==='closed'?'잔여 종료 · ':x.state==='filled'?'전량 체결 · ':'부분 체결 · ')+'누적 '+fmt(x.state==='filled'?x.qty:x.executed||0)+'주').join(' · ')+' · 예수금 반영 완료');
        window.parent.postMessage('sss-notices',location.origin);
        return;
      }

@@ -10,7 +10,7 @@ const api = 'https://xqqrxmxjvvzxcfxmqfks.supabase.co';
 const apikey = readFileSync('js/config.js','utf8').match(/const SUPABASE_ANON\s*=\s*'([^']+)'/)[1];
 const hash = s=>createHash('sha256').update(s).digest('hex');
 const kst = ()=>new Date(Date.now()+9*3600000);
-const open = ()=>kst().getUTCDay()%6!==0 && kst().getUTCHours()*60+kst().getUTCMinutes()>=540 &&
+const open = ()=>kst().getUTCDay()%6!==0 && kst().getUTCHours()*60+kst().getUTCMinutes()>=538 &&
   kst().getUTCHours()*60+kst().getUTCMinutes()<940;
 async function post(path,body,bearer){
   const res=await fetch(api+path,{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),
@@ -57,7 +57,7 @@ function listen(agent,token,seq,probe,signal,until){
       checking=true;
       try{
         ws.send('PING');
-        if(!(await signal('pending')))end();
+        await signal('pending'); // Keep an established account stream across idle periods.
       }catch{end(Error('read'))}finally{checking=false}
     },45000);
     ws.on('open',()=>ws.send(JSON.stringify([{type:'personal:order',codes:[seq]}])));
@@ -74,11 +74,17 @@ function listen(agent,token,seq,probe,signal,until){
           if(probe)end();
         }
         const o=m.data?.order;
-        if(active&&!probe&&m.topic===topic&&m.data.event==='FILL'&&o?.status==='FILLED'&&o.currency==='KRW'&&typeof o.orderId==='string'){
+        if(active&&!probe&&m.topic===topic&&['PARTIAL_FILLED','FILLED','CANCELED','REJECTED','REPLACED'].includes(o?.status)&&o.currency==='KRW'&&typeof o.orderId==='string'){
           const id=hash('SSS:toss:v1:'+o.orderId).slice(0,32);
-          if(seen.has(id))return;
-          seen.add(id);
-          tail=tail.then(()=>signal('fill',id)).catch(()=>end(Error('notify')));
+          const qty=o.execution?.filledQuantity, key=[id,o.status,qty].join(':');
+          if(seen.has(key))return;
+          seen.add(key);
+          tail=tail.then(async()=>{
+            for(const pause of [0,3400,5000,9000,15000]){
+              if(pause)await wait(pause);
+              if(await signal('fill',id,qty,o.status)!==false)break;
+            }
+          }).catch(()=>end(Error('notify')));
         }
       }catch{end(Error('format'))}
     });
@@ -88,21 +94,23 @@ function listen(agent,token,seq,probe,signal,until){
 }
 async function main(){
   const probe=env.MODE==='probe', until=Date.now()+335*60000;
-  if(!probe&&kst().getUTCHours()===8&&kst().getUTCDay()%6!==0){
-    await wait((60-kst().getUTCMinutes())*60000-kst().getUTCSeconds()*1000);
+  if(!probe&&kst().getUTCHours()>=6&&kst().getUTCHours()<9&&kst().getUTCDay()%6!==0){
+    const start=kst();
+    start.setUTCHours(8,58,0,0);
+    await wait(Math.max(0,start.getTime()-kst().getTime()));
   }
   if(!probe&&!open())return;
   const u=new URL(env.FIXIE_URL);
   if(!/^https?:$/.test(u.protocol)||u.username!=='fixie'||!/^[-a-z0-9]+\.usefixie\.com$/i.test(u.hostname))throw Error('proxy');
   u.protocol='https:';u.port='443';
   let session,expiry=0;
-  async function signal(op,key){
+  async function signal(op,key,qty,status){
     if(Date.now()>expiry){
       session=await post('/auth/v1/token?grant_type='+(session?'refresh_token':'password'),session?
         {refresh_token:session.refresh_token}:{email:env.SSS_EMAIL.trim(),password:env.SSS_PASSWORD});
       expiry=Date.now()+(session.expires_in-180)*1000;
     }
-    return post('/rest/v1/rpc/sss_fill_signal',{p:{op,key}},session.access_token);
+    return post('/rest/v1/rpc/sss_fill_signal',{p:{op,key,qty,status}},session.access_token);
   }
   try{
     do{
@@ -114,10 +122,11 @@ async function main(){
           if(!token)throw Error('token');
           const {result}=await broker(agent,token);
           if(result?.length!==1||!Number.isInteger(result[0].accountSeq)||hash(String(result[0].accountNo))!==account)throw Error('account');
-          await listen(agent,token,String(result[0].accountSeq),probe,signal,until);
+          try{await listen(agent,token,String(result[0].accountSeq),probe,signal,until)}
+          catch(e){if(probe)throw e;console.warn('Stream interrupted; waiting for reserved reconnect')}
         }finally{agent.destroy()}
       }else if(probe)throw Error('quota');
-      if(!probe)await wait(25000);
+      if(!probe)await wait(5000);
     }while(!probe&&open()&&Date.now()<until);
   }finally{
     if(session)await post('/auth/v1/logout?scope=local',{},session.access_token).catch(()=>{});

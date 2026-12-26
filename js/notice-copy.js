@@ -19,7 +19,10 @@ const NoticeCopy=(()=>{
   const d=x.detail||{},k=x.kind,lines=(d.body||'').split('\n'),id=encodeURIComponent(x.request_id);
   const row={lines:[],icon:'📢',group:'소식',title:d.title,cta:'',route:'',tone:'info'};
   const add=(value,style='')=>{if(value)row.lines.push([value,style])};
-  if(x.study){
+  if(k==='partial'){
+   row.group='매매';row.icon='📈';row.title=d.title||'부분 체결';
+   lines.forEach(l=>add(l,'key'));row.route='members?view=trades';row.cta='체결 내역 보기';
+  }else if(x.study){
    const prev=d.previous||{},fields=Object.keys(prev),mine=personal.includes(k),cancel=k==='study_cancel';
    const name=x.eventTitle||(x.eventDate?category(x.category):'')||d.title?.replace(/^.*?일정 (등록|변경|취소) · /,'').replace(/^SSS \| /,'')||x.title||category(x.category);
    const day=x.eventDate||x.when_kst?.slice(0,10),clock=x.eventDate?x.eventTime:lines[0]?.match(/\d\d:\d\d/)?.[0];

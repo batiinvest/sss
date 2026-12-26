@@ -9,7 +9,7 @@ on:
         required: true
   schedule:
     # Staggered wake-ups tolerate late runners. Only one listener can run.
-    - cron: '17 15,18,21,23 * * 0-4'
+    - cron: '7 20,21,22,23 * * 0-4'
     - cron: '17 0,2,4,5 * * 1-5'
 permissions:
   contents: read

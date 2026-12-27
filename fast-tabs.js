@@ -68,7 +68,9 @@
       }else next=Math.min(next,item.parkedUntil);
     }
     while(frames.size>(small?2:3)){
-      const [route,item]=frames.entries().next().value;
+      // Keep Home available across investment subviews without raising the mobile budget.
+      const route=[...frames.keys()].find(key=>!small || key!=='index');
+      const item=frames.get(route);
       frames.delete(route);
       item.remove();
     }
@@ -148,7 +150,8 @@
         frames.delete(route);item.remove();
       }
     }
-    if(!routes.has(to))return null;
+    // Settings may park Home but must never be restored as a cached view.
+    if(!routes.has(to) && !(from==='index' && to==='more'))return null;
     const saved=frames.get(to);
     frames.delete(to);
     const doc=frame.contentDocument;

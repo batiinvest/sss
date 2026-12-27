@@ -14,6 +14,16 @@
   const help=s=>'<details class="info-note"><summary>ⓘ 계산 기준</summary>'+esc(s)+'</details>';
   const change=(a,b)=>(b-a)/a*100;
   let history=[],principal=0,compare=false,period='30',allocation=false,selectedKey='',failed=false;
+  // Only presentation preferences, never the amounts or a member identifier.
+  const chartKey='sss.home.chart.v1';
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(chartKey));
+    if(['7','30','90','365','all'].includes(saved?.period))period=saved.period;
+    compare=saved?.compare===true;
+  }catch{}
+  function rememberChart(){
+    try{sessionStorage.setItem(chartKey,JSON.stringify({period,compare}))}catch{}
+  }
   function series(rows,compare,period,today){
     const first=Date.parse(today)-(Number(period)-1)*dayMs;
     const data=rows.filter(d=>finite(d.fund) && (!compare || finite(d.mine)) &&
@@ -120,8 +130,8 @@
     el.innerHTML=tabs(['일별 자산 추이','기간별 자산 증감률 비교'],compare)+
       '<div class="viz-period">'+[['7','7일'],['30','1개월'],['90','3개월'],['365','1년'],['all','전체']].map(([v,s])=>
       '<button type="button" data-days="'+v+'" aria-pressed="'+(period===v)+'">'+s+'</button>').join('')+'</div>';
-    el.querySelectorAll('.viz-tabs button').forEach((b,i)=>b.onclick=()=>{compare=!!i;home();el.querySelectorAll('.viz-tabs button')[i].focus({preventScroll:true})});
-    el.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{period=b.dataset.days;home();el.querySelector('[data-days="'+period+'"]').focus({preventScroll:true})});
+    el.querySelectorAll('.viz-tabs button').forEach((b,i)=>b.onclick=()=>{compare=!!i;rememberChart();home();el.querySelectorAll('.viz-tabs button')[i].focus({preventScroll:true})});
+    el.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{period=b.dataset.days;rememberChart();home();el.querySelector('[data-days="'+period+'"]').focus({preventScroll:true})});
     if(failed||!data.length){
       const status=document.createElement('div');
       el.append(status);

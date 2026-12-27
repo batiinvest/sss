@@ -170,11 +170,11 @@ test('only read-only routes can be retained; mutations evict views',async()=>{
   const a=api.swap(old,'index','members','members.html',false).next;
   const b=api.swap(a,'members','picks','picks.html',false).next;
   api.swap(b,'picks','top-picks','top-picks.html',false);
-  assert.equal(old.removed,true);
-  assert.equal(a.removed,undefined);
+  assert.equal(old.removed,undefined);
+  assert.equal(a.removed,true);
   ctx.now+=120000;
   timer();
-  assert.ok(a.removed && b.removed);
+  assert.ok(old.removed && a.removed && b.removed);
   ctx.now=10;
   const first=api.swap(home,'index','members','members.html',false);
   assert.equal(home.inert,true);
@@ -220,4 +220,25 @@ test('history and display reads exclude financial authority and order RPCs',()=>
     const source=require('./page-source.cjs')(file);
     assert.doesNotMatch(source,/sharedRead[^\n]+(?:sss_trade_desk|sss_toss_money|sss-limit-order)/);
   }
+});
+
+test('mobile Home survives a settings visit but expires and is cleared on writes',async()=>{
+  const {api,ctx}=start();
+  ctx.window.matchMedia=()=>({matches:true});
+  const frame=()=>({validUntil:300010,epoch:api.epoch,contentWindow:{location:{href:'x'},sssResume(){}},
+    style:{},getBoundingClientRect:()=>({width:320,height:568}),
+    classList:{contains:()=>false,add(){}},contentDocument:{querySelectorAll:()=>[],body:{classList:{contains:()=>false}}},
+    removeAttribute(){},remove(){this.removed=true},cloneNode:frame});
+  const home=frame();
+  const settings=api.swap(home,'index','more','more.html',false).next;
+  assert.equal(api.swap(settings,'more','index','index.html',false).next,home);
+  assert.ok(settings.removed);
+  const next=api.swap(home,'index','more','more.html',false).next;
+  ctx.now+=120001;
+  assert.equal(api.swap(next,'more','index','index.html',false),null);
+  assert.ok(home.removed);
+  const other=frame();
+  api.swap(other,'index','more','more.html',false);
+  await api.request('/rest/v1/schedules',{method:'PATCH'});
+  assert.ok(other.removed);
 });

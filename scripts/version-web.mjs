@@ -22,10 +22,13 @@ for(const page of pages){
     .replace(/href="(css\/admin-operations\.css|sss-ui\.css|study-overview\.css)\?v=[\w.-]+"/g,
       (_,file)=>'href="'+file+'?v='+hash(read(file))+'"');
   if(page!=='app.html')update(page,source);
-  else shell=source.replace(/<html lang="ko"(?: data-build="[a-f0-9]+")?>/,'<html lang="ko">');
+  else shell=source.replace(/<html lang="ko"(?: data-build="[a-f0-9]+")?(?: data-release-date="[0-9.]+")?>/,'<html lang="ko">');
   digest.update((page==='app.html'?shell:source).replaceAll('\r\n','\n'));
 }
 const build=digest.digest('hex').slice(0,12);
 if(!shell.includes('<html lang="ko">'))throw Error('App build marker missing');
-update('app.html',shell.replace('<html lang="ko">','<html lang="ko" data-build="'+build+'">'));
+// Rebuilding identical sources keeps their original Korean release date.
+const prior=read('app.html').match(/data-build="([a-f0-9]+)" data-release-date="([0-9.]+)"/);
+const releaseDate=prior?.[1]===build?prior[2]:new Date(Date.now()+9*3600000).toISOString().slice(0,10).replaceAll('-','.');
+update('app.html',shell.replace('<html lang="ko">','<html lang="ko" data-build="'+build+'" data-release-date="'+releaseDate+'">'));
 update('sw.js',read('sw.js').replace(/-notice5-ui[\da-f]+/,'-notice5-ui'+build));

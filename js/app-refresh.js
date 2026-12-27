@@ -177,9 +177,15 @@ async function onFrameReady(event){
   }
   const info = doc.getElementById('refreshInfo');
   if (info) {
-    info.textContent='v'+screenBuild;
+    const releaseDate=document.documentElement?.dataset?.releaseDate;
+    info.textContent='v'+(releaseDate||screenBuild);
+    if(releaseDate){
+      const detail=doc.createElement('small');
+      detail.textContent='빌드 '+screenBuild;
+      info.append(detail);
+    }
     navigator.serviceWorker?.getRegistration().then(reg=>{
-      if(reg?.waiting)info.textContent+=' · 업데이트 대기';
+      if(reg?.waiting)info.append(' · 업데이트 대기');
     }).catch(()=>{});
     const installed=doc.getElementById('installState');
     if(installed)installed.textContent=installedSSS()?'앱 사용 중':'브라우저';

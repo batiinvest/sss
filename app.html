@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-build="a98ef8a08d18" data-release-date="2026.12.27">
+<html lang="ko" data-build="f0b6ea0ca78e" data-release-date="2026.12.27">
 <head>
   <meta charset="UTF-8">
   <link rel="icon" type="image/png" href="assets/sss-b3-180.png">
@@ -137,7 +137,7 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 <link rel="preload" as="script" href="js/app-bootstrap.js?v=3e4e935403f2">
 <link rel="preload" as="script" href="js/app-actions.js?v=a2b7b23c9e3f">
 <link rel="preload" as="script" href="js/app-refresh.js?v=90bf305ebb8c">
-<link rel="preload" as="script" href="js/app-notices.js?v=213135c9de5f">
+<link rel="preload" as="script" href="js/app-notices.js?v=baa5deae3ac1">
 </head>
 <body>
 <style>
@@ -212,6 +212,38 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
     @media(max-width:359px){.mobile-appbar .study-name{font-size:11px}.mobile-appbar .mobile-brand-wrap{gap:3px}}
 @media(max-width:415px){.mobile-appbar .mobile-appbar-actions{gap:2px}.mobile-appbar .mobile-icon-btn,.mobile-appbar .noticeBell{min-width:36px;width:36px;padding:0}.mobile-appbar .mobile-add-btn{padding:0 7px}}
 @media(max-width:359px){.mobile-appbar .mobile-brand-home{width:32px}.mobile-appbar .mobile-appbar-actions{gap:0}.mobile-appbar .mobile-page-title{font-size:12px}}
+#noticePanel .noticeTools{flex-wrap:wrap;gap:3px}
+#noticePanel .noticeTools button,#noticeMore summary{min-width:44px;min-height:44px}
+#noticeMore{position:relative}
+#noticeMore summary{list-style:none;display:grid;place-items:center;cursor:pointer}
+#noticeMore summary::-webkit-details-marker{display:none}
+#noticePanel #noticeClean{position:absolute;right:0;top:100%;z-index:5;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:0 4px 14px #0003;padding:0 12px;white-space:nowrap}
+#noticePanel #noticeSearch{display:block;margin:10px 0 0;width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);font-size:16px}
+#noticePanel #noticeSearch::placeholder{font-size:13px;color:var(--muted);opacity:1}
+#noticePanel #noticeTabs{margin-top:8px}
+#noticePanel #noticeTip{display:flex;align-items:center;justify-content:space-between;background:#5389db14;border-radius:12px;padding:4px 4px 4px 10px;font-size:13px;line-height:1.6}
+#noticeTipText{white-space:pre-line;word-break:keep-all}
+#noticePanel #noticeTip button{flex:none;color:var(--text);background:var(--bg)}
+#noticePanel #noticeSettings summary{cursor:pointer;min-height:44px;padding:12px 0;box-sizing:border-box;color:var(--text);font-size:14px;font-weight:650}
+#noticePanel #noticeSettings section,#noticePanel #noticeSettings>details{border-top:1px solid var(--border);margin-top:12px}
+#noticePanel #noticeQuiet label{display:flex;align-items:center;justify-content:space-between;min-height:44px;color:var(--text);margin:0}
+#noticeQuiet input[type=checkbox]{width:21px;height:21px;appearance:auto;accent-color:#3974c9}
+#noticeQuiet input[type=time]{max-width:60%;width:auto;min-height:44px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;font-size:16px}
+#noticePanel #noticeSave{width:100%;background:#254976;color:white}
+#noticePanel .noticeCard{--accent:#235ba0}
+#noticePanel [data-level="urgent"]{--accent:#af203a}
+#noticePanel [data-level="important"]{--accent:#974500}
+#noticePanel [data-level="fill"]{--accent:#06734a}
+#noticePanel [data-level="news"]{--accent:#805c00}
+.sss-dark #noticePanel .noticeCard{--accent:#96c7ff}
+.sss-dark #noticePanel [data-level="urgent"]{--accent:#ff99a6}
+.sss-dark #noticePanel [data-level="important"]{--accent:#ffb776}
+.sss-dark #noticePanel [data-level="fill"]{--accent:#76e4bb}
+.sss-dark #noticePanel [data-level="news"]{--accent:#ffda81}
+#noticePanel .noticeCard[data-level="past"]{--accent:var(--muted)}
+#noticePanel .noticeCard.fresh{border-left-color:var(--accent)}
+#noticePanel .noticeOpen .noticeMeta{color:var(--accent)}
+@media(max-width:360px){#noticeBody{padding-inline:10px}#noticePanel #noticeTabs{gap:2px}}
 </style>
 <dialog id="noticePanel" aria-labelledby="noticeHeading">
 <header><h2 id="noticeHeading">알림<span id="noticeCount"></span></h2>
@@ -220,10 +252,12 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <div id="noticeBody">
 <div id="noticeLoad"></div>
 <div id="noticeHome">
+<input id="noticeSearch" type="search" autocomplete="off" maxlength="100" aria-label="현재 분류에서 알림 검색" placeholder="현재 분류 검색 · 최근 90일 최신 50건">
 <div id="noticeTabs" role="group" aria-label="알림 분류">
 <button data-filter="all" aria-pressed="true">전체</button><button data-filter="unread">안 읽음</button><button data-filter="study">일정</button><button data-filter="trade">매매</button><button data-filter="news">소식</button>
 </div>
-<div class="noticeTools"><strong id="noticeTotal"></strong><button id="noticePick" hidden>선택</button><button id="noticeRead">모두 읽음</button><button id="noticeClean">전체 정리</button></div>
+<div class="noticeTools"><strong id="noticeTotal"></strong><button id="noticePick" hidden>선택</button><button id="noticeRead">모두 읽음</button><details id="noticeMore" hidden><summary aria-label="목록 더보기">•••</summary><button id="noticeClean">이 기기에서 삭제</button></details></div>
+<div id="noticeTip" hidden><span id="noticeTipText"></span><button id="noticeGot">확인</button></div>
 <div id="noticeBatch" hidden><span id="noticeBatchCount"></span><button id="noticeBatchRead">읽음</button><button id="noticeBatchDelete">삭제</button><button id="noticeBatchCancel">취소</button></div>
 <div id="noticeItems"></div>
 <button id="noticePast">지난 알림 보기</button>
@@ -238,12 +272,24 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <div id="noticeTests"></div>
 <label id="noticePrivacy" hidden style="font-size:13px;line-height:1.6"><input type="checkbox" id="noticeDetail" style="width:auto;vertical-align:middle"> 이 기기에서 상세 알림 받기<br>잠금화면에 이름·종목·거래금액·손익과 일정 장소·발표자가 표시될 수 있습니다.</label>
 <section id="noticeChannels" hidden><h3>받을 알림 선택</h3>
-<p>모든 기기와 알림함에서 새 알림부터 적용됩니다.</p></section>
-<details class="info-note"><summary>알림 보관 기준</summary>
+<p>모든 기기와 알림함에서 새 알림부터 적용됩니다.</p>
+<details id="noticeSchedule" hidden><summary>일정별 알림 시점 선택</summary></details></section>
+<section id="noticeQuiet">
+<h3>방해금지 시간 · 이 기기</h3>
+<p>기기 시간 기준으로 소리와 진동을 끕니다. 알림함에는 계속 기록되며 기기에 따라 화면 알림은 표시될 수 있습니다.</p>
+<label>방해금지 사용<input type="checkbox" id="noticeMute"></label>
+<div id="noticeHours" hidden>
+<label>시작<input type="time" id="noticeFrom" value="22:00"></label>
+<label>종료<input type="time" id="noticeUntil" value="08:00"></label>
+<label>주문 반려 및 시세·연동 오류 예외<input type="checkbox" id="noticeExcept" checked></label>
+</div>
+<button id="noticeSave">방해금지 설정 저장</button>
+</section>
+<details class="info-note"><summary>알림 보관 기준 및 사용법</summary>
 <p>지난 일정은 다음 날부터, 읽은 알림은 3일 후부터 지난 알림에서 볼 수 있습니다. 반려는 7일간, 30일이 지난 미확인 알림도 보관합니다. 진행 중인 주문은 처리까지 유지됩니다. 테스트는 이곳에서만 확인합니다.</p>
-</details>
 <p>오른쪽으로 밀어 읽음 전환 · 길게 눌러 여러 건 선택</p>
 <p>왼쪽으로 밀면 삭제 버튼이 나타나며 절반 이상 밀면 바로 삭제됩니다. 7초 안에 취소할 수 있습니다. 이 기기의 알림만 삭제되고 거래·일정 원본은 유지됩니다.</p>
+</details>
 </div>
 </div>
 <div id="noticeFoot"><div id="noticeUndo" hidden><span id="noticeDeleted" role="status"></span><button type="button" id="noticeRestore">실행 취소</button></div><p role="status" id="noticeStatus"></p><button id="noticeEnable" hidden>이 기기 알림 켜기</button></div>
@@ -489,8 +535,8 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/app-bootstrap.js?v=3e4e935403f2"></script>
 <script src="js/app-actions.js?v=a2b7b23c9e3f"></script>
 <script src="js/app-refresh.js?v=90bf305ebb8c"></script>
-<script src="js/app-notices.js?v=213135c9de5f"></script>
-<script src="js/notice-copy.js?v=0e6390214004"></script>
+<script src="js/app-notices.js?v=baa5deae3ac1"></script>
+<script src="js/notice-copy.js?v=f0f3d9d1f129"></script>
 <script src="js/mobile-actions.js?v=20261219.7"></script>
 <script>initApp();</script>
 </body>

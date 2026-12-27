@@ -28,3 +28,17 @@ test('long announcements expand without truncating the stored body',()=>{
  assert.equal(ui.copy(x).lines[0][0].length,101);ui.toggle('a');
  assert.equal(ui.copy(x).lines[0][0],x.detail.body);ui.clear();
 });
+
+test('priority labels distinguish urgent, important, completed and archived notices',()=>{
+ for(const [kind,value] of Object.entries({rejected:'urgent',study_soon:'important',study_assigned:'important',filled:'fill',partial:'fill',broadcast:'news',study_new:'normal'})){
+  assert.equal(ui.level({kind})[0],value);
+  assert.equal(ui.level({kind,archived:true})[0],'past');
+ }
+});
+test('search includes unexpanded bodies, speaker, event and stock names',()=>{
+ assert.ok(ui.matches({...base,detail:{body:'일정\n장소\n🎤 발표자 홍길동'}},'홍길동 모임'));
+ assert.ok(ui.matches({kind:'broadcast',news:true,detail:{body:'a'.repeat(120)+'마감'}},'마감'));
+ assert.ok(ui.matches({kind:'filled',stock:'TEST 주식'},'test'));
+ assert.equal(ui.matches(base,'없는단어'),false);
+ assert.equal(ui.matches({kind:'broadcast',news:true,eventTitle:'정기 스터디',stock:'ABC'},'스터디'),false);
+});

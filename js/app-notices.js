@@ -24,16 +24,15 @@ function saveNoticeState(){
 function loadNoticeState(){
  try{noticeState=JSON.parse(localStorage.getItem(noticeStore())||'{}')||{}}catch{noticeState={}}
 }
-// Opening the list acknowledges these IDs locally, without changing server read receipts.
-function recordNoticeState(items,viewed){
+// Opening a list is not a read receipt.
+function recordNoticeState(items){
  let changed=false;
  for(const x of items){
    const state=noticeState[x.id]||{};
    const firstRead=x.seen&&!state.read;
-   if(!firstRead&&(!viewed||state.viewed))continue;
+   if(!firstRead)continue;
    const created=Date.parse(x.created);
-   if(firstRead)state.read=inboxData?.items.some(old=>old.id===x.id&&!old.seen)?Date.now():created;
-   if(viewed||x.seen)state.viewed=true;
+   state.read=inboxData?.items.some(old=>old.id===x.id&&!old.seen)?Date.now():created;
    noticeState[x.id]={...state,created};
    changed=true;
  }
@@ -57,6 +56,8 @@ const channelLabels={
 function updateChannels(data){
  const box=noticeEl('Channels');
  box.hidden=!data.preferences;
+ const schedule=noticeEl('Schedule');
+ schedule.hidden=!data.scheduleOptions;
  if(box.hidden)return;
  for(const [key,[title,hint]] of Object.entries(channelLabels)){
    const sub=key.startsWith('study_');
@@ -68,7 +69,8 @@ function updateChannels(data){
      if(sub)row.className='scheduleOption';
      input=document.createElement('input');input.type='checkbox';input.name=key;
      input.setAttribute('aria-label',title);caption.textContent=title;help.textContent=hint;
-     caption.append(help);row.append(caption,input);box.append(row);
+     caption.append(help);row.append(caption,input);
+     if(sub)schedule.append(row);else if(key==='study')schedule.before(row);else box.append(row);
      input.onchange=async()=>{
        const enabled=input.checked;input.dataset.saving='1';input.disabled=true;
        if(key==='study')for(const child of box.querySelectorAll('.scheduleOption input'))child.disabled=true;
@@ -86,23 +88,45 @@ function updateChannels(data){
    }
  }
 }
-function updateNotices(data,viewed=false){
+function noticeQuery(){return (noticeEl('Search').value||'').trim()}
+function visibleNotices(rows){
+ const query=noticeQuery();
+ return NoticePolicy.filter(rows,noticeView).filter(x=>!query||NoticeCopy.matches(x,query));
+}
+function refreshNoticeList(){
+ resetSelection();
+ noticeEl('More').open=false;
+ noticeEl('Body').scrollTop=0;
+ if(inboxData)updateNotices(inboxData);
+}
+noticeEl('Search').oninput=refreshNoticeList;
+noticeEl('Got').onclick=()=>{
+ noticeEl('Tip').hidden=true;
+ try{localStorage.setItem(choiceKey()+':gestures','1')}catch{}
+};
+noticePanel.addEventListener('click',e=>{
+ if(!noticeEl('More').contains(e.target))noticeEl('More').open=false;
+});
+noticePanel.addEventListener('close',()=>{
+ noticeEl('Search').value='';
+ noticeEl('More').open=false;
+});
+function updateNotices(data){
  if(noticeEl('Load')?.querySelector('.view-error'))noticeEl('Load').replaceChildren();
  updateChannels(data);
- recordNoticeState(data.items,viewed);
+ recordNoticeState(data.items);
  inboxData=data;
  const rows=NoticePolicy.group(data.items,noticeState);
  const count=rows.filter(r=>r.unread).length;
- const fresh=rows.filter(r=>r.unread&&!noticeState[r.id]?.viewed).length;
  noticeEl('Count').textContent=count?'안 읽음 '+count:'';
- if(noticeReady)syncNoticeBadge(fresh);
+ if(noticeReady)syncNoticeBadge(count);
  document.querySelectorAll('.noticeBell').forEach(b=>{
-   b.setAttribute('aria-label','일정·매매 알림'+(fresh?' · 새 알림 '+fresh+'건':''));
-   const badge=b.querySelector('b');badge.hidden=!fresh;badge.textContent=fresh||'';
+   b.setAttribute('aria-label','알림'+(count?' · 안 읽음 '+count+'건':''));
+   const badge=b.querySelector('b');badge.hidden=!count;badge.textContent=count||'';
  });
  if(!noticePanel.open)return;
  const list=noticeEl('Items'),past=noticeView==='past';
- const shown=NoticePolicy.filter(rows,noticeView).sort((a,b)=>Number(pinned(b))-Number(pinned(a)));
+ const shown=visibleNotices(rows).sort((a,b)=>Number(pinned(b))-Number(pinned(a)));
  selectionBar(shown);
  const focus=document.activeElement?.dataset?.noticeFocus;
  list.replaceChildren();
@@ -113,10 +137,17 @@ function updateNotices(data,viewed=false){
    b.dataset.label ||= b.textContent;
    b.textContent=b.dataset.label+(unread && kind!=='all'?' '+unread:'');
  }
- noticeEl('Read').hidden=past||(!count&&Number(data.unread)<=rows.filter(x=>!x.seen).length);
- noticeEl('Clean').hidden=!shown.some(x=>!x.live);
- noticeEl('Clean').textContent=noticeView==='all'?'전체 정리':'목록 정리';
- noticeEl('Total').textContent=(past?'지난 알림 ':'현재 ')+shown.length+'건';
+ const searching=!!noticeQuery();
+ const filtered=searching||noticeView!=='all';
+ noticeEl('Read').hidden=past||(filtered?(!data.actionsEnabled||!shown.some(x=>x.unread)):(!count&&Number(data.unread)<=rows.filter(x=>!x.seen).length));
+ noticeEl('Read').textContent=filtered?'목록 읽음':'모두 읽음';
+ noticeEl('More').hidden=!shown.some(x=>!x.live);
+ noticeEl('Clean').textContent='이 기기에서 삭제 · '+shown.filter(x=>!x.live).length+'건';
+ noticeEl('Total').textContent=(searching?'검색 ':past?'지난 알림 ':'알림 ')+shown.length+'건';
+ let learned=false;
+ try{learned=localStorage.getItem(choiceKey()+':gestures')==='1'}catch{}
+ noticeEl('Tip').hidden=learned||!shown.length||searching||past||noticeView!=='all';
+ noticeEl('TipText').textContent='← 삭제'+(data.actionsEnabled?'　읽음 전환 →':'')+'\n길게 눌러 여러 건 선택';
  noticeEl('Past').textContent=past?'최근 알림으로 돌아가기':'지난 알림 보기  '+NoticePolicy.filter(rows,'past').length+'건  ›';
  const extra=Math.max(0,Number(data.unread)-rows.filter(x=>!x.seen).length);
  noticeEl('Limit').textContent='최근 90일 · 최신 50건 기준'+(extra?' · 목록 밖 미확인 '+extra+'건':'');
@@ -131,7 +162,7 @@ function updateNotices(data,viewed=false){
  }
  if(!shown.length){
    const empty=document.createElement('div');empty.className='noticeEmpty';
-   empty.textContent=past?'지난 알림이 없습니다.':noticeView==='unread'?'모든 알림을 확인했습니다.':noticeView==='all'?'확인할 새 알림이 없습니다.':'해당 알림이 없습니다.';
+   empty.textContent=searching?'현재 분류에 검색 결과가 없습니다.':past?'지난 알림이 없습니다.':noticeView==='unread'?'모든 알림을 확인했습니다.':noticeView==='all'?'확인할 새 알림이 없습니다.':'해당 알림이 없습니다.';
    list.append(empty);
  }
  const tests=noticeEl('Tests');tests.replaceChildren();
@@ -273,22 +304,63 @@ function dismissNotices(rows,confirmFirst=true){
  updateNotices(inboxData);
 }
 function showNoticeView(view){
- resetSelection();noticeView=view;noticeEl('Body').scrollTop=0;
- if(inboxData)updateNotices(inboxData);
+ noticeView=view;refreshNoticeList();
 }
 noticeEl('Tabs').onclick=e=>{if(e.target.dataset.filter)showNoticeView(e.target.dataset.filter)};
 noticeEl('Past').onclick=()=>showNoticeView(noticeView==='past'?'all':'past');
 noticeEl('Clean').onclick=()=>{
  if(!inboxData)return;
- const rows=NoticePolicy.filter(NoticePolicy.group(inboxData.items,noticeState),noticeView);
+ noticeEl('More').open=false;
+ const rows=visibleNotices(NoticePolicy.group(inboxData.items,noticeState));
  dismissNotices(rows.filter(x=>!x.live));
- if(rows.some(x=>x.live))note('진행 중인 주문 알림은 전체 정리에서 제외됩니다.');
+ if(rows.some(x=>x.live))note('진행 중인 주문 알림은 목록 삭제에서 제외됩니다.');
+};
+// This schedule belongs to the browser installation, like the push permission.
+async function quietTarget(){
+ const store=await caches.open('sss-notice-preferences');
+ return {store,key:new URL('quiet-hours',location.href).href};
+}
+function displayQuietHours(){
+ noticeEl('Hours').hidden=!noticeEl('Mute').checked;
+}
+noticeEl('Mute').onchange=displayQuietHours;
+async function loadQuietHours(){
+ const save=noticeEl('Save');
+ save.disabled=true;
+ try{
+   const {store,key}=await quietTarget();
+   const response=await store.match(key);
+   const settings=response?await response.json():{};
+   noticeEl('Mute').checked=settings.enabled===true;
+   noticeEl('From').value=settings.from||'22:00';
+   noticeEl('Until').value=settings.until||'08:00';
+   noticeEl('Except').checked=settings.except!==false;
+   displayQuietHours();
+   save.textContent='방해금지 설정 저장';save.disabled=false;
+ }catch{save.textContent='기기 저장소를 사용할 수 없습니다.'}
+}
+noticeEl('Save').onclick=async()=>{
+ const settings={enabled:noticeEl('Mute').checked,from:noticeEl('From').value,
+  until:noticeEl('Until').value,except:noticeEl('Except').checked};
+ if(settings.enabled&&(!settings.from||!settings.until||settings.from===settings.until)){
+   note('서로 다른 시작·종료 시간을 선택해 주세요.');return;
+ }
+ noticeEl('Save').disabled=true;
+ try{
+   const {store,key}=await quietTarget();
+   if(settings.enabled)await store.put(key,new Response(JSON.stringify(settings)));
+   else await store.delete(key);
+   note(settings.enabled?'방해금지 '+settings.from+' ~ '+settings.until+' 저장됨':'방해금지를 껐습니다.');
+ }catch{note('방해금지 저장 실패 · 기기 저장소를 확인하세요.')}
+ finally{noticeEl('Save').disabled=false}
 };
 function showNoticeSettings(show){
+ if(show)void loadQuietHours();
+ else if(noticeSettingsOpen)note('');
  resetSelection();noticeSettingsOpen=show;
  if(!show&&inboxData){
    loadNoticeState();
-   updateNotices(inboxData,true);
+   updateNotices(inboxData);
  }
  noticeEl('Home').hidden=show;noticeEl('Prefs').hidden=show;noticeEl('Settings').hidden=!show;
  noticeEl('Body').scrollTop=0;
@@ -300,13 +372,13 @@ noticeEl('Back').onclick=()=>showNoticeSettings(false);
 noticeEl('Enable').onclick=()=>{showNoticeSettings(true);noticeEl('Toggle').click()};
 
 let noticeRequests=0,noticeRetry=0,noticeFailures=0,noticeQueue=Promise.resolve();
-function noticeFetch(p={},openingId){
+function noticeFetch(p={}){
  noticeRequests++;
- const task=noticeQueue.then(()=>requestInbox(p,openingId));
+ const task=noticeQueue.then(()=>requestInbox(p));
  noticeQueue=task.catch(()=>{});
  return task.finally(()=>noticeRequests--);
 }
-async function requestInbox(p,openingId){
+async function requestInbox(p){
  const seq=++noticeSeq;
  let {data,error}=await sb.rpc('sss_inbox',{p});
  if(error?.code==='PGRST202' && p.action!=='test') ({data,error}=await sb.rpc('sss_notices',{p}));
@@ -320,12 +392,11 @@ async function requestInbox(p,openingId){
    openedNotice=null;
    const clean=new URL(location.href);clean.searchParams.delete('openedNotice');
    history.replaceState(history.state,'',clean);
-   if(match)return requestInbox({action:'read',id:match.id},openingId);
+   if(match)return requestInbox({action:'read',id:match.id});
  }
  if(noticeReady){
    loadNoticeState();
-   const viewed=openingId===noticeLoadId && noticePanel.open && !noticeSettingsOpen;
-   updateNotices(data,viewed);
+   updateNotices(data);
    if(p.action==='read')try{localStorage.setItem('sss-inbox-sync:'+noticeUid,String(Date.now()))}catch{}
  }
  return data;
@@ -384,14 +455,14 @@ function showPushOffer(doc=refreshFrame.contentDocument){
    box=doc.createElement('aside');
    box.id='sssPushOffer';
    box.setAttribute('aria-label','기기 알림 설정');
-   box.innerHTML='<div><strong>체결·일정 알림</strong><p></p></div><div class="offer-buttons"><button type="button" class="btn btn-primary"></button><button type="button" class="btn">나중에</button></div>';
+   box.innerHTML='<div><strong>체결·일정 알림</strong><p></p></div><div class="offer-buttons"><button type="button" class="btn btn-primary"></button><button type="button" class="btn">7일 후 다시</button></div>';
    anchor.before(box);
  }
  const [accept,later]=box.querySelectorAll('button');
  const blocked=permission==='denied',retry=permission==='granted';
  box.querySelector('p').textContent=install?'홈 화면에 앱을 추가한 뒤 알림을 켜세요.':
    blocked?'브라우저나 기기 설정에서 알림을 허용하세요.':
-   retry?'이 기기의 알림 연결을 확인해 주세요.':'이 기기에서도 받을까요?';
+   retry?'이 기기의 알림 연결을 확인해 주세요.':'바로 받아보세요';
  accept.textContent=install?'설치 방법':blocked||retry?'알림 설정':'알림 허용';
  accept.disabled=false;
  accept.onclick=async()=>{
@@ -482,7 +553,7 @@ async function openNotices(settings=false){
  note('');
  SssView.pending(load,'알림 확인 중…');
  try{
-   await noticeFetch({},id);
+   await noticeFetch();
    if(id!==noticeLoadId)return;
    load.replaceChildren();
    await inspectPush(true);
@@ -554,6 +625,11 @@ noticeEl('Test').onclick=async()=>{
 };
 noticeEl('Read').onclick=async()=>{
  if(!inboxData)return;
+ if(noticeQuery()||noticeView!=='all'){
+   const ids=visibleNotices(NoticePolicy.group(inboxData.items,noticeState)).filter(x=>x.unread).map(x=>x.id);
+   if(ids.length&&inboxData.actionsEnabled)await markItems(ids,true);
+   return;
+ }
  if(inboxData.unread>inboxData.items.filter(x=>!x.seen).length&&!confirm('목록에 보이지 않는 알림까지 모두 읽음 처리할까요?'))return;
  try{await noticeFetch({action:'read',id:'all'});note('모든 알림을 읽음 처리했습니다.')}catch{note('읽음 처리 실패 · 다시 시도하세요.')}
 };

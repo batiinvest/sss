@@ -1,5 +1,5 @@
 const APP_VERSION = '20261221.8';
-const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-uia98ef8a08d18";
+const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-uif0b6ea0ca78e";
 const STYLE_URL = `./css/style.css?v=${APP_VERSION}`;
 
 const APP_SHELL = [
@@ -148,6 +148,24 @@ self.addEventListener('message',event=>{
     event.waitUntil(syncBadge(msg.count));
 });
 
+// Web Push requires visible notifications. Quiet hours mute sound and vibration only.
+function isQuietTime(pref,kind,now=new Date()){
+  if(!pref?.enabled)return false;
+  if(pref.except&&['rejected','sync_alert','price_alert'].includes(kind))return false;
+  const {from,until}=pref;
+  const valid=value=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+  if(!valid(from)||!valid(until)||from===until)return false;
+  const time=[now.getHours(),now.getMinutes()].map(v=>String(v).padStart(2,'0')).join(':');
+  return from<until?time>=from&&time<until:time>=from||time<until;
+}
+async function quietOptions(kind){
+  try{
+    const store=await caches.open('sss-notice-preferences');
+    const saved=await store.match(new URL('quiet-hours',self.registration.scope).href);
+    if(saved&&isQuietTime(await saved.json(),kind))return {silent:true};
+  }catch{}
+  return {};
+}
 // Only opted-in devices receive a server-formatted detail.
 self.addEventListener('push',event=>{
   let data={};
@@ -157,8 +175,8 @@ self.addEventListener('push',event=>{
   const body=study?messages[data.kind]:({pending:'새 매매 주문이 있습니다.',approved:'주문 처리가 시작되었습니다. 접수·체결 여부를 확인하세요.',rejected:'신청이 반려되었습니다.',filled:'체결 내역이 확인되었습니다.',closed:'신청이 종료되었습니다.'})[data.kind]||'매매 주문 내역을 확인하세요.';
   const id=/^[a-f0-9-]{36}$/.test(data.request)?data.request:'';
   event.waitUntil(Promise.all([
-    syncBadge(),
-    self.registration.showNotification(data.detail?.title||(study?'SSS · 일정 알림':'SSS · 매매 알림'),{body:data.detail?.body||body,icon:'./assets/sss-b3-180.png',tag:'sss-'+(study?data.kind+'-':'')+id,data:{id,study,kind:data.kind}}),
+    ...(data.kind==='study_test'?[]:[syncBadge()]),
+    quietOptions(data.kind).then(options=>self.registration.showNotification(data.detail?.title||(study?'SSS · 일정 알림':'SSS · 매매 알림'),{...options,body:data.detail?.body||body,icon:'./assets/sss-b3-180.png',tag:'sss-'+(study?data.kind+'-':'')+id,data:{id,study,kind:data.kind}})),
     self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>list.forEach(c=>c.postMessage('sss-notices')))
   ]));
 });

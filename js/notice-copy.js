@@ -103,13 +103,33 @@ const NoticeCopy=(()=>{
    if(idx>=0)slot.textContent='발표 순서 '+(idx+1)+'번째 · '+(roster[idx].topic||roster[idx].stock_code||'주제 미등록');
   }catch{plan=null}
  }
+ function level(x){
+  if(x.archived)return ['past','지난 알림'];
+  if(['rejected','sync_alert','price_alert'].includes(x.kind)||x.delivery==='declined'||x.delivery==='unknown')return ['urgent','확인 필요'];
+  if(personal.includes(x.kind)||['study_soon','study_day','study_cancel','pending','signup'].includes(x.kind))return ['important','중요'];
+  if(x.kind==='filled'||x.kind==='partial')return ['fill',x.kind==='partial'?'부분 체결':'체결 완료'];
+  if(x.kind==='broadcast')return ['news','공지'];
+  return ['normal',''];
+ }
+ function matches(x,query){
+  if(!query)return true;
+  const c=copy(x);
+  const fields=x.study?[x.place,x.eventTitle,x.speaker,x.speakerName,x.when_kst,x.eventDate]:
+   x.news?[]:[x.stock,x.name,x.reason];
+  const text=[c.title,c.group,level(x)[1],...c.lines.map(line=>line[0]),x.detail?.body,x.detail?.title,
+   ...fields].join(' ').normalize('NFC').toLowerCase();
+  return query.normalize('NFC').toLowerCase().split(/\s+/).every(term=>text.includes(term));
+ }
  function render(x,card,b){
   const c=copy(x);
   card.dataset.tone=c.tone;
+  const [priority,label]=level(x);
+  card.dataset.level=priority;
+  const category=label&&label!==c.group?label+' · '+c.group:c.group;
   const line=(tag,value,cls)=>{
    const el=document.createElement(tag);el.className=cls;el.textContent=value;b.append(el);return el;
   };
-  const meta=line('small',(x.unread?'● 안 읽음 · ':'')+c.icon+' '+c.group+' · '+NoticePolicy.elapsed(x.time),'noticeMeta');
+  const meta=line('small',(x.unread?'● 안 읽음 · ':'')+c.icon+' '+category+' · '+NoticePolicy.elapsed(x.time),'noticeMeta');
   meta.title='수신 '+new Date(x.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
   line('strong',c.title,'noticeHeading');
   if(c.speaker)speaker(x,line('span','내 발표 순서와 주제를 확인해 주세요.','noticeLine key'));
@@ -125,5 +145,5 @@ const NoticeCopy=(()=>{
   a.target='_blank';a.rel='noopener noreferrer';a.className='noticeMap';a.textContent='길찾기 ↗';
   a.setAttribute('aria-label',place+' 길찾기');card.append(a);
  }
- return {copy,render,mapLink,clear(){plan=null;expanded.clear()},toggle(id){if(expanded.has(id))expanded.delete(id);else expanded.add(id)}};
+ return {copy,render,level,matches,mapLink,clear(){plan=null;expanded.clear()},toggle(id){if(expanded.has(id))expanded.delete(id);else expanded.add(id)}};
 })();

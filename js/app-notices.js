@@ -345,6 +345,28 @@ function pushAllowed(){
  return !pushNeedsInstall()&&'Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator;
 }
 let pushVerified=false,pushPaused=false;
+const offerKey=()=>choiceKey()+':hideOffer';
+function bindOfferSetting(doc){
+ const button=doc?.getElementById('offerSetting');
+ if(!button||!noticeUid)return;
+ const key=offerKey();
+ try{
+   button.setAttribute('aria-checked',String(localStorage.getItem(key)!=='1'));
+   button.disabled=false;
+ }catch{button.disabled=true;return}
+ button.onclick=()=>{
+   if(key!==offerKey())return;
+   const enable=button.getAttribute('aria-checked')!=='true';
+   try{
+     if(enable){
+       localStorage.removeItem(choiceKey()+':later');
+       localStorage.removeItem(key);
+       pushPaused=false;
+     }else localStorage.setItem(key,'1');
+     button.setAttribute('aria-checked',String(enable));
+   }catch{toast('안내 표시 설정을 저장하지 못했습니다.')}
+ };
+}
 function showPushOffer(doc=refreshFrame.contentDocument){
  const anchor=doc?.getElementById('homeError');
  if(!anchor)return;
@@ -356,7 +378,7 @@ function showPushOffer(doc=refreshFrame.contentDocument){
  const permission=install?'install':Notification.permission;
  if(permission==='granted'&&pushVerified)return;
  try{
-   if(localStorage.getItem(choiceKey())==='off'||Number(localStorage.getItem(choiceKey()+':later'))>Date.now())return;
+   if(localStorage.getItem(offerKey())==='1'||localStorage.getItem(choiceKey())==='off'||Number(localStorage.getItem(choiceKey()+':later'))>Date.now())return;
  }catch{return}
  if(!box){
    box=doc.createElement('aside');
@@ -536,6 +558,7 @@ noticeEl('Read').onclick=async()=>{
  try{await noticeFetch({action:'read',id:'all'});note('모든 알림을 읽음 처리했습니다.')}catch{note('읽음 처리 실패 · 다시 시도하세요.')}
 };
 async function updateDeviceLabel(){
+ bindOfferSetting(refreshFrame.contentDocument);
  const label=refreshFrame.contentDocument?.getElementById('deviceLabel');
  if(!label)return;
  try{
@@ -566,6 +589,11 @@ function startNotices(uid){
  window.addEventListener('storage',e=>{
    if(e.key===noticeStore()&&inboxData){loadNoticeState();updateNotices(inboxData)}
    if(e.key==='sss-inbox-sync:'+uid)noticePoll();
+   if(e.key===offerKey()){
+     if(e.newValue===null)pushPaused=false;
+     bindOfferSetting(refreshFrame.contentDocument);
+     showPushOffer();
+   }
  });
  window.addEventListener('pageshow',noticePoll);
  window.addEventListener('online',()=>{noticeFailures=0;noticePoll();if(!noticeDeviceBusy&&noticeReady&&pushAllowed()&&Notification.permission==='granted')inspectPush(true);updateDeviceLabel()});

@@ -709,3 +709,8 @@ body .investment-tools .info-note[hidden] + #syncDetail{display:none}
  body .investment-tools .member-price-actions:has(.info-note[open]){flex-wrap:wrap!important}
  body .investment-tools #syncDetail{order:4;flex-basis:100%;color:var(--muted)}
 }
+
+#syncDetail .price-stamp{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 8px;line-height:1.65}
+#syncDetail .price-stamp>span{margin-left:auto;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+#syncDetail .price-zone{display:block;text-align:right;font-size:max(13px,.8125rem);line-height:1.5}
+#studyGraph .viz-period+.viz-note{margin:2px 0 6px;font-variant-numeric:tabular-nums}

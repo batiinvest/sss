@@ -15,14 +15,21 @@
   const change=(a,b)=>(b-a)/a*100;
   let history=[],principal=0,compare=false,period='30',allocation=false,selectedKey='',failed=false;
   // Only presentation preferences, never the amounts or a member identifier.
+  let selectedDay; // Unset follows the latest observation.
   const chartKey='sss.home.chart.v1';
   try{
     const saved=JSON.parse(sessionStorage.getItem(chartKey));
     if(['7','30','90','365','all'].includes(saved?.period))period=saved.period;
     compare=saved?.compare===true;
+    if(typeof saved?.selectedDay==='string' && /^\d{4}-\d{2}-\d{2}$/.test(saved.selectedDay))selectedDay=saved.selectedDay;
   }catch{}
   function rememberChart(){
-    try{sessionStorage.setItem(chartKey,JSON.stringify({period,compare}))}catch{}
+    try{sessionStorage.setItem(chartKey,JSON.stringify({period,compare,selectedDay}))}catch{}
+  }
+  function coverage(data,dual){
+    const start=data[0].day,end=data.at(-1).day;
+    const fmt=start.slice(0,4)===end.slice(0,4)?md:day=>day.replaceAll('-','.');
+    return (dual?'공통 기록 ':'실제 기록 ')+data.length+'건 · '+fmt(start)+(start===end?'':' ~ '+fmt(end));
   }
   function series(rows,compare,period,today){
     const first=Date.parse(today)-(Number(period)-1)*dayMs;
@@ -141,7 +148,7 @@
     }
     const base=compare?0:principal>0?principal:null;
     const chart=graph(data,base,compare);
-    el.insertAdjacentHTML('beforeend','<div class="viz-read" aria-live="polite"></div><div class="viz-chart">'+chart.svg+
+    el.insertAdjacentHTML('beforeend',note(coverage(data,compare))+'<div class="viz-read" aria-live="polite"></div><div class="viz-chart">'+chart.svg+
       '<i></i><input type="range" min="0" max="'+(data.length-1)+'" step="1" aria-label="자산 기록 날짜" '+(data.length===1?'disabled':'')+'></div>'+
       (data.length>1?'<div class="record-nav"><button type="button" aria-label="이전 기록">‹ 이전</button><span></span><button type="button" aria-label="다음 기록">다음 ›</button></div>':'')+
       note(compare?'첫 공통 기록 기준 · 입출금 포함 · 점선 0%':'입출금 포함'+(base?' · 점선은 현재 원금 '+won(base):''))+
@@ -155,8 +162,12 @@
       nav.firstElementChild.onclick=()=>select(+slider.value-1);
       nav.lastElementChild.onclick=()=>select(+slider.value+1);
     }
-    function select(i){
+    function select(i,manual=true){
       if(!data[i])return;
+      if(manual){
+        const day=i===data.length-1?undefined:data[i].day;
+        if(day!==selectedDay){selectedDay=day;rememberChart()}
+      }
       const d=data[i],diff=d.a-data[0].a;
       const stamp=new Date(Date.parse(d.recorded_at)+32400000);
       const time=finite(+stamp)?stamp.toISOString().slice(11,16):'';
@@ -172,7 +183,7 @@
         marker.style.setProperty('--current-b',chart.y(d.b)/114*100+'%');
       }
       if(nav){
-        nav.querySelector('span').textContent=md(data[0].day)+' – '+md(data.at(-1).day)+' · '+(i+1)+'/'+data.length;
+        nav.querySelector('span').textContent=(i+1)+' / '+data.length;
         nav.firstElementChild.disabled=i===0;
         nav.lastElementChild.disabled=i===data.length-1;
       }
@@ -187,7 +198,8 @@
     }
     slider.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();slider.focus({preventScroll:true});slider.setPointerCapture(e.pointerId);pointer(e)};
     slider.onpointermove=e=>{if(slider.hasPointerCapture(e.pointerId))pointer(e)};
-    select(data.length-1);
+    const restored=data.findIndex(row=>row.day===selectedDay);
+    select(restored<0?data.length-1:restored,false);
   }
   function bar(value,max){
     if(!finite(value))return '';

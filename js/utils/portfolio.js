@@ -376,23 +376,27 @@ function portfolioHoldingRows(snapshot, members = []) {
   }));
 }
 
-function portfolioPriceAsOf(positions = [], priceMap = {}) {
-  if (!positions.length) return '보유 내역 없음';
+function portfolioPriceTimes(positions = [], priceMap = {}) {
   const timestamps = positions.map(position => {
     const entry = priceMap[position.stock_code];
     return Date.parse(entry?.updatedAt || entry?.updated_at || '');
   });
   const valid = timestamps.filter(Number.isFinite);
-  if (!valid.length) return '가격 기준 시각 확인 불가';
+  if (!valid.length) return {times:[],partial:false};
   const format = value => new Date(value).toLocaleString('ko-KR', {
     timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hour12: false,
   });
   const oldest = Math.min(...valid);
   const newest = Math.max(...valid);
-  return '가격 기준 ' + format(oldest) +
-    (newest !== oldest ? ' ~ ' + format(newest) : '') + ' (한국시간)' +
-    (valid.length !== positions.length ? ' · 일부 기준 시각 미확인' : '');
+  return {times:oldest===newest?[format(oldest)]:[format(oldest),format(newest)],partial:valid.length!==positions.length};
+}
+
+function portfolioPriceAsOf(positions = [], priceMap = {}) {
+  if (!positions.length) return '보유 내역 없음';
+  const {times,partial}=portfolioPriceTimes(positions,priceMap);
+  if(!times.length)return '가격 기준 시각 확인 불가';
+  return '가격 기준 '+times.join(' ~ ')+' (한국시간)'+(partial?' · 일부 기준 시각 미확인':'');
 }
 
 function sortPortfolioHoldings(rows, key = 'currentValue', direction = 'desc') {

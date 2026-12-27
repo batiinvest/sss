@@ -133,9 +133,28 @@ const SssPerformance=(()=>{
       const warning=quoteWarning(positions,prices);
       const toss=money?.unavailable?'조회 실패':freshness(checked,'toss');
       const date=Date.parse(checked);
-      const label=Number.isFinite(date)?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(date):'';
+      const label=Number.isFinite(date)?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(date):'';
       const detail=document.getElementById('syncDetail');
-      if(detail)detail.textContent=[positions.length?portfolioPriceAsOf(positions,prices):'',label?'토스 '+label:''].filter(Boolean).join(' · ');
+      if(detail){
+        const {times,partial}=portfolioPriceTimes(positions,prices);
+        const row=(name,value)=>{
+          const line=document.createElement('span'),stamp=document.createElement('span');
+          line.className='price-stamp';
+          stamp.textContent=value;
+          line.append(name,stamp);
+          return line;
+        };
+        const lines=[];
+        if(positions.length){
+          lines.push(row('가격 기준',times[0]||'시각 확인 불가'));
+          if(times.length>1)lines.push(row('~',times[1]));
+        }
+        lines.push(row('토스 연동',money?.unavailable?'조회 실패':label||'시각 확인 불가'));
+        const note=document.createElement('span');
+        note.className='price-zone';
+        note.textContent=(partial?'일부 기준 시각 미확인 · ':'')+'한국 시간';
+        detail.replaceChildren(...lines,note);
+      }
       el.textContent=[warning,toss?'토스 '+toss:''].filter(Boolean).join(' · ');
       el.hidden=!el.textContent;
       el.classList.toggle('delayed',!el.hidden);

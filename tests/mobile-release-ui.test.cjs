@@ -65,3 +65,48 @@ test('home and calendar use the same rotation label when waiting for a date',()=
     assert.match(source,/날짜 미정/);
   }
 });
+test('a chosen day survives changed row indexes, a reload and a temporary gap',()=>{
+  let saved=JSON.stringify({period:'all',compare:false});
+  const rows=['2025-12-31','2026-01-02','2026-01-04','2026-01-05','2026-01-06']
+    .map((day,i)=>({day,fund:100+i,mine:i===1?null:100}));
+  function open(){
+    const slider={setAttribute(){}},readout={},nav={firstElementChild:{},lastElementChild:{},querySelector:()=>({})};
+    const nodes={'input':slider,'.viz-read':readout,'.record-nav':nav,'.viz-chart i':{style:{setProperty(){}}}};
+    const panel={querySelectorAll:()=>[],querySelector:s=>nodes[s],insertAdjacentHTML(_,html){this.chart=html}};
+    const ctx={sessionStorage:{getItem:()=>saved,setItem:(_,v)=>saved=v},document:{getElementById:id=>id==='studyGraph'?panel:null}};
+    vm.runInNewContext(read('study-charts.js'),ctx);
+    return {draw:data=>ctx.SssCharts.update(data,false),slider,readout,nav,panel};
+  }
+  const initial=open();
+  initial.draw(rows.slice(1,3));
+  initial.nav.firstElementChild.onclick();
+  assert.equal(JSON.parse(saved).selectedDay,'2026-01-02');
+  initial.draw(rows.slice(0,4));
+  assert.match(initial.readout.innerHTML,/2026.01.02/);
+  assert.ok(initial.panel.chart.includes('실제 기록 4건 · 2025.12.31 ~ 2026.01.05'));
+  const restored=open();
+  restored.draw(rows.slice(2,4));
+  assert.match(restored.readout.innerHTML,/2026.01.05/);
+  restored.draw(rows.slice(0,4));
+  assert.equal(restored.slider.value,1);
+  restored.slider.value=3;restored.slider.oninput();
+  restored.draw(rows);
+  assert.equal(restored.slider.value,4);
+  saved=JSON.stringify({period:'all',compare:true});
+  const dual=open();
+  dual.draw(rows);
+  assert.ok(dual.panel.chart.includes('공통 기록 4건'));
+});
+test('quote details preserve mixed timestamps and a partial data warning',()=>{
+  const detail={replaceChildren(...rows){this.rows=rows}};
+  const ctx={clearInterval(){},setInterval(){},document:{getElementById:()=>detail,createElement:()=>({append(...parts){this.parts=parts}})}};
+  vm.runInNewContext(read('js/utils/portfolio.js')+'\n'+read('invest.js'),ctx);
+  ctx.SssPerformance.status({classList:{toggle(){}}},['A','B','C'].map(stock_code=>({stock_code})),
+    {A:{price:100,updatedAt:'2026-12-01T01:00Z'},B:{price:101,updatedAt:'2026-12-02T02:00Z'}},{checked:'2026-12-02T03:00Z'});
+  assert.equal(detail.rows[0].parts[0],'가격 기준');
+  assert.match(detail.rows[0].parts[1].textContent,/10:00/);
+  assert.match(detail.rows[1].parts[1].textContent,/11:00/);
+  assert.equal(detail.rows[2].parts[0],'토스 연동');
+  assert.match(detail.rows[2].parts[1].textContent,/12:00/);
+  assert.match(detail.rows[3].textContent,/일부 기준 시각 미확인/);
+});

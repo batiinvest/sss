@@ -9,7 +9,7 @@ const adminMenu = new URLSearchParams(location.search).get('section') === 'admin
 if(window===window.parent)location.replace('app.html#more'+(adminMenu?'?section=admin':''));
 </script>
 <link rel="stylesheet" href="css/style.css?v=20261221.8">
-<link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=ab0784328131">
+<link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=c0f6e986cfda">
 <link id="appearance" rel="stylesheet" href="appearance.css?v=20261221.6">
 <style>
 body.menu-page{display:block;overflow:auto;background:var(--bg);color:var(--text);height:auto}
@@ -38,8 +38,10 @@ body.menu-page{display:block;overflow:auto;background:var(--bg);color:var(--text
 .menu-page button small:not(.identity small),.build span{margin-left:auto}
 .menu-page button:is([data-action=notices],[data-action=mypage])::after{margin-left:0}
 .build{display:flex;align-items:center;border-top:1px solid var(--border);padding:13px 0 13px 33px}
-.menu-page [data-mask] i{margin-left:auto;background:#7989a2;border-radius:18px;width:42px;padding:3px;box-sizing:border-box}
-.menu-page [data-mask] i::before{content:"";display:block;width:19px;height:19px;background:white;border-radius:50%}
+.menu-page :is([data-mask],#offerSetting) i{margin-left:auto;background:#7989a2;border-radius:18px;width:42px;padding:3px;box-sizing:border-box}
+.menu-page :is([data-mask],#offerSetting) i::before{content:"";display:block;width:19px;height:19px;background:white;border-radius:50%}
+#offerSetting i{flex:none}
+#offerSetting small{display:block;margin:3px 0 0;color:var(--muted);font-weight:400;line-height:1.4;word-break:keep-all}
 .menu-page [aria-checked=true] i{background:#2470cf}
 .menu-page [aria-checked=true] i::before{transform:translateX(17px)}
 main:is(:has(#settingsName),.adminMenu){padding-top:15px}
@@ -125,6 +127,10 @@ main:is(:has(#settingsName),.adminMenu){padding-top:15px}
   </div></section>
   <section><h2>앱 설정</h2><div class="links">
     <button type="button" data-action="notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 21h4"/></svg><span>알림 설정</span><small id="deviceLabel">확인 중</small></button>
+    <button type="button" id="offerSetting" role="switch" aria-checked="true" aria-labelledby="offerTitle" aria-describedby="offerHelp" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h10M7 14h6"/></svg>
+      <span><span id="offerTitle">홈 알림 안내 표시</span><small id="offerHelp">알림 수신 설정은 그대로 유지됩니다.</small></span><i aria-hidden="true"></i>
+    </button>
     <div class="modeBox" role="group" aria-labelledby="modeTitle">
       <div id="modeTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>화면 모드</div>
       <div class="choices">

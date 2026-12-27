@@ -219,5 +219,5 @@
     function stop(){observer.disconnect();clearTimeout(timer)}
     observer.observe(row);
   }
-  window.SssRuntime={diagnostics:()=>failures.map(row=>({...row})),read,clear,identify,request,swap,measureHoldings,get epoch(){return generation}};
+  window.SssRuntime={diagnostics:()=>failures.map(row=>({...row})),read,clear,clearReads:()=>reads.clear(),identify,request,swap,measureHoldings,get epoch(){return generation}};
 })();

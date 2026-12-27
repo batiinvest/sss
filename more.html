@@ -86,6 +86,7 @@ main:is(:has(#settingsName),.adminMenu){padding-top:15px}
 }
  </style>
 <link rel="stylesheet" href="css/admin-operations.css?v=1c7f46385fc2">
+<link rel="stylesheet" href="css/refresh-controls.css?v=1">
 </head>
 <body class="menu-page">
 <template id="adminLinks">
@@ -156,7 +157,7 @@ main:is(:has(#settingsName),.adminMenu){padding-top:15px}
       </ol>
     </details>
     <button type="button" data-action="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M4 12v9h16v-9"/></svg><span>앱 설치 및 공유</span><small id="installState"></small></button>
-    <button type="button" data-action="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-6v6h6"/></svg><span>앱 새로고침</span><small id="lastRefresh"></small></button>
+    <button type="button" data-action="refresh"><span>앱 새로고침</span><small id="lastRefresh"></small></button>
     <div class="build">앱 버전<span id="refreshInfo"></span></div>
   </div></section>
   <button type="button" data-action="logout">로그아웃</button>

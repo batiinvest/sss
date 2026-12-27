@@ -212,6 +212,7 @@ function setupTradeDesk(){
      if(p.action)msg('처리 중…');
      else SssView.pending(el('Msg'),'주문 정보 확인 중…');
    }
+   if(p.action)document.sssOrderPending=true;
    try{data=await call(p);let status='';
      if(!p.action&&requestView){
        memberReady=false;
@@ -230,7 +231,10 @@ function setupTradeDesk(){
      return false;
    }finally{
      busy=false;
-     if(p.action)window.parent.postMessage('sss-notices',location.origin);
+     if(p.action){
+       document.sssOrderPending=false;
+       window.parent.postMessage('sss-notices',location.origin);
+     }
    }
    if(initialRoute && fundParams.get('desk')==='1' && !fundParams.has('side') && data){
      initialRoute=false;
@@ -254,9 +258,15 @@ function setupTradeDesk(){
    const t=order.terms;
    if(busy||!confirm('실제 공용 토스증권 계좌 · 국내 지정가 주문\n'+desc({...t,owner_id:t.owner,symbol:t.code})+'\n수수료·세금 별도. 확인을 누르면 즉시 실제 주문을 전송합니다.'))return;
    busy=true;button.disabled=true;msg('토스 전송 중 · 다시 누르지 마세요.');
-   const status=await invoke({...order,command:'send',confirmedAt:new Date().toISOString(),confirm:'SUBMIT_LIMIT_ORDER'});
-   try{data=await call({});render()}catch{memberReady=false;el('Funds').hidden=true}
-   msg(feedback[status]||feedback.unknown);busy=false;
+   document.sssOrderPending=true;
+   try{
+     const status=await invoke({...order,command:'send',confirmedAt:new Date().toISOString(),confirm:'SUBMIT_LIMIT_ORDER'});
+     try{data=await call({});render()}catch{memberReady=false;el('Funds').hidden=true}
+     msg(feedback[status]||feedback.unknown);
+   }finally{
+     document.sssOrderPending=false;
+     busy=false;
+   }
    window.parent.postMessage('sss-notices',location.origin);
  }
  el('List').onclick=async e=>{
@@ -271,10 +281,17 @@ function setupTradeDesk(){
    const status=await invoke({command:'check'});updateBudget();
    msg(feedback[status]||feedback.offline);busy=false;
  };
- el('Reload').onclick=async()=>{
-   if(busy)return;
-   try{await loadLedger();renderMemberCards();needsReload=false;await load()}
-   catch{msg('원장 조회 실패 · 다시 새로고침하세요.')}
+ const reloadButton=el('Reload');
+ reloadButton.onclick=async()=>{
+   if(busy||reloadButton.disabled)return;
+   reloadButton.disabled=true;
+   try{
+     await loadLedger();
+     renderMemberCards();
+     needsReload=false;
+     if(await load()!==false)toast('목록 새로고침 완료');
+   }catch{msg('원장 조회 실패 · 다시 새로고침하세요.')}
+   finally{reloadButton.disabled=false}
  };
  // Reconcile after connectivity returns. Never replay a submit or approval.
  window.addEventListener('online',()=>{

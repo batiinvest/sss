@@ -121,6 +121,8 @@ function loadPage(route, options = {}) {
   }
 
   const previousRoute=currentRoute;
+  if(parsed.page==='more'&&currentPage!=='more'&&typeof saveBeforeSettings==='function')
+    saveBeforeSettings(frame.contentDocument);
   const menuNavigation = currentPage === 'more' || parsed.page === 'more';
   currentPage = parsed.page;
   currentRoute = parsed.route;

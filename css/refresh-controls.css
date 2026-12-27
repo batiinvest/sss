@@ -1,0 +1,18 @@
+/* Keep the icon and tap area stable throughout a read. */
+body :is(#priceRefreshBtn,#memberPriceRefreshBtn,#tossRefreshButton,#deskReload,#dispatchRefresh,button[data-action="refresh"]){
+  min-height:44px;min-width:44px;
+}
+body :is(#priceRefreshBtn,#memberPriceRefreshBtn,#tossRefreshButton,#deskReload,#dispatchRefresh,button[data-action="refresh"])::before{
+  content:"";display:inline-block;vertical-align:middle;flex:none;width:17px;height:17px;
+  background:currentColor;border-radius:0;margin-right:5px;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10a8.5 8.5 0 1 0 0 5M20 4v6h-6'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+body :is(#priceRefreshBtn,#memberPriceRefreshBtn,#tossRefreshButton,#deskReload,#dispatchRefresh,button[data-action="refresh"]):is([aria-busy="true"],:disabled)::before{
+  animation:sss-refresh-spin .85s linear infinite;
+}
+body.menu-page button[data-action="refresh"]::before{width:20px;height:20px;margin:0}
+@keyframes sss-refresh-spin{to{transform:rotate(360deg)}}
+@media(max-width:768px){body #portfolioOverview #priceRefreshBtn::before{margin:0}}
+@media(prefers-reduced-motion:reduce){
+  body :is(#priceRefreshBtn,#memberPriceRefreshBtn,#tossRefreshButton,#deskReload,#dispatchRefresh,button[data-action="refresh"])::before{animation:none!important}
+}

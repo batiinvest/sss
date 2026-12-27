@@ -259,7 +259,7 @@ async function refreshMemberPrices(options = {}) {
     document.sssPriceLoading = false;
     button.classList.remove('sss-busy');
     button.disabled = false;
-    button.textContent = '↻ 새로고침';
+    button.textContent = '시세 조회';
   }
 }
 
@@ -279,6 +279,14 @@ function toggleHistory(memberId) {
   }
 }
 
+// Only the expanded read-only card, never the order form.
+globalThis.sssMemberView=()=>!requestView&&expandedId?{id:expandedId,history:historyOpen===expandedId}:null;
+globalThis.sssRestoreMember=state=>{
+  if(requestView||!members.some(m=>String(m.id)===state.id))return;
+  expandedId=state.id;
+  historyOpen=state.history?state.id:null;
+  renderMemberCards();
+};
 document.sssInitialLoad = init().catch(()=>{
   SssView.failure(document.getElementById('memberDeskError'),'장부를 불러오지 못했습니다.',()=>location.reload());
   document.getElementById('memberPriceStatus').textContent='조회 실패';

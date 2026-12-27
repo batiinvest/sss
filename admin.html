@@ -31,6 +31,7 @@
 }
 </style>
 <link rel="stylesheet" href="css/admin-operations.css?v=1c7f46385fc2">
+<link rel="stylesheet" href="css/refresh-controls.css?v=1">
 </head>
 <body>
 
@@ -250,7 +251,7 @@ function setupNoticeDesk(){
    }finally{button.disabled=false;problems.disabled=false}
  }
  get('noticeDesk').hidden=false;
- get('dispatchRefresh').onclick=refresh;
+ get('dispatchRefresh').onclick=async()=>{if(await refresh()!==false)toast('내역 새로고침 완료')};
  form.onsubmit=async e=>{
    e.preventDefault();
    const title=get('announceTitle').value.trim(),body=get('announceBody').value.trim(),button=form.querySelector('button');

@@ -28,7 +28,11 @@ function setupTossRefresh() {
         status.textContent='요청 대기 중 · 서버 연결 후 처리됩니다.';
         return;
       }
-      if (request || queued || (stampSeen && stampSeen!==data.checked_at)) await reloadHomeDashboard();
+      if (request || queued || (stampSeen && stampSeen!==data.checked_at)) {
+        const ok=await reloadHomeDashboard();
+        if(ok===false)throw Error('refresh failed');
+        if(request)globalThis.toast?.('매매내역 갱신 완료');
+      }
       stampSeen=data.checked_at;
       const stamp=new Date(data.checked_at).toLocaleString('ko-KR',{
         timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'

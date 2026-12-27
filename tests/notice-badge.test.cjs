@@ -101,3 +101,56 @@ test('search scopes read and delete to matching visible rows without clearing th
  assert.equal(node('noticeTip').hidden,true);
  assert.equal(node('noticeTotal').textContent,'알림 2건');
 });
+
+test('pinned first, unread next, then read with stable order and matched category totals',async()=>{
+ const {ctx,node,deliver}=inbox();
+ const tabs=['all','unread','study','trade','news'].map(filter=>({dataset:{filter},textContent:filter,setAttribute(){}}));
+ node('noticeTabs').children=tabs;
+ ctx.pinned=x=>x.id==='pin';
+ await deliver('read','unread','pin','old');
+ await ctx.openNotices();
+ vm.runInContext(`
+   inboxData.items.forEach(x=>{
+    x.seen=x.id!=='unread';
+    x.detail={title:x.id==='read'?'다른 내용':'공지 검색'};
+    if(x.id==='old')x.created=new Date(Date.now()-35*86400000).toISOString();
+   });
+   updateNotices(inboxData);
+ `,ctx);
+ const order=()=>node('noticeItems').children.filter(x=>x.id).map(x=>x.id);
+ assert.deepEqual(order(),['pin','unread','read']);
+ node('noticeSearch').value='검색';node('noticeSearch').oninput();
+ assert.deepEqual(order(),['pin','unread']);
+ assert.deepEqual(tabs.map(t=>t.textContent),['all 2','unread 1','study 0','trade 0','news 2']);
+ assert.match(node('noticePast').textContent,/1건/);
+ node('noticeSearch').value='없음';node('noticeSearch').oninput();
+ assert.equal(node('noticeClear').hidden,false);
+ assert.match(node('noticePast').textContent,/0건/);
+ assert.equal(node('noticeCount').textContent,'안 읽음 1');
+ node('noticeClear').onclick();
+ assert.deepEqual(order(),['pin','unread','read']);
+});
+test('device quiet changes persist automatically and roll back on invalid times or failed saves',async()=>{
+ const {ctx,node}=inbox();
+ let saved,fail=false;
+ ctx.Response=Response;
+ ctx.caches={open:async()=>({match:async()=>saved&&{json:async()=>saved},
+  put:async(key,response)=>{if(fail)throw Error();saved=await response.json()}})};
+ await ctx.loadQuietHours();
+ const change=async(name,key,value)=>{const el=node('notice'+name);el[key]=value;await el.onchange()};
+ await change('Mute','checked',true);
+ await change('From','value','23:15');
+ await change('Except','checked',false);
+ assert.deepEqual(saved,{enabled:true,from:'23:15',until:'08:00',except:false});
+ await change('Until','value','23:15');
+ assert.equal(node('noticeUntil').value,'08:00');
+ fail=true;
+ await change('Mute','checked',false);
+ assert.equal(node('noticeMute').checked,true);
+ assert.match(node('noticeStatus').textContent,/복원/);
+ fail=false;
+ await change('Mute','checked',false);
+ await ctx.loadQuietHours();
+ assert.equal(node('noticeMute').checked,false);
+ assert.equal(node('noticeFrom').value,'23:15');
+});

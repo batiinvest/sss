@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-build="f0b6ea0ca78e" data-release-date="2026.12.27">
+<html lang="ko" data-build="8fcbc4e032f6" data-release-date="2026.12.27">
 <head>
   <meta charset="UTF-8">
   <link rel="icon" type="image/png" href="assets/sss-b3-180.png">
@@ -137,7 +137,7 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 <link rel="preload" as="script" href="js/app-bootstrap.js?v=3e4e935403f2">
 <link rel="preload" as="script" href="js/app-actions.js?v=a2b7b23c9e3f">
 <link rel="preload" as="script" href="js/app-refresh.js?v=90bf305ebb8c">
-<link rel="preload" as="script" href="js/app-notices.js?v=baa5deae3ac1">
+<link rel="preload" as="script" href="js/app-notices.js?v=dcafd471a1a0">
 </head>
 <body>
 <style>
@@ -229,7 +229,27 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 #noticePanel #noticeQuiet label{display:flex;align-items:center;justify-content:space-between;min-height:44px;color:var(--text);margin:0}
 #noticeQuiet input[type=checkbox]{width:21px;height:21px;appearance:auto;accent-color:#3974c9}
 #noticeQuiet input[type=time]{max-width:60%;width:auto;min-height:44px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;font-size:16px}
-#noticePanel #noticeSave{width:100%;background:#254976;color:white}
+#noticePanel #noticeApplied{color:var(--text);font-weight:600}
+#noticePanel #noticeFind[aria-expanded=true]{color:#ffda81;background:#ffffff14}
+#noticePanel .noticeMeta svg,#noticePanel .noticeDue svg{width:17px;height:17px;vertical-align:-4px;margin-right:4px}
+#noticePanel #noticeClear{display:block;margin:0 auto 12px;background:#254976;color:white}
+#noticePanel #noticeTip{gap:4px;padding:0 3px 0 9px}
+#noticePanel #noticeTip button{background:transparent;padding:0 6px;min-width:44px}
+#noticePanel[data-compact="yes"] #noticeEnable{width:auto;display:block;margin:0 auto 4px;padding-inline:16px;font-size:13px}
+#noticePanel #noticeUndo:not([hidden])~#noticeEnable{display:none}
+#noticePanel #noticeTabs button{word-break:keep-all}
+@media(max-width:360px),(max-height:650px){
+ #noticePanel{max-height:94dvh;width:96vw;max-width:96vw}
+ #noticePanel header{padding:4px 5px 4px 12px;gap:2px}
+ #noticePanel #noticeTabs{margin-top:4px}
+ #noticePanel .noticeGroup{margin:2px 0 4px}
+ #noticePanel #noticeEnable{margin-bottom:5px}
+ #noticePanel #noticeTip{font-size:12px}
+ #noticePanel .noticeOpen{padding:10px 0 10px 10px}
+ #noticePanel .noticeOpen .noticeLine{margin-top:2px}
+ #noticePanel .noticeCTA{margin-top:6px}
+ #noticePanel #noticeCount{margin-left:6px;font-size:12px}
+}
 #noticePanel .noticeCard{--accent:#235ba0}
 #noticePanel [data-level="urgent"]{--accent:#af203a}
 #noticePanel [data-level="important"]{--accent:#974500}
@@ -247,12 +267,13 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 </style>
 <dialog id="noticePanel" aria-labelledby="noticeHeading">
 <header><h2 id="noticeHeading">알림<span id="noticeCount"></span></h2>
+<button type="button" id="noticeFind" aria-label="알림 검색" aria-expanded="false" aria-controls="noticeSearch"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
 <button type="button" id="noticePrefs" aria-label="알림 설정" title="알림 설정"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
 <button type="button" onclick="noticePanel.close()" aria-label="알림 닫기">×</button></header>
 <div id="noticeBody">
 <div id="noticeLoad"></div>
 <div id="noticeHome">
-<input id="noticeSearch" type="search" autocomplete="off" maxlength="100" aria-label="현재 분류에서 알림 검색" placeholder="현재 분류 검색 · 최근 90일 최신 50건">
+<input id="noticeSearch" hidden type="search" autocomplete="off" maxlength="100" aria-label="알림 검색어" placeholder="최근 90일 최신 50건 검색">
 <div id="noticeTabs" role="group" aria-label="알림 분류">
 <button data-filter="all" aria-pressed="true">전체</button><button data-filter="unread">안 읽음</button><button data-filter="study">일정</button><button data-filter="trade">매매</button><button data-filter="news">소식</button>
 </div>
@@ -260,6 +281,7 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <div id="noticeTip" hidden><span id="noticeTipText"></span><button id="noticeGot">확인</button></div>
 <div id="noticeBatch" hidden><span id="noticeBatchCount"></span><button id="noticeBatchRead">읽음</button><button id="noticeBatchDelete">삭제</button><button id="noticeBatchCancel">취소</button></div>
 <div id="noticeItems"></div>
+<button id="noticeClear" hidden>검색어 지우기</button>
 <button id="noticePast">지난 알림 보기</button>
 <p id="noticeLimit"></p>
 </div>
@@ -276,14 +298,14 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <details id="noticeSchedule" hidden><summary>일정별 알림 시점 선택</summary></details></section>
 <section id="noticeQuiet">
 <h3>방해금지 시간 · 이 기기</h3>
-<p>기기 시간 기준으로 소리와 진동을 끕니다. 알림함에는 계속 기록되며 기기에 따라 화면 알림은 표시될 수 있습니다.</p>
+<p>변경하면 자동 저장됩니다. 기기 시간 기준으로 소리와 진동을 끕니다. 알림함에는 계속 기록되며 기기에 따라 화면 알림은 표시될 수 있습니다.</p>
 <label>방해금지 사용<input type="checkbox" id="noticeMute"></label>
 <div id="noticeHours" hidden>
 <label>시작<input type="time" id="noticeFrom" value="22:00"></label>
 <label>종료<input type="time" id="noticeUntil" value="08:00"></label>
 <label>주문 반려 및 시세·연동 오류 예외<input type="checkbox" id="noticeExcept" checked></label>
 </div>
-<button id="noticeSave">방해금지 설정 저장</button>
+<p id="noticeApplied" role="status"></p>
 </section>
 <details class="info-note"><summary>알림 보관 기준 및 사용법</summary>
 <p>지난 일정은 다음 날부터, 읽은 알림은 3일 후부터 지난 알림에서 볼 수 있습니다. 반려는 7일간, 30일이 지난 미확인 알림도 보관합니다. 진행 중인 주문은 처리까지 유지됩니다. 테스트는 이곳에서만 확인합니다.</p>
@@ -535,9 +557,9 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/app-bootstrap.js?v=3e4e935403f2"></script>
 <script src="js/app-actions.js?v=a2b7b23c9e3f"></script>
 <script src="js/app-refresh.js?v=90bf305ebb8c"></script>
-<script src="js/app-notices.js?v=baa5deae3ac1"></script>
-<script src="js/notice-copy.js?v=f0f3d9d1f129"></script>
-<script src="js/mobile-actions.js?v=20261219.7"></script>
+<script src="js/app-notices.js?v=dcafd471a1a0"></script>
+<script src="js/notice-copy.js?v=94fe3040aca6"></script>
+<script src="js/mobile-actions.js?v=20261227.5"></script>
 <script>initApp();</script>
 </body>
 </html>

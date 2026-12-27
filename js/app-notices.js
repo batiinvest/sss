@@ -77,7 +77,7 @@ function updateChannels(data){
        try{
          const saved=await noticeFetch({action:'preference',channel:key,enabled});
          if(saved?.preferences?.[key]!==enabled)throw Error();
-         note(title+' 알림을 '+(enabled?'켰습니다.':'껐습니다.'));
+         note(title+' 알림 '+(enabled?'켜짐':'꺼짐')+' · 저장 완료');
        }catch{input.checked=!enabled;note('설정 저장 실패 · 다시 시도하세요.')}
        finally{delete input.dataset.saving;updateChannels(inboxData)}
      };
@@ -89,10 +89,34 @@ function updateChannels(data){
  }
 }
 function noticeQuery(){return (noticeEl('Search').value||'').trim()}
-function visibleNotices(rows){
+function matchingNotices(rows){
  const query=noticeQuery();
- return NoticePolicy.filter(rows,noticeView).filter(x=>!query||NoticeCopy.matches(x,query));
+ return query?rows.filter(x=>!x.test&&!x.hidden&&NoticeCopy.matches(x,query)):rows;
 }
+function visibleNotices(rows){
+ return NoticePolicy.filter(matchingNotices(rows),noticeView);
+}
+function noticeRank(x){return pinned(x)?0:x.unread?1:2}
+function toggleNoticeSearch(open){
+ const input=noticeEl('Search');
+ input.hidden=!open;
+ noticeEl('Find').setAttribute('aria-expanded',String(open));
+ if(!open)input.value='';
+}
+noticeEl('Find').onclick=()=>{
+ const input=noticeEl('Search');
+ toggleNoticeSearch(input.hidden);
+ refreshNoticeList();
+ if(!input.hidden)input.focus();
+};
+noticeEl('Clear').onclick=()=>{
+ noticeEl('Search').value='';
+ refreshNoticeList();
+ noticeEl('Search').focus();
+};
+noticeEl('Body').addEventListener('scroll',()=>{
+ noticePanel.dataset.compact=noticeEl('Body').scrollTop>24?'yes':'no';
+},{passive:true});
 function refreshNoticeList(){
  resetSelection();
  noticeEl('More').open=false;
@@ -108,7 +132,7 @@ noticePanel.addEventListener('click',e=>{
  if(!noticeEl('More').contains(e.target))noticeEl('More').open=false;
 });
 noticePanel.addEventListener('close',()=>{
- noticeEl('Search').value='';
+ toggleNoticeSearch(false);
  noticeEl('More').open=false;
 });
 function updateNotices(data){
@@ -126,34 +150,39 @@ function updateNotices(data){
  });
  if(!noticePanel.open)return;
  const list=noticeEl('Items'),past=noticeView==='past';
- const shown=visibleNotices(rows).sort((a,b)=>Number(pinned(b))-Number(pinned(a)));
+ const searching=!!noticeQuery();
+ const matches=matchingNotices(rows);
+ const shown=NoticePolicy.filter(matches,noticeView).sort((a,b)=>noticeRank(a)-noticeRank(b));
+ const unreadTotal=shown.filter(x=>x.unread&&!pinned(x)).length;
+ noticeEl('Clear').hidden=!searching||!!shown.length;
  selectionBar(shown);
  const focus=document.activeElement?.dataset?.noticeFocus;
  list.replaceChildren();
  for(const b of noticeEl('Tabs').children){
    const kind=b.dataset.filter;
    b.setAttribute('aria-pressed',String(kind===noticeView));
-   const unread=NoticePolicy.filter(rows,kind).filter(row=>row.unread).length;
+   const bucket=NoticePolicy.filter(matches,kind);
+   const total=searching?bucket.length:bucket.filter(x=>x.unread).length;
    b.dataset.label ||= b.textContent;
-   b.textContent=b.dataset.label+(unread && kind!=='all'?' '+unread:'');
+   b.textContent=b.dataset.label+(searching||total&&kind!=='all'?' '+total:'');
  }
- const searching=!!noticeQuery();
  const filtered=searching||noticeView!=='all';
  noticeEl('Read').hidden=past||(filtered?(!data.actionsEnabled||!shown.some(x=>x.unread)):(!count&&Number(data.unread)<=rows.filter(x=>!x.seen).length));
  noticeEl('Read').textContent=filtered?'목록 읽음':'모두 읽음';
  noticeEl('More').hidden=!shown.some(x=>!x.live);
  noticeEl('Clean').textContent='이 기기에서 삭제 · '+shown.filter(x=>!x.live).length+'건';
- noticeEl('Total').textContent=(searching?'검색 ':past?'지난 알림 ':'알림 ')+shown.length+'건';
+ noticeEl('Total').textContent=(past?(searching?'지난 검색 ':'지난 알림 '):searching?'검색 ':'알림 ')+shown.length+'건';
  let learned=false;
  try{learned=localStorage.getItem(choiceKey()+':gestures')==='1'}catch{}
  noticeEl('Tip').hidden=learned||!shown.length||searching||past||noticeView!=='all';
- noticeEl('TipText').textContent='← 삭제'+(data.actionsEnabled?'　읽음 전환 →':'')+'\n길게 눌러 여러 건 선택';
- noticeEl('Past').textContent=past?'최근 알림으로 돌아가기':'지난 알림 보기  '+NoticePolicy.filter(rows,'past').length+'건  ›';
+ noticeEl('TipText').textContent='← 삭제'+(data.actionsEnabled?' · 읽음 →':'')+' · 길게 눌러 선택';
+ noticeEl('Past').textContent=past?'최근 알림으로 돌아가기'+(searching?' '+NoticePolicy.filter(matches,'all').length+'건':''):
+  (searching?'지난 알림 검색 결과 ':'지난 알림 보기  ')+NoticePolicy.filter(matches,'past').length+'건  ›';
  const extra=Math.max(0,Number(data.unread)-rows.filter(x=>!x.seen).length);
  noticeEl('Limit').textContent='최근 90일 · 최신 50건 기준'+(extra?' · 목록 밖 미확인 '+extra+'건':'');
  let day='';
  for(const x of shown){
-   const section=pinned(x)?'상단 고정':x.section;
+   const section=pinned(x)?'상단 고정':x.unread?'안 읽은 알림 '+unreadTotal+'건':x.section;
    if(day!==section){
      day=section;
      const h=document.createElement('h3');h.className='noticeGroup';h.textContent=day;list.append(h);
@@ -320,40 +349,65 @@ async function quietTarget(){
  const store=await caches.open('sss-notice-preferences');
  return {store,key:new URL('quiet-hours',location.href).href};
 }
-function displayQuietHours(){
- noticeEl('Hours').hidden=!noticeEl('Mute').checked;
+let quietSaved=null,quietQueue=Promise.resolve();
+const quietFields=['Mute','From','Until','Except'];
+function lockQuietHours(locked){
+ for(const name of quietFields)noticeEl(name).disabled=locked;
 }
-noticeEl('Mute').onchange=displayQuietHours;
-async function loadQuietHours(){
- const save=noticeEl('Save');
- save.disabled=true;
- try{
-   const {store,key}=await quietTarget();
-   const response=await store.match(key);
-   const settings=response?await response.json():{};
-   noticeEl('Mute').checked=settings.enabled===true;
-   noticeEl('From').value=settings.from||'22:00';
-   noticeEl('Until').value=settings.until||'08:00';
-   noticeEl('Except').checked=settings.except!==false;
-   displayQuietHours();
-   save.textContent='방해금지 설정 저장';save.disabled=false;
- }catch{save.textContent='기기 저장소를 사용할 수 없습니다.'}
+function renderQuietHours(){
+ const pref=quietSaved;
+ noticeEl('Mute').checked=pref.enabled;
+ noticeEl('Hours').hidden=!pref.enabled;
+ noticeEl('From').value=pref.from;
+ noticeEl('Until').value=pref.until;
+ noticeEl('Except').checked=pref.except;
+ noticeEl('Applied').textContent=pref.enabled?'적용 중 · '+pref.from+' ~ '+pref.until+' (기기 시간)':'방해금지 꺼짐';
 }
-noticeEl('Save').onclick=async()=>{
- const settings={enabled:noticeEl('Mute').checked,from:noticeEl('From').value,
+function loadQuietHours(){
+ lockQuietHours(true);
+ noticeEl('Applied').textContent='설정 확인 중…';
+ quietQueue=quietQueue.then(async()=>{
+   try{
+     const {store,key}=await quietTarget();
+     const response=await store.match(key);
+     const pref=response?await response.json():{};
+     quietSaved={enabled:pref.enabled===true,from:pref.from||'22:00',until:pref.until||'08:00',except:pref.except!==false};
+     renderQuietHours();
+     lockQuietHours(false);
+   }catch{
+     quietSaved=null;
+     noticeEl('Applied').textContent='기기 저장소를 사용할 수 없습니다. 설정을 다시 열어 주세요.';
+   }
+ });
+ return quietQueue;
+}
+function saveQuietHours(){
+ if(!quietSaved)return;
+ const next={enabled:noticeEl('Mute').checked,from:noticeEl('From').value,
   until:noticeEl('Until').value,except:noticeEl('Except').checked};
- if(settings.enabled&&(!settings.from||!settings.until||settings.from===settings.until)){
-   note('서로 다른 시작·종료 시간을 선택해 주세요.');return;
+ if(!next.from||!next.until||next.from===next.until){
+   renderQuietHours();
+   note('시작과 종료를 서로 다른 시간으로 선택해 주세요. 기존 설정을 유지합니다.');
+   return;
  }
- noticeEl('Save').disabled=true;
- try{
-   const {store,key}=await quietTarget();
-   if(settings.enabled)await store.put(key,new Response(JSON.stringify(settings)));
-   else await store.delete(key);
-   note(settings.enabled?'방해금지 '+settings.from+' ~ '+settings.until+' 저장됨':'방해금지를 껐습니다.');
- }catch{note('방해금지 저장 실패 · 기기 저장소를 확인하세요.')}
- finally{noticeEl('Save').disabled=false}
-};
+ lockQuietHours(true);
+ note('방해금지 설정 저장 중…');
+ quietQueue=quietQueue.then(async()=>{
+   try{
+     const {store,key}=await quietTarget();
+     await store.put(key,new Response(JSON.stringify(next)));
+     quietSaved=next;
+     note('방해금지 설정 · 이 기기에 저장 완료');
+   }catch{
+     note('저장 실패 · 기존 방해금지 설정으로 복원했습니다.');
+   }finally{
+     renderQuietHours();
+     lockQuietHours(false);
+   }
+ });
+ return quietQueue;
+}
+for(const name of quietFields)noticeEl(name).onchange=saveQuietHours;
 function showNoticeSettings(show){
  if(show)void loadQuietHours();
  else if(noticeSettingsOpen)note('');
@@ -362,6 +416,7 @@ function showNoticeSettings(show){
    loadNoticeState();
    updateNotices(inboxData);
  }
+ noticeEl('Find').hidden=show;
  noticeEl('Home').hidden=show;noticeEl('Prefs').hidden=show;noticeEl('Settings').hidden=!show;
  noticeEl('Body').scrollTop=0;
  noticeEl('Enable').hidden=show||noticeEl('Toggle').disabled||!!noticeSub||localStorage.getItem(choiceKey())==='off';

@@ -73,10 +73,10 @@ function noticeExtras(card,x,remove){
  const due=inboxData.later?.[x.id];
  if(due){
   const badge=document.createElement('small');
-  badge.className='noticeDue';badge.textContent='⏰ 다시 알림 예약 · '+new Date(due).toLocaleString('ko-KR',{month:'long',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'});
-  open.append(badge);
+  badge.className='noticeDue';badge.textContent='다시 알림 예약 · '+new Date(due).toLocaleString('ko-KR',{month:'long',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'});
+  badge.prepend(NoticeCopy.icon('clock'));open.append(badge);
  }
- if(pinned(x))open.querySelector('small').prepend('📌 고정 · ');
+ if(pinned(x))open.querySelector('small').prepend(NoticeCopy.icon('pin'),'고정 · ');
  action(pinned(x)?'고정 해제':'상단 고정',()=>{
   try{const key=localFlag('pin',x.id);if(pinned(x))localStorage.removeItem(key);else localStorage.setItem(key,'1');updateNotices(inboxData)}
   catch{note('고정을 저장하지 못했습니다.')}

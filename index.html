@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 홈</title>
   <link rel="stylesheet" href="css/style.css?v=20261221.8">
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=d87e68246f29">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=5caf7effa31b">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
 <link rel="stylesheet" id="appearance" href="appearance.css?v=20261221.6">
 <script>
@@ -449,17 +449,17 @@ html.mask-home #myStocks .trend-fold{display:none}
       </div>
     </div>
     <div class="fund-summary-grid">
-    <div class="fund-total" aria-live="polite">총 평가자산<strong id="totalAsset">—</strong><span id="totalProfit">계산 중...</span></div>
+    <div class="fund-total" aria-live="polite">현재 평가액<strong id="totalAsset">—</strong><span id="totalProfit">계산 중...</span></div>
     <div id="portfolioDonut" hidden role="img" aria-label="주식과 현금 비중"></div>
     </div>
     <span id="portfolioHoldingCount"></span>
     <div id="assetChecked" class="asset-checked"></div>
       <p class="portfolio-price-note" role="status" id="portfolioPriceCoverage" hidden></p>
   <section class="rank-summary" id="homeScore" hidden>
-    <div class="score-head"><h2>내 수익률 순위</h2><span id="homeRank"></span></div>
+    <div class="score-head"><h2>내 누적 수익률 순위</h2><span id="homeRank"></span></div>
     <dl id="homeRates"></dl>
   </section>
-  <section id="studyGraph" class="viz" aria-label="스터디 자산과 수익률"><div class="view-state view-loading" role="status">자산 기록을 불러오는 중…</div></section>
+  <section id="studyGraph" class="viz" aria-label="일별 자산과 기간별 증감률"><div class="view-state view-loading" role="status">자산 기록을 불러오는 중…</div></section>
   </section>
   <details class="home-summary" id="homeActivity">
     <summary>최근 스터디 활동</summary>
@@ -527,9 +527,9 @@ try { window.supabase=window.parent.supabase; } catch {}
 if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
 </script>
 <script src="js/sss-motion.js?v=3dcd3313e79a"></script>
-<script src="js/home-insights.js?v=7383728f570a"></script>
+<script src="js/home-insights.js?v=46213c7e386f"></script>
 <script src="js/view-state.js?v=ce1b19c0e553"></script>
-<script src="study-charts.js?v=d4b204e90b23"></script>
+<script src="study-charts.js?v=6c9ee3a26fdf"></script>
 <script src="js/config.js?v=42c378134614"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
@@ -815,7 +815,7 @@ async function loadHomeAssets(memberTask = fetchMemberStats(), profileTask = get
     const core=await fetchHomeAssets(memberTask,profileTask,request,forceQuotes);
     notice.hidden=true;
     notice.className='';
-    checked.textContent='자산 조회 '+new Date().toLocaleString('ko-KR',{
+    checked.textContent='평가액 조회 '+new Date().toLocaleString('ko-KR',{
       timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false
     })+' (한국 시간)';
     document.getElementById('memberGuide').hidden=!!core.me;

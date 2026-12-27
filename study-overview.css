@@ -77,3 +77,10 @@ body #mobilePresentationList .mobile-stock-card-metrics span:last-child strong{f
  body #studyCalendar #calGrid .cal-day .cal-day-count{position:static;margin:0;padding:1px 5px;line-height:16px}
  .studyPeriod select{max-width:none}
 }
+
+body #upcomingList .upcoming-meta .study-venue{display:inline-block;vertical-align:top;max-width:100%;word-break:keep-all;overflow-wrap:anywhere}
+body #upcomingList .study-venue::before{content:'· '}
+@media(max-width:359px){
+  body #upcomingList .upcoming-meta .study-venue{display:block;line-height:1.5}
+  body #upcomingList .study-venue::before{content:none}
+}

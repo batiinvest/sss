@@ -10,7 +10,7 @@
 <script>if(window!==window.parent){document.documentElement.classList.add("in-iframe");}</script>
 <style>html:not(.can-schedule) :is(button[onclick*="openForm("],button[onclick*="editSchedule("],button[onclick*="confirmDelete("],#detailEditBtn,#detailDeleteBtn){display:none!important}</style>
   <link rel="stylesheet" href="study.css?v=20261216.1">
-<link rel="stylesheet" href="study-overview.css?v=36019dc5532d">
+<link rel="stylesheet" href="study-overview.css?v=6cc02fa5f167">
 <script src="js/study-overview.js?v=20261220.7"></script>
 <style>
  .studyMenu{border:1px solid var(--border);border-radius:14px;padding:0 12px;margin:10px 0;background:var(--surface);color:inherit}
@@ -889,7 +889,7 @@ function renderUpcoming() {
             <span class="study-countdown">${dStr}</span>
           </div>
           <div class="upcoming-title">${escapeHtml(getRenderedScheduleTitle(s, schedulePresentations))}</div>
-          <div class="upcoming-meta">${escapeHtml(s.event_time ? s.event_time.slice(0,5) : '시간 미정')} · ${s.location?escapeHtml(s.location):'<span class="studyMissing">장소 미정</span>'}</div>
+          <div class="upcoming-meta">${escapeHtml(s.event_time ? s.event_time.slice(0,5) : '시간 미정')} <span class="study-venue">${s.location?escapeHtml(s.location):'<span class="studyMissing">장소 미정</span>'}</span></div>
           ${(s.category === 'stock' || s.category === 'industry') ? presHtml : ''}
         </div>
       </div>

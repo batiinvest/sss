@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="study-charts.css?v=20261217.5">
 <script src="js/view-state.js?v=ce1b19c0e553"></script>
 <script src="js/sss-motion.js?v=3dcd3313e79a"></script>
-<script src="study-charts.js?v=d4b204e90b23"></script>
+<script src="study-charts.js?v=6c9ee3a26fdf"></script>
 <link rel="preload" as="script" href="js/portfolio-render.js?v=cec609290af7">
 <link rel="preload" as="script" href="js/portfolio-desk.js?v=844278a080f3">
 <link rel="preload" as="script" href="js/portfolio-data.js?v=e6c97f97afb9">
@@ -29,8 +29,10 @@
 <button data-fund="ideas"  onclick="navigateToAppRoute('top-picks')">탑픽</button>
 <button data-fund="manage" onclick="navigateToAppRoute('members?desk=1&view=manage')">매매 관리 <span id="manageBadge" hidden></span></button>
 </nav>
+<div class="investment-tools">
 <div id="personView" hidden><div class="iv-switch"><button aria-pressed="true" onclick="navigateToAppRoute('members')">참여자별</button><button aria-pressed="false" onclick="navigateToAppRoute('picks?view=holding')">종목별</button></div></div>
-<div class="member-price-actions topbar-actions" hidden><details class="info-note"><summary>ⓘ 시세 정보</summary><span id="syncDetail"></span></details><span id="memberPriceStatus" role="status">현재가 조회 중</span><button id="memberPriceRefreshBtn" class="btn" onclick="refreshMemberPrices({ announce: true })">↻ 새로고침</button></div>
+<div class="member-price-actions topbar-actions" hidden><details class="info-note"><summary aria-label="시세 정보" title="시세 정보">ⓘ<span> 시세 정보</span></summary><span id="syncDetail"></span></details><span id="memberPriceStatus" role="status">현재가 조회 중</span><button id="memberPriceRefreshBtn" aria-label="현재가 새로고침" title="현재가 새로고침" class="btn" onclick="refreshMemberPrices({ announce: true })">↻ 새로고침</button></div>
+</div>
 <div id="ivManage" hidden><div id="deskFunds" hidden>내 매수 가능 금액 <small>수수료 별도</small><strong id="deskCash"></strong></div><div class="iv-actions"><button onclick="navigateToAppRoute('members?desk=1&side=buy')">매수 주문</button><button onclick="navigateToAppRoute('members?desk=1&side=sell')">매도 주문</button></div></div>
 <style>
 #desk{margin:10px 0 16px;color:inherit}

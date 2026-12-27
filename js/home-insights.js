@@ -16,7 +16,7 @@ function renderHomeScore({members=[],holdings=[],allTradesData=[],me}, valuation
     (valuations?.[i] ?? buildMemberPortfolioValuation(m,holdings,allTradesData,globalPriceMap||{},BASE_AMOUNT)).totalReturnRate);
   const score=homeStanding(rates,index);
   document.getElementById('homeRank').textContent=score?score.rank+'위 / '+members.length+'명':'평가 대기';
-  const items=[['내 수익률',rates[index]],['전체 수익률',score?.fund],['전체 대비',score?.gap]];
+  const items=[['내 수익률',rates[index]],['전체 수익률',score?.fund],['누적 수익률 차이',score?.gap]];
   const scale=score?Math.max(Math.abs(score.mine),Math.abs(score.fund),0.01):1;
   document.getElementById('homeRates').innerHTML=items.map(([name,value],i)=>{
     const width=score && i<2 ? 50*Math.abs(value)/scale : 0;

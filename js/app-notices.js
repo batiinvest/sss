@@ -362,15 +362,14 @@ function showPushOffer(doc=refreshFrame.contentDocument){
    box=doc.createElement('aside');
    box.id='sssPushOffer';
    box.setAttribute('aria-label','기기 알림 설정');
-   box.style.cssText='margin:0 0 14px;padding:14px 16px;border:1px solid var(--border,#dce5ef);border-radius:14px;background:var(--card,#fff);color:var(--navy,#172b4d)';
-   box.innerHTML='<strong style="font-size:15px">매매 체결과 일정 알림</strong><p style="font-size:13px;line-height:1.55;margin:5px 0 10px"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-primary"></button><button type="button" class="btn">나중에</button></div>';
+   box.innerHTML='<div><strong>체결·일정 알림</strong><p></p></div><div class="offer-buttons"><button type="button" class="btn btn-primary"></button><button type="button" class="btn">나중에</button></div>';
    anchor.before(box);
  }
  const [accept,later]=box.querySelectorAll('button');
  const blocked=permission==='denied',retry=permission==='granted';
- box.querySelector('p').textContent=install?'홈 화면에 앱을 추가한 뒤 앱에서 알림을 허용해 주세요.':
-   blocked?'기기에서 알림이 차단돼 있습니다. 브라우저나 기기 설정에서 알림을 허용해 주세요.':
-   retry?'이 기기의 알림 연결을 확인해 주세요.':'알림함에는 기본으로 도착합니다. 이 기기에서도 바로 받으려면 알림을 허용해 주세요.';
+ box.querySelector('p').textContent=install?'홈 화면에 앱을 추가한 뒤 알림을 켜세요.':
+   blocked?'브라우저나 기기 설정에서 알림을 허용하세요.':
+   retry?'이 기기의 알림 연결을 확인해 주세요.':'이 기기에서도 받을까요?';
  accept.textContent=install?'설치 방법':blocked||retry?'알림 설정':'알림 허용';
  accept.disabled=false;
  accept.onclick=async()=>{

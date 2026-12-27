@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSS · 홈</title>
   <link rel="stylesheet" href="css/style.css?v=20261221.8">
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=20261221.7">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=d87e68246f29">
 <link rel="stylesheet" href="asset-history.css?v=20261213.13">
 <link rel="stylesheet" id="appearance" href="appearance.css?v=20261221.6">
 <script>
@@ -256,6 +256,12 @@ html.mask-home #myStocks .trend-fold{display:none}
   </div>
 
   <div id="homeError" hidden></div>
+  <div id="assetNotice" role="status" class="asset-loading">투자 자산 조회 중…</div>
+  <aside id="memberGuide" hidden>
+    <strong>내 투자와 발표 일정을 보려면</strong>
+    <p>내 정보에서 로그인 이메일을 확인한 뒤 관리자에게 참여자 계정 연결을 요청하세요.</p>
+    <button type="button" class="btn" onclick="navigateToAppRoute('mypage')">내 정보 확인</button>
+  </aside>
   <div class="home-overview">
   <section id="myStocks" aria-labelledby="ownTitle" hidden></section>
   <section id="mobileActionHome" class="home-command-center" aria-labelledby="mobileHomeTitle">
@@ -444,9 +450,10 @@ html.mask-home #myStocks .trend-fold{display:none}
     </div>
     <div class="fund-summary-grid">
     <div class="fund-total" aria-live="polite">총 평가자산<strong id="totalAsset">—</strong><span id="totalProfit">계산 중...</span></div>
-    <div id="portfolioDonut" role="img" aria-label="주식과 현금 비중"></div>
+    <div id="portfolioDonut" hidden role="img" aria-label="주식과 현금 비중"></div>
     </div>
     <span id="portfolioHoldingCount"></span>
+    <div id="assetChecked" class="asset-checked"></div>
       <p class="portfolio-price-note" role="status" id="portfolioPriceCoverage" hidden></p>
   <section class="rank-summary" id="homeScore" hidden>
     <div class="score-head"><h2>내 수익률 순위</h2><span id="homeRank"></span></div>
@@ -522,7 +529,7 @@ if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@s
 <script src="js/sss-motion.js?v=3dcd3313e79a"></script>
 <script src="js/home-insights.js?v=7383728f570a"></script>
 <script src="js/view-state.js?v=ce1b19c0e553"></script>
-<script src="study-charts.js?v=d8d48d808353"></script>
+<script src="study-charts.js?v=d4b204e90b23"></script>
 <script src="js/config.js?v=42c378134614"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
@@ -790,22 +797,71 @@ function renderMobileActiveInvestments(items) {
   }).join('');
 }
 
-async function loadHomeAssets(memberTask = fetchMemberStats(), profileTask = getCurrentMember()) {
+let assetRequest=0;
+async function loadHomeAssets(memberTask = fetchMemberStats(), profileTask = getCurrentMember(), forceQuotes=false) {
+  const request=++assetRequest;
+  const notice=document.getElementById('assetNotice');
+  const checked=document.getElementById('assetChecked');
+  const total=document.getElementById('totalAsset');
+  const profit=document.getElementById('totalProfit');
+  if(!checked.textContent){
+    notice.hidden=false;
+    notice.className='asset-loading';
+    notice.textContent='투자 자산 조회 중…';
+    total.textContent='—';
+    profit.textContent='조회 중…';
+  }
+  try {
+    const core=await fetchHomeAssets(memberTask,profileTask,request,forceQuotes);
+    notice.hidden=true;
+    notice.className='';
+    checked.textContent='자산 조회 '+new Date().toLocaleString('ko-KR',{
+      timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false
+    })+' (한국 시간)';
+    document.getElementById('memberGuide').hidden=!!core.me;
+    return core;
+  } catch(error) {
+    if(request!==assetRequest)throw error;
+    notice.hidden=false;
+    notice.className='';
+    notice.textContent=checked.textContent
+      ? '자산 갱신 실패 · 이전 자료 표시 중 · '+checked.textContent
+      : '투자 자산을 조회하지 못했습니다.';
+    if(!checked.textContent){
+      total.textContent='조회 실패';
+      profit.textContent='홈에서 다시 조회해 주세요.';
+      globalThis.SssHistory?.refresh();
+    }
+    throw error;
+  }
+}
+
+async function fetchHomeAssets(memberTask,profileTask,request,forceQuotes) {
   const tossTask=sb.rpc('sss_toss_money').then(r=>r.data||{},()=>({}));
   const positionsTask=fetchTradePositions();
   const quotesTask=Promise.all([memberTask,positionsTask]).then(([members,holdings])=>{
     const active=new Set(members.map(row=>String(row.id)));
     const codes=[...new Set(holdings.filter(row=>active.has(String(row.member_id))).map(row=>row.stock_code).filter(Boolean))];
-    return investmentQuotes(codes,codes.length?displayPrices(codes,()=>fetchPriceMapByCodes(codes)):{},tossTask);
+    const load=()=>fetchPriceMapByCodes(codes,{strict:true});
+    const local=forceQuotes?load():codes.length?displayPrices(codes,load):Promise.resolve({});
+    return local.then(
+      prices=>investmentQuotes(codes,prices,tossTask),
+      async error=>{
+        const fallback=await investmentQuotes(codes,{},tossTask);
+        if(codes.some(code=>!(fallback[code]?.price>0)))throw error;
+        return fallback;
+      }
+    );
   });
   const [members, holdings, allTradesData, me, prices] = await Promise.all([
     memberTask, positionsTask, fetchAllTrades(), profileTask, quotesTask
   ]);
+  if(request!==assetRequest)throw Error('새 자산 조회가 시작되었습니다.');
   const core={members, holdings, allTradesData, me, trades:allTradesData.slice(0,8)};
   currentMembers=members;
   currentPortfolioContext=core;
   globalPriceMap=prices;
-  const snapshot=renderPortfolioOverview(core,globalPriceMap);
+  const snapshot=renderPortfolioOverview(currentPortfolioContext, globalPriceMap);
   renderMyStocks(core,snapshot.memberValuations);
   document.getElementById('priceUpdated').textContent=portfolioPriceAsOf(snapshot.positions,globalPriceMap);
   renderHomeScore(core,snapshot.memberValuations);
@@ -948,6 +1004,7 @@ function renderMyStocks({me,members=[],holdings=[],allTradesData=[]}, valuations
     box.hidden=true;
     box.replaceChildren();
     delete box.viewKey;
+    globalThis.SssHistory?.refresh();
     return;
   }
   const owner=members.find(m=>String(m.id)===String(me.id))||me;
@@ -1252,9 +1309,18 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
   const fundAssetEl = document.getElementById('totalAsset');
   const fundProfitEl = document.getElementById('totalProfit');
   const initialFund = (context?.members || []).length * BASE_AMOUNT;
-  globalThis.SssCharts?.principal(initialFund);
+  const hasMembers=context.members.length>0;
+  const hasBalances=hasMembers && context.members.every(m=>m.id!=null && m.base_amount!=null &&
+    String(m.base_amount).trim()!=='' && Number.isFinite(Number(m.base_amount)));
+  const available=hasBalances && Number.isFinite(snapshot.totalAsset);
+  globalThis.SssCharts?.principal(hasMembers?initialFund:null);
   if (fundAssetEl && fundProfitEl) {
-    if (snapshot.totalAsset === null) {
+    fundProfitEl.className='';
+    if(!hasBalances){
+      fundAssetEl.textContent=hasMembers?'평가 대기':'참여자 없음';
+      fundAssetEl.className='metric-value';
+      fundProfitEl.textContent=hasMembers?'참여자 잔액 확인 필요':'참여자 등록 후 자산을 표시합니다.';
+    } else if (!available) {
       fundAssetEl.textContent = '평가 대기';
       fundAssetEl.className = 'metric-value';
       fundProfitEl.textContent = `현재가 ${snapshot.priceMatchedCount}/${snapshot.holdingCount} 확인`;
@@ -1268,8 +1334,8 @@ function renderPortfolioOverview(context = currentPortfolioContext, prices = glo
     }
   }
 
-  globalThis.SssMotion?.roll('fund',fundAssetEl,snapshot.totalAsset);
-  const priced = snapshot.totalAsset > 0 && snapshot.cash >= 0;
+  globalThis.SssMotion?.roll('fund',fundAssetEl,available?snapshot.totalAsset:null);
+  const priced = available && snapshot.totalAsset > 0 && snapshot.cash >= 0;
   const weight = priced ? snapshot.totalPositionValue / snapshot.totalAsset * 100 : 0;
 
   donut.hidden = !priced;
@@ -1399,66 +1465,28 @@ async function renderMyPresentations(me) {
 
 async function triggerAndRefresh() {
   const btn = document.getElementById('priceRefreshBtn');
-  if (!btn) return;
+  if (!btn || btn.disabled || document.sssPriceLoading || document.sssLoading) return;
+  document.sssPriceLoading=true;
   btn.disabled = true;
   btn.setAttribute('aria-busy','true');
   try {
-    await refreshPrices();
-    toast('저장된 최신 현재가를 불러왔습니다.', 1800);
+    const warning=await refreshPrices();
+    toast(warning || '저장된 최신 현재가를 불러왔습니다.', 1800);
   } catch (error) {
     toast('현재가를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
   } finally {
+    document.sssPriceLoading=false;
     btn.disabled = false;
     btn.removeAttribute('aria-busy');
   }
 }
 
-async function refreshPrices(holdings) {
-  try {
-    const holdPicks = holdings ?? await fetchTradePositions();
-
-    const activeMemberIds = new Set(
-      (currentPortfolioContext.members || []).map(member => String(member.id))
-    );
-    const activeHoldPicks = activeMemberIds.size
-      ? (holdPicks || []).filter(pick => activeMemberIds.has(String(pick.member_id)))
-      : (holdPicks || []);
-
-    currentPortfolioContext = {
-      ...currentPortfolioContext,
-      holdings: activeHoldPicks,
-    };
-
-    if (!activeHoldPicks.length) {
-      globalPriceMap = {};
-      renderPicksTable(currentPicks, {});
-      renderPortfolioOverview(currentPortfolioContext, globalPriceMap);
-      return;
-    }
-
-    const codes = [...new Set(activeHoldPicks.map(p => p.stock_code).filter(Boolean))];
-    if (!codes.length) {
-      globalPriceMap = {};
-      renderPicksTable(currentPicks, globalPriceMap);
-      renderPortfolioOverview(currentPortfolioContext, globalPriceMap);
-      return;
-    }
-
-    document.getElementById('priceUpdated').textContent = '현재가 조회 중...';
-    globalPriceMap = await investmentQuotes(codes,fetchPriceMapByCodes(codes));
-
-    renderPicksTable(currentPicks, globalPriceMap);
-    const portfolioSnapshot = renderPortfolioOverview(currentPortfolioContext, globalPriceMap);
-    document.getElementById('priceUpdated').textContent = portfolioPriceAsOf(portfolioSnapshot?.positions || [], globalPriceMap);
-
-  } catch(e) {
-    console.error('refreshPrices 오류:', e);
-    renderPortfolioOverview(currentPortfolioContext, globalPriceMap);
-  } finally {
-    if (currentHomeDashboardData) {
-      renderHomePriorities(currentHomeDashboardData, currentHomeMyData);
-    }
-  }
+async function refreshPrices() {
+  // Revalue balances, positions and the personal card from one consistent read.
+  const core=await loadHomeAssets(fetchMemberStats(),getCurrentMember(),true);
+  if(currentHomeDashboardData)Object.assign(currentHomeDashboardData,core);
+  renderPicksTable(currentPicks,globalPriceMap);
+  return document.getElementById('portfolioPriceCoverage').textContent;
 }
 
 function renderMetrics(members, picks, holdings = [], allTrades = []) {

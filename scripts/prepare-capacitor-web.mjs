@@ -33,6 +33,7 @@ const entries = [
   'study-charts.js',
   'study-charts.css',
   'study.css',
+  'study-overview.css',
   'sss-ui.css',
   'mobile-actions.css',
   'assets',
@@ -40,18 +41,15 @@ const entries = [
   'js'
 ];
 
+// Check the manifest before replacing a working bundle.
+await Promise.all(entries.map(name => stat(join(root,name))));
 await rm(outputDir, { recursive: true, force: true });
 await mkdir(outputDir, { recursive: true });
 
 for (const entry of entries) {
   const source = join(root, entry);
   const target = join(outputDir, entry);
-  try {
-    await stat(source);
-    await cp(source, target, { recursive: true });
-  } catch (error) {
-    if (error?.code !== 'ENOENT') throw error;
-  }
+  await cp(source, target, { recursive: true });
 }
 
 const copied = await readdir(outputDir);

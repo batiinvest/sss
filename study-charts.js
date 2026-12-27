@@ -134,7 +134,7 @@
     el.insertAdjacentHTML('beforeend','<div class="viz-read" aria-live="polite"></div><div class="viz-chart">'+chart.svg+
       '<i></i><input type="range" min="0" max="'+(data.length-1)+'" step="1" aria-label="자산 기록 날짜" '+(data.length===1?'disabled':'')+'></div>'+
       (data.length>1?'<div class="record-nav"><button type="button" aria-label="이전 기록">‹ 이전</button><span></span><button type="button" aria-label="다음 기록">다음 ›</button></div>':'')+
-      note(compare?'첫 공통 기록 대비 자산 증감률 · 점선 0% · 입출금 포함':base?'점선은 현재 투자 원금 '+won(base):'투자 원금 확인 중')+
+      note(compare?'첫 공통 기록 대비 자산 증감률 · 점선 0% · 입출금 포함':'일별 저장 기록 · 입출금 포함'+(base?' · 점선은 현재 원금 '+won(base):''))+
       (compare?comparisonSummary(data):'')+
       (period==='all'?note('조회 가능한 최근 365일 전체'):'')+(data.length===1?note('기록이 2건 이상이면 추이가 표시됩니다.'):''));
     const slider=el.querySelector('input'),read=el.querySelector('.viz-read');
@@ -151,7 +151,7 @@
       const stamp=new Date(Date.parse(d.recorded_at)+32400000);
       const time=finite(+stamp)?stamp.toISOString().slice(11,16):'';
       const gap=d.b-d.a;
-      read.innerHTML='<span>'+md(d.day)+' '+time+' 기록</span>'+
+      read.innerHTML='<span>'+esc(d.day.replaceAll('-','.'))+(time?' '+time:'')+' 기록</span>'+
         (compare?'<strong>전체 대비 '+(gap>0?'+':'')+gap.toFixed(1)+'%p</strong><b class="viz-mine">● 나 '+pct(d.b)+'</b><b class="viz-all">● 전체 '+pct(d.a)+'</b>':
         '<b class="viz-all">'+won(d.a)+'</b><strong>기간 변동 '+signed(diff)+'</strong>');
       marker.style.left=chart.x(d)/3+'%';

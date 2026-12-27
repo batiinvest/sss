@@ -469,6 +469,49 @@ body :is(.mobile-bottom-nav,.fund-nav,.study-nav,.iv-switch) button[aria-current
 }
 
 /* Mobile overview and controls */
+#assetNotice:not([hidden]),#memberGuide:not([hidden]),.start-guide{
+  font-size:max(14px,.875rem);line-height:1.6;word-break:keep-all;overflow-wrap:anywhere
+}
+#assetNotice:not([hidden]),#memberGuide:not([hidden]){
+  border:1px solid var(--border);border-radius:16px;padding:14px 16px;background:var(--surface);margin-bottom:12px
+}
+#assetNotice:not(.asset-loading):not([hidden]){border-color:#bd761c88;background:#e3912b1c}
+#assetNotice.asset-loading::after{
+  content:"";display:block;margin-top:10px;height:42px;border-radius:8px;
+  background:linear-gradient(#9baec93b 0 0) 0 0/58% 22px no-repeat,linear-gradient(#9baec929 0 0) 0 100%/82% 10px no-repeat
+}
+#memberGuide p{margin:5px 0 10px;color:var(--muted)}
+@media(min-width:769px){#memberGuide{display:none}}
+.menu-page .start-guide{border-bottom:1px solid var(--border)}
+.start-guide summary{cursor:pointer;font-weight:650;font-size:max(15px,.9375rem);padding:15px 0}
+.start-guide ol{padding-left:1.4em;margin:0 0 16px}
+.start-guide li+li{margin-top:10px}
+.asset-checked{font-size:max(14px,.875rem);color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+@media(max-width:768px){
+  body .main #studyGraph .viz-read{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px}
+  body .main #studyGraph .viz-read span{flex-basis:100%}
+  body .main #studyGraph :is(.viz-read span,.viz-note,button,.record-nav span),
+  body .main #myStocks header :is(#dayChange,#syncTimes,#syncDetail,.asset-facts dt),
+  body .main #portfolioHoldingCount,body .main #portfolioPriceCoverage,
+  body .main #fundPanel :is(.iv-metrics,#memberPriceRefreshBtn,#memberPriceStatus){font-size:max(14px,.875rem);line-height:1.5}
+  body .main #myStocks header .asset-facts{padding-top:10px;margin-top:10px;gap:8px}
+  body .main #myStocks header .asset-facts dd{font-size:max(15px,.9375rem);font-variant-numeric:tabular-nums}
+  body .main #myStocks header #syncTimes.delayed{padding:3px 0;background:none;color:#ffda86}
+  body .main #myStocks header :is(.quote-info,.eye-toggle){min-height:44px;min-width:44px}
+  body .main #studyGraph .record-nav button,body .main #memberPriceRefreshBtn{min-height:44px}
+}
+@media(max-width:389px){
+  body .main #myStocks header .own-total>span{font-size:clamp(22px,7.65vw,28px)}
+  body .main #myStocks header .asset-facts{display:grid;grid-template-columns:1fr;gap:4px}
+  body .main #myStocks header .asset-facts>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px}
+  body .main #myStocks header .asset-facts dd{margin:0 0 0 auto}
+}
+@media(prefers-reduced-motion:no-preference){
+  #memberGuide:not([hidden]),.start-guide[open] ol,#myStocks #syncDetail:not([hidden]){
+    animation:sss-reveal-detail .16s ease-out
+  }
+  @keyframes sss-reveal-detail{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+}
 .home-overview{display:contents}
 #scheduleLoadError:not([hidden]){
   display:flex;align-items:center;justify-content:space-between;gap:10px;

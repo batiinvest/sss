@@ -141,11 +141,19 @@ function updateNotices(data){
  recordNoticeState(data.items);
  inboxData=data;
  const rows=NoticePolicy.group(data.items,noticeState);
- const count=rows.filter(r=>r.unread).length;
- noticeEl('Count').textContent=count?'안 읽음 '+count:'';
+ const unread=rows.filter(r=>r.unread);
+ noticeEl('Count').textContent=unread.length?'안 읽음 '+unread.length:'';
+ // Listing an event clears its device badge without changing its server read receipt.
+ const fresh=unread.filter(r=>!noticeState[r.id]?.listed);
+ if(fresh.length&&noticePanel.open&&!noticeSettingsOpen&&!document.hidden){
+   const visible=visibleNotices(fresh);
+   for(const x of visible)noticeState[x.id]={...noticeState[x.id],created:x.time,listed:true};
+   if(visible.length)saveNoticeState();
+ }
+ const count=fresh.filter(r=>!noticeState[r.id]?.listed).length;
  if(noticeReady)syncNoticeBadge(count);
  document.querySelectorAll('.noticeBell').forEach(b=>{
-   b.setAttribute('aria-label','알림'+(count?' · 안 읽음 '+count+'건':''));
+   b.setAttribute('aria-label','알림'+(count?' · 새 알림 '+count+'건':''));
    const badge=b.querySelector('b');badge.hidden=!count;badge.textContent=count||'';
  });
  if(!noticePanel.open)return;
@@ -443,11 +451,14 @@ async function requestInbox(p){
  noticeKey=data.key;
  if(firstKey&&noticeReady&&!noticeDeviceBusy)void inspectPush(true).catch(()=>{});
  if(openedNotice && noticeReady){
-   const match=data.items.find(x=>x.kind+'.'+x.request_id===openedNotice&&!x.seen);
+   const match=data.items.find(x=>x.kind+'.'+x.request_id===openedNotice);
+   if(match&&!match.seen){
+     if(p.action==='read'&&p.id===match.id)throw Error('알림 읽음 처리 실패');
+     return requestInbox({action:'read',id:match.id});
+   }
    openedNotice=null;
    const clean=new URL(location.href);clean.searchParams.delete('openedNotice');
    history.replaceState(history.state,'',clean);
-   if(match)return requestInbox({action:'read',id:match.id});
  }
  if(noticeReady){
    loadNoticeState();

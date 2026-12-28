@@ -40,7 +40,7 @@ function setupTossRefresh() {
       document.getElementById('tradeSyncDetail').textContent='마지막 매매 조회 '+stamp+' · 앱 주문은 접수 후 자동 확인 · 전체 대조는 매일 20:30 예약';
       status.textContent=globalThis.SssPerformance?.freshness(data.checked_at,'toss')?'매매내역 갱신 지연':'';
     } catch {
-      SssView.failure(status,'조회 상태를 확인할 수 없습니다.',()=>update(false));
+      SssView.failure(status,'매매내역 조회 실패',()=>update(false));
     } finally {button.disabled=false;}
   }
   button.onclick=()=>update(true);

@@ -526,7 +526,7 @@ body :is(.mobile-bottom-nav,.fund-nav,.study-nav,.iv-switch) button[aria-current
 #scheduleLoadError .btn{flex:none;min-height:44px}
 @media(max-width:768px){
   .home-overview{display:flex;flex-direction:column}
-  body .main #mobileActionHome{order:-1;margin-bottom:12px;min-width:0}
+  body .main #mobileActionHome{margin-bottom:12px;min-width:0}
   body .main #mobileActionHome .home-entry :is(.home-action,.home-status){font-size:max(13px,.8125rem)}
   body .main #mobileActionHome .home-entry h3{font-size:max(15px,.9375rem);word-break:keep-all}
   body .main #mobileActionHome .home-entry[data-urgent="yes"]{margin-left:-10px;padding-left:7px}
@@ -719,3 +719,79 @@ body .investment-tools .info-note[hidden] + #syncDetail{display:none}
 #syncDetail .price-stamp>span{margin-left:auto;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
 #syncDetail .price-zone{display:block;text-align:right;font-size:max(13px,.8125rem);line-height:1.5}
 #studyGraph .viz-period+.viz-note{margin:2px 0 6px;font-variant-numeric:tabular-nums}
+
+/* Home account and trade status */
+#myStocks header .facts-toggle{display:none}
+#tossRefreshBar:not([hidden]){
+  display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px 12px;margin:4px 0 16px;
+  grid-column:1/-1;font-size:14px;line-height:1.5
+}
+#tossRefreshBar .info-note{margin:0 auto 0 0}
+#tossRefreshBar summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px}
+#tossRefreshBar summary::after,#myStocks .facts-toggle::after{
+  content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)
+}
+#tossRefreshBar details[open] summary::after,#myStocks .facts-toggle[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+#tossRefreshBar details[open]{flex-basis:100%}
+#tossRefreshBar #tradeSyncDetail:empty::after{content:"마지막 조회 시각 정보가 없습니다."}
+#tossRefreshBar #tossRefreshStatus:not(:empty){order:1;flex-basis:100%;font-size:14px;margin:0}
+#tossRefreshStatus .view-state{margin:0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:4px 10px;font-size:14px}
+#tossRefreshStatus .view-error button,#tossRefreshButton{min-height:44px}
+.home-overview:has(#tossRefreshStatus:not(:empty)) .toss-warning{display:none}
+.home-overview:has(#tossRefreshStatus:not(:empty)) #syncTimes.toss-only{display:none}
+@media(max-width:768px){
+  body .main #myStocks #ownChecked{font-size:max(13px,.8125rem);line-height:1.5;font-weight:400;color:#c8d8ef}
+  body .main #myStocks #ownChecked span:empty+br{display:none}
+  body .main #myStocks{border:0;border-radius:20px;margin-bottom:4px}
+  body .main #myStocks header{padding:14px 16px 4px;row-gap:3px;background:linear-gradient(116deg,#0b2045,#163c69)}
+  body .main #myStocks header button{margin:0}
+  body .main #myStocks header .own-total>span{font-size:clamp(24px,7.45vw,32px);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+  body .main #myStocks header .own-result{font-size:max(15px,.9375rem)}
+  body .main #myStocks header #dayChange{color:#d4e4fa}
+  body .main #myStocks header .facts-toggle{
+    display:flex;grid-column:1/-1;align-items:center;justify-content:space-between;gap:8px;
+    border-top:1px solid #ffffff26;border-radius:0;color:#e0ecff;font-weight:500;margin-top:8px;
+    font-size:max(14px,.875rem);min-height:44px;padding:0 4px 0 0;white-space:normal;text-align:left
+  }
+  body .main #myStocks header .facts-toggle[aria-expanded=false]+#assetFacts,
+  html.mask-home body .main #myStocks header :is(.facts-toggle,#assetFacts){display:none}
+  body .main #myStocks header #assetFacts{display:grid;grid-template-columns:1fr;gap:8px;border:0;margin:0;padding:0 0 14px}
+  body .main #myStocks header #assetFacts>div{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+  body .main #myStocks header #assetFacts dd{margin:0 0 0 auto}
+  body .main #myStocks .own-title{font-size:17px;padding:8px 0}
+  html body .main #myStocks .own-list button{background:var(--action-tint)!important;color:var(--text)!important;padding-inline:14px}
+  body .main #myStocks .own-list .view-empty{background:none;border:0;padding:4px 0 12px;margin:0;font-size:14px;color:var(--muted)}
+  body .main #myStocks .own-row small{font-size:max(13px,.8125rem);line-height:1.55}
+  body .main #myStocks .own-row:has(button){grid-template-columns:minmax(0,1fr) minmax(0,auto) auto;align-items:center}
+  body .main #myStocks .own-row:has(button) .own-price{max-width:31vw}
+  html body .main #myStocks .own-list .own-row button{grid-column:auto;width:auto;min-width:0;padding-inline:8px}
+  body .main #tossRefreshBar .view-error{color:var(--text);background:#e3912b1c;border-radius:12px}
+  body .main #mobileActionHome .home-jumps{border:0;background:none;padding:0;margin-bottom:8px}
+  body .main #mobileActionHome .home-block,body .main #portfolioOverview.fund{border:0;border-radius:18px;padding-inline:clamp(14px,4.6vw,20px)}
+  body .main #mobileActionHome .home-entry{padding:10px 0 14px;row-gap:4px}
+  body .main #portfolioOverview #fundHeading{font-size:17px}
+  body .main #studyGraph .viz-chart svg{height:clamp(148px,43vw,204px)}
+  body .main #studyGraph .viz-read{margin:14px 0 10px;row-gap:3px;text-align:left}
+  body .main #studyGraph .viz-read>*{text-align:left}
+  body .main #studyGraph .viz-read b{font-size:max(19px,1.1875rem);letter-spacing:-.02em}
+  body .main #studyGraph .viz-read b:only-of-type{font-size:max(24px,1.5rem);flex-basis:100%}
+  body .main #studyGraph .viz-read strong{font-size:14px;color:var(--text);font-weight:500}
+  body .main #studyGraph .record-nav button{background:transparent;color:var(--viz-blue);min-width:48px}
+  body .main #studyGraph .record-nav span,body .main #studyGraph .viz-note{font-size:max(13px,.8125rem);line-height:1.6}
+  body .main :is(.fund-nav,.study-nav,.iv-switch) button{font-size:max(14px,.875rem);min-height:44px}
+  body .main :is(.metric-sub,.updated,.mobile-stock-card-meta,.info-note,.fund-qty,.fund-note){font-size:max(14px,.875rem);line-height:1.5}
+  body :is(.mobile-appbar-actions,.mobile-bottom-nav,.quickRows,.home-entry) svg{
+    width:22px;height:22px;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none
+  }
+  body .app-sheet-backdrop{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  #quickAddSheet .app-sheet-panel{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+  #quickAddSheet :is(.quickRows,.quickOrders) button,#quickAddSheet .quickHint,#quickAddSheet h3{font-size:max(14px,.875rem);line-height:1.55}
+  #quickAddSheet .quickRows,#quickAddSheet .quickOrders button{border:0}
+  #quickAddSheet .quickRows small{font-size:13px}
+  #quickAddSheet .quickOrders button{padding-inline:6px}
+}
+@media(max-width:359px){
+  body .main #myStocks .own-row:has(button){grid-template-columns:minmax(0,1fr) fit-content(48%)}
+  body .main #myStocks .own-row:has(button) .own-price{max-width:none}
+  html body .main #myStocks .own-list .own-row button{grid-column:1/-1;justify-self:end;padding-inline:14px}
+}

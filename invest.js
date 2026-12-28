@@ -155,7 +155,14 @@ const SssPerformance=(()=>{
         note.textContent=(partial?'일부 기준 시각 미확인 · ':'')+'한국 시간';
         detail.replaceChildren(...lines,note);
       }
-      el.textContent=[warning,toss?'토스 '+toss:''].filter(Boolean).join(' · ');
+      el.textContent=[warning,money&&toss?'토스 '+toss:''].filter(Boolean).join(' · ');
+      el.classList.toggle('toss-only',!money&&!!toss&&!warning);
+      if(!money&&toss){
+        const sync=document.createElement('span');
+        sync.className='toss-warning';
+        sync.textContent=(warning?' · ':'')+'토스 '+toss;
+        el.append(sync);
+      }
       el.hidden=!el.textContent;
       el.classList.toggle('delayed',!el.hidden);
     }

@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
-const read=file=>require('node:fs').readFileSync(file,'utf8');
+const read=require('./page-source.cjs');
 function section(file,start,end){
   const source=read(file),a=source.indexOf(start),b=source.indexOf(end,a+1);
   assert.ok(a>=0&&b>a,file+' '+start);

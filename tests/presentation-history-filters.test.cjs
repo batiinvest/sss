@@ -98,7 +98,7 @@ test('industry schedule copy includes common theme and location, but no blank pl
   const ctx = load({ getRenderedScheduleTitle: () => '산업 분석 — 27년전망',
     getSchedulePresentations: () => [rows[0]], getPresentationTopicLabel: row => ctx.formatPresentationTopicLabel(row),
     extractScheduleMemo: () => '' });
-  const source = read('schedule-calendar.html');
+  const source = require('./page-source.cjs')('schedule-calendar.html');
   vm.runInContext(source.slice(source.indexOf('function buildScheduleClipboardText'), source.indexOf('function copyScheduleTextWithSelection')), ctx);
   const schedule = { id: 's1', category: 'industry', event_date: '2026-11-30', event_time: null, location: ' 강남 스터디룸 ' };
   assert.match(ctx.buildScheduleClipboardText(schedule), /산업 분석 — 27년전망\n일시: 2026-11-30 시간 미정\n장소: 강남 스터디룸/);

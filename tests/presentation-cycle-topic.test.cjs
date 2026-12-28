@@ -18,7 +18,7 @@ function context(extra = {}) {
   return ctx;
 }
 function section(file, start, end) {
-  const s = read(file); return s.slice(s.indexOf(start), s.indexOf(end, s.indexOf(start)));
+  const s = require('./page-source.cjs')(file); return s.slice(s.indexOf(start), s.indexOf(end, s.indexOf(start)));
 }
 
 test('all three sessions inherit the existing outlook, without leaking to a later cycle', () => {

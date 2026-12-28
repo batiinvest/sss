@@ -141,9 +141,24 @@ async function fetchRawPriceMap(codes) {
   return Object.fromEntries((data || []).filter(r => Number(r.price) > 0).map(r => [r.stock_code, r]));
 }
 
-async function fetchLatestPriorPicks(month, fields = '*') {
-  const data=await readAllRows(()=>sb.from('investment_ideas')
-    .select(fields,{count:'exact'}).lt('month',month).order('month',{ascending:false}));
+async function fetchLatestPriorPicks(month, fields = '*', memberId = null) {
+  let data;
+  if (memberId != null) {
+    const result=await sb.from('investment_ideas').select(fields).eq('member_id',memberId)
+      .lt('month',month).order('month',{ascending:false}).order('id').limit(1);
+    if(result.error)throw result.error;
+    data=result.data;
+  } else {
+    try {
+      data=await readAllRows(()=>sb.rpc('sss_latest_prior_ideas',{p_month:month},{get:true,count:'exact'})
+        .select(fields).order('month',{ascending:false}));
+    } catch(error) {
+      // Older installations may not have applied the home reads migration yet.
+      if(error.code!=='PGRST202')throw error;
+      data=await readAllRows(()=>sb.from('investment_ideas')
+        .select(fields,{count:'exact'}).lt('month',month).order('month',{ascending:false}));
+    }
+  }
 
   const latestByMember = new Map();
   for (const pick of data || []) {
@@ -155,8 +170,8 @@ async function fetchLatestPriorPicks(month, fields = '*') {
   return typeof attachCorporatePositions === 'function' ? attachCorporatePositions(rows) : rows;
 }
 
-async function fetchCarryForwardSourcePicks(month, fields = '*') {
-  const latestPicks = await fetchLatestPriorPicks(month, fields);
+async function fetchCarryForwardSourcePicks(month, fields = '*', memberId = null) {
+  const latestPicks = await fetchLatestPriorPicks(month, fields, memberId);
   return latestPicks.filter(p => p.status === 'idea' || p.status === 'hold');
 }
 

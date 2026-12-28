@@ -136,7 +136,7 @@ test('home renderer emits one card for an unchanged carried top pick', () => {
   vm.runInContext(read('js/db.js'), context, { filename: 'js/db.js' });
   vm.runInContext(read('js/utils/portfolio.js'), context);
   vm.runInContext(
-    sourceSection(read('index.html'), 'function renderMyPicksData', 'async function renderMyPresData'),
+    sourceSection(require('./page-source.cjs')('index.html'), 'function renderMyPicksData', 'async function renderMyPresData'),
     context,
     { filename: 'index.html#my-picks-renderer' }
   );
@@ -209,7 +209,7 @@ test('inactive members are excluded from automatic extension', () => {
 });
 
 test('automatic extension is shown consistently instead of as a missing submission', () => {
-  const index = read('index.html');
+  const index = require('./page-source.cjs')('index.html');
   const mypage = read('mypage.html');
 
   assert.match(index, /effectivePick\?\._isCarryFallback/);

@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const html=fs.readFileSync(require.resolve('../schedule-calendar.html'),'utf8');
+const html=require('./page-source.cjs')('schedule-calendar.html');
 const venue='슈가맨워크 수지성복역점';
 function setup(original){
  const input={value:original?.location||'',dataset:{}};

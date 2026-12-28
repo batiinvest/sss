@@ -224,7 +224,7 @@ test('portfolio snapshot fails closed when there are no active members', () => {
 });
 
 test('home combines fund totals and holdings in the final section', () => {
-  const index = read('index.html');
+  const index = require('./page-source.cjs')('index.html');
   const portfolioStart = index.indexOf('id="portfolioOverview"');
   const topPicksStart = index.indexOf('class="card top-picks-card');
 

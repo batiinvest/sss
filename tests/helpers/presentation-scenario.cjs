@@ -79,7 +79,7 @@ function scenario(memberCount = 8) {
   vm.runInContext(read('js/utils/presentation.js'), ctx);
   vm.runInContext(read('js/schedule-shared.js'), ctx);
   const section = (file, start, end) => { const source = read(file); return source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start))); };
-  vm.runInContext(section('schedule-order.html', 'async function persistTurnIndustryName', 'async function ensureIndustryNameSaved'), ctx);
+  vm.runInContext(section('js/order-industry.js', 'async function persistTurnIndustryName', 'async function ensureIndustryNameSaved'), ctx);
   ctx.industrySaveToken = 1; ctx.presOrder = people.map(row => row.id);
   ctx.setIndustryNameSaveStatus = () => {};
   ctx.notifyPresentationOrderChanged = () => {};

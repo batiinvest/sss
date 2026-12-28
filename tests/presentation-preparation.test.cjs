@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '..', 'schedule-order.html'), 'utf8');
+const source = require('./page-source.cjs')('schedule-order.html');
 function section(start, end) {
   return source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 }
@@ -117,7 +117,7 @@ test('unassigned draft appears only in its next round, not every future round', 
   };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/utils/presentation.js'), 'utf8'), context);
-  vm.runInContext(section('function getPresentationReadiness', 'function renderMyPresentationCard'), context);
+  vm.runInContext(section('function prepDate', 'function renderMyPresentationCard'), context);
   context.renderRoundReadiness({ items });
   assert.match(container.children[0].children[0].innerHTML, /삼성전자.*data-state="준비 완료"/);
   assert.match(container.children[1].children[0].innerHTML, /주제 미정.*data-state="미등록"/);
@@ -191,7 +191,6 @@ test('industry free topic can switch back to a manually entered stock', async ()
 
 test('free readiness needs core contents but optional questions do not block completion', () => {
   const { context } = modal();
-  vm.runInContext(section('function getPresentationReadiness', 'function renderRoundReadiness'), context);
   const free = { category: 'industry', topic: '2027년 전망 > [자유 주제] 반도체' };
   assert.equal(context.getPresentationReadiness(free), '주제 등록');
   assert.equal(context.getPresentationReadiness({ ...free, reason: '수요 전망' }), '준비 완료');

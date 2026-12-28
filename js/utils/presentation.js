@@ -294,3 +294,9 @@ function matchesPresentationHistoryFilters(row, filters, cycles = []) {
       : Boolean(cycle?.scheduleIds.includes(String(row.schedule_id))))) &&
     (!filters.search || haystack.includes(filters.search.trim().toLowerCase()));
 }
+
+function getPresentationReadiness(draft) {
+  if (!parsePresentationStockName(draft).trim()) return '미등록';
+  if (isFreePresentation(draft)) return draft.reason?.trim() ? '준비 완료' : '주제 등록';
+  return draft.reason?.trim() && draft.risk?.trim() ? '준비 완료' : '주제 등록';
+}

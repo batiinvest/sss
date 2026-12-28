@@ -50,7 +50,7 @@ test('a scheduled next presentation retains its input and date selector despite 
     CAT_LABEL:{industry:'산업 분석'},escapeHtml:s=>s,bindStockSearch(){},
     renderLegacyDraftNotice(){},renderMyPresentationCard(){},renderRoundReadiness(){},
   });
-  const html=fs.readFileSync(path.join(root,'schedule-order.html'),'utf8').replace(/\r\n/g,'\n');
+  const html=require('./page-source.cjs')('schedule-order.html').replace(/\r\n/g,'\n');
   const start=html.indexOf('function renderMemberPresPanel()');
   // The next top-level section differs between the deployed and pending local versions.
   const end=html.indexOf('\n}\n',start)+3;

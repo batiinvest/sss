@@ -4,7 +4,7 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const code=fs.readFileSync(require.resolve('../fast-tabs.js'),'utf8');
 test('home preserves an unchanged holding and clears it when membership is lost',()=>{
-  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+  const html=require('./page-source.cjs')('index.html');
   const title={},list={querySelector:()=>({after(){}}),append(){}};
   const toggle={getAttribute:()=>toggle.expanded,setAttribute:(_,value)=>toggle.expanded=value};
   const stamp={replaceChildren(){},append(br,price){this.price=price}};
@@ -103,7 +103,7 @@ test('mobile history stays below holdings and waits for visibility before painti
   assert.equal(draws,1);
 });
 test('dashboard redraws only panels affected by trades or prices',()=>{
-  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+  const html=require('./page-source.cjs')('index.html');
   const calls=[], ctx={window:{},globalPriceMap:{},mobileHomeQuery:{matches:true},renderDashboardPresentationOrder(){}};
   for(const name of ['Metrics','PicksTable','MemberBars','Notices','TradesTable'])
     ctx['render'+name]=()=>calls.push(name);

@@ -171,7 +171,7 @@ test('initial page load uses historical members for bootstrap before enabling sc
     fetchSchedules: async () => clone(rounds),
     fetchMembers: async opts => clone(opts.includeInactive ? people : people.slice(0, 6)),
   });
-  ctx.reloadPresentations = async () => [];
+  ctx.fetchSchedulePresentations = async () => [];
   await ctx.loadSharedData();
   assert.equal(db.map.get(key).cycles.length, 1);
   assert.deepEqual(clone(ctx.getPresentationIndustryCycle('r2', rounds, people.slice(0, 6)).scheduleIds), ['r0', 'r1', 'r2']);

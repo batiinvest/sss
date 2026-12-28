@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 
 function read(file) {
+  if(['index.html','schedule-calendar.html','schedule-order.html'].includes(file))return require('./page-source.cjs')(file);
   return fs.readFileSync(path.join(root, file), 'utf8');
 }
 
@@ -486,8 +487,12 @@ test('one study tab covers calendar, preparation and history', () => {
 test('study summary follows the next unfinished assignment and carries its id to preparation', () => {
   const calendar = read('schedule-calendar.html');
   const order = read('schedule-order.html');
-  const readiness = src => sourceSection(src,'function getPresentationReadiness','\n}');
-  assert.equal(readiness(calendar),readiness(order));
+  assert.match(read('js/utils/presentation.js'),/function getPresentationReadiness/);
+  for(const page of [calendar,order]){
+    assert.match(page,/src="js\/utils\/presentation\.js\?v=/);
+    assert.match(page,/getPresentationReadiness\(draft\)/);
+    assert.doesNotMatch(page,/function getPresentationReadiness/);
+  }
   const button = {};
   const card = { classList: {toggle(key,value){card[key]=value}}, querySelector: () => button };
   let route;

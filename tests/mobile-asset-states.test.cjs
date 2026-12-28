@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const html=fs.readFileSync('index.html','utf8');
+const html=require('./page-source.cjs')('index.html');
 function fixture(){
   const nodes={};
   const document={getElementById:id=>nodes[id]??={textContent:'',dataset:{},style:{},setAttribute(){}}};

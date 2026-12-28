@@ -1989,15 +1989,15 @@ function getPresentationTurnState(allPresentations, orderedMembers, opts = {}) {
 
 // ── 공통 데이터 로드 (schedules + members + presentations 동시 조회)
 async function loadSharedData() {
-  const [s, m, p, cycleMembers] = await Promise.all([
+  const [s, cycleMembers, p] = await Promise.all([
     fetchSchedules({ strict: true }),
-    fetchMembers({ strict: true }),
-    reloadPresentations({ strict: true }),
-    fetchMembers({ strict: true, includeInactive: true })
+    fetchMembers({ strict: true, includeInactive: true }),
+    fetchSchedulePresentations(),
+    loadPresentationManualRosters()
   ]);
-  await loadPresentationManualRosters();
   schedules     = s;
-  members       = m;
+  // Use one joined_at-ordered snapshot for the active roster and historical cycles.
+  members       = cycleMembers.filter(member => member.is_active === true);
   presentations = p;
   await ensurePresentationCycleRegistry(s, cycleMembers);
 }
@@ -2015,9 +2015,13 @@ async function syncLoadedPastPresentations(orderedMembers) {
   return result;
 }
 
-async function reloadPresentations(opts = {}) {
-  const data=await readAllRows(()=>sb.from('presentations')
+function fetchSchedulePresentations() {
+  return readAllRows(()=>sb.from('presentations')
     .select('*, members(name)',{count:'exact'}).order('created_at'));
+}
+
+async function reloadPresentations(opts = {}) {
+  const data=await fetchSchedulePresentations();
   presentations = data || [];
   return presentations;
 }

@@ -39,7 +39,7 @@ function editor(s, storage, opened = draft()) {
     registerDraftForFutureCycleIfNeeded: async () => {}, reloadPresentationSetupData: async () => {}, refreshPresentationScheduleViews() {},
   });
   vm.runInContext(read('js/utils/presentation.js'), ctx);
-  const source = read('schedule-order.html');
+  const source = require('./page-source.cjs')('schedule-order.html');
   vm.runInContext(source.slice(source.indexOf('let _editDraft = null;'), source.indexOf("document.getElementById('presEditModal').addEventListener")), ctx);
   vm.runInContext("presentationEditorAccountId = 'account';", ctx);
   ctx.openPresEditModal({ id: 'm', name: '회원' }, opened, opened.id ? null : opened);

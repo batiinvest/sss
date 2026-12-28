@@ -64,7 +64,7 @@ test('shared-topic propagation cannot overwrite a concurrently renamed individua
   const ctx = load({ sb: db.client, presentations: [base], industrySaveToken: 1,
     setConfig: async () => {}, setIndustryNameSaveStatus() {}, notifyPresentationOrderChanged() {}, presOrder: [],
     document: { getElementById: () => input } });
-  const source = read('schedule-order.html');
+  const source = require('./page-source.cjs')('schedule-order.html');
   vm.runInContext(source.slice(source.indexOf('async function persistTurnIndustryName'), source.indexOf('async function ensureIndustryNameSaved')), ctx);
   db.change({ topic: '27년전망 > [자유 주제] 반도체' });
   const result = await ctx.persistTurnIndustryName({ key: 'theme', name: '28년전망', scheduleId: 's1', requestToken: 1, opts: { silent: true } });
@@ -112,7 +112,7 @@ function editor(storage = new Map(), db = database(original())) {
     getAutomaticPresentationPlan: () => ({}), getMemberPresentationPlanItem: () => null,
     registerDraftForFutureCycleIfNeeded: async () => {}, reloadPresentationSetupData: async () => {}, refreshPresentationScheduleViews() {},
   });
-  const source = read('schedule-order.html');
+  const source = require('./page-source.cjs')('schedule-order.html');
   vm.runInContext(source.slice(source.indexOf('let _editDraft = null;'), source.indexOf("document.getElementById('presEditModal').addEventListener")), ctx);
   vm.runInContext("presentationEditorAccountId = 'account-a'", ctx);
   ctx.openPresEditModal({ name: '회원' }, original());

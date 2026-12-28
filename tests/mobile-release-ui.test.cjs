@@ -18,7 +18,7 @@ test('the running shell, page URLs and service worker use one build identifier',
   assert.ok(refresh.includes("detail.textContent='빌드 '+screenBuild"));
 });
 test('home separates current valuation from dated observations and cumulative from period changes',()=>{
-  const home=read('index.html'),chart=read('study-charts.js');
+  const home=require('./page-source.cjs')('index.html'),chart=read('study-charts.js');
   assert.match(home,/현재 평가액<strong id="totalAsset"/);
   assert.match(home,/평가액 조회 /);
   assert.match(read('js/home-insights.js'),/누적 수익률 차이/);
@@ -59,7 +59,7 @@ test('home and calendar use the same rotation label when waiting for a date',()=
   const order=[1,2,3,4,5,6,7,8].map(id=>({id}));
   assert.equal(ctx.StudyOverview.orderLabel(order,'4'),'발표 순서 4 / 8');
   for(const page of ['index.html','schedule-calendar.html']){
-    const source=read(page);
+    const source=require('./page-source.cjs')(page);
     assert.match(source,/StudyOverview\?\.orderLabel/);
     assert.match(source,/배정 대기/);
     assert.match(source,/날짜 미정/);

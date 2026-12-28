@@ -108,7 +108,7 @@ const ModalPick = (() => {
       .eq('member_id', me.id).eq('month', thisMonth).limit(1);
     if (error) { document.getElementById('pick-panel').textContent = '탑픽을 불러오지 못했습니다. 다시 시도해 주세요.'; return; }
     const existing = currentPicks?.[0];
-    const carrySources = existing || me.is_active === false ? [] : await fetchCarryForwardSourcePicks(thisMonth);
+    const carrySources = existing || me.is_active === false ? [] : await fetchCarryForwardSourcePicks(thisMonth, '*', me.id);
     const prevPick = carrySources.find(p => p.member_id === me.id) || null;
     if (existing && !opts.prefill) opts = { ...opts, prefill: { ...existing, price: existing.price_at, market_cap: existing.current_cap } };
     renderPanel(me, { ...opts, prevPick, thisMonth, account });

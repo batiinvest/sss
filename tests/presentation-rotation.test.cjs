@@ -2452,9 +2452,9 @@ test('a secondary presentation schedule on the same future date hides stale plan
 
 test('all schedule surfaces consume the same automatic plan', () => {
   const shared = read('js/schedule-shared.js');
-  const calendar = read('schedule-calendar.html');
-  const order = read('schedule-order.html');
-  const index = read('index.html');
+  const calendar = require('./page-source.cjs')('schedule-calendar.html');
+  const order = require('./page-source.cjs')('schedule-order.html');
+  const index = require('./page-source.cjs')('index.html');
   const modal = read('js/modal-pres.js');
 
   assert.match(shared, /PRESENTATION_GROUP_SIZE = 3/);

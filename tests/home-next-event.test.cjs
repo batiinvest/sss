@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const src = require('node:fs').readFileSync('index.html','utf8');
+const src = require('./page-source.cjs')('index.html');
 const ctx = {toDateStr:()=> '2026-12-13', formatHomeScheduleDate:d=>d,
   isPresentationSchedule:s=>['stock','industry'].includes(s.category),
   document:{getElementById:()=>ctx.link},link:{},

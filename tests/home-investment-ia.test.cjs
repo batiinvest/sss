@@ -23,7 +23,7 @@ function plain(value) {
 }
 
 test('home shares one action-first information structure across viewports', () => {
-  const home = read('index.html');
+  const home = require('./page-source.cjs')('index.html');
   const actions = ['next-study', 'next-presentation', 'monthly-idea', 'fund-summary'];
   const positions = actions.map(action => home.indexOf(`data-home-action="${action}"`));
 

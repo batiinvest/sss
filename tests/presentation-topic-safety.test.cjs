@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 function section(file, start, end) {
-  const source = read(file);
+  const source = require('./page-source.cjs')(file);
   const a = source.indexOf(start), b = source.indexOf(end, a);
   assert.ok(a >= 0 && b > a);
   return source.slice(a, b);

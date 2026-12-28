@@ -1,0 +1,9 @@
+.studyMenu{border:1px solid var(--border);border-radius:14px;padding:0 12px;margin:10px 0;background:var(--surface);color:inherit}
+ .studyMenu summary{font-size:14px;font-weight:650;padding:13px 0;cursor:pointer;list-style:none}
+ .studyMenu .btn{display:inline-flex;min-height:44px;align-items:center;margin:0 4px 8px 0}
+ .studyQuick{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+ .studyQuick button{background:var(--surface);border-radius:22px;border:1px solid var(--border);color:inherit;font-size:13px;padding:6px 12px;min-height:44px}
+ .studyQuick [aria-pressed=true]{background:#23589a;color:white}
+ .studyMenu summary::-webkit-details-marker{display:none}
+ .studyMenu summary:after{content:'＋';float:right}
+ .studyMenu[open] summary:after{content:'−'}

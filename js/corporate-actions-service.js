@@ -32,9 +32,15 @@ async function attachCorporatePositions(picks) {
     typeof sharedRead === 'function' ? sharedRead('corporate-actions', 0, loadActions) : loadActions(),
   ]);
   const positions = new Map((result || []).map(row => [String(row.pick_id), row]));
+  const appliedByStock = new Map();
+  for (const action of actions || []) {
+    if (action.status !== 'applied') continue;
+    if (!appliedByStock.has(action.stock_code)) appliedByStock.set(action.stock_code, []);
+    appliedByStock.get(action.stock_code).push(action);
+  }
   const unique = new Map(picks.map(pick => [String(pick.pick_id || pick.id), pick]));
   return [...unique.values()].map(pick => {
-    const stockActions = (actions || []).filter(action => action.stock_code === pick.stock_code && action.status === 'applied');
+    const stockActions = appliedByStock.get(pick.stock_code) || [];
     const basisDate = pick.submitted_at || (pick.carried_from || pick.month || '') + '-01';
     const originalPrice = pick._originalPriceAt ?? pick.price_at;
     const originalTarget = pick._originalTargetPrice ?? pick.target_price;

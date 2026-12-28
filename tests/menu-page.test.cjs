@@ -78,7 +78,7 @@ test('investment rates never animate through intermediate prices',()=>{
 test('mobile shell and standalone views share the same stylesheet revision',()=>{
   const expected=require('node:crypto').createHash('sha256')
     .update(read('sss-ui.css').replaceAll('\r\n','\n')).digest('hex').slice(0,12);
-  for(const page of [app,menu,read('index.html'),read('picks.html')]){
+  for(const page of [app,menu,require('./page-source.cjs')('index.html'),read('picks.html')]){
     assert.ok(page.includes('href="sss-ui.css?v='+expected+'"'));
   }
 });

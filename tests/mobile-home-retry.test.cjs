@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const source = require('node:fs').readFileSync('index.html','utf8');
+const source = require('./page-source.cjs')('index.html');
 
 test('Home retries preserve loaded cards and settle pending cards on repeated errors', async () => {
   const cards = ['next-study','next-presentation','monthly-idea'].map(homeAction => ({

@@ -409,7 +409,7 @@ function saveQuietHours(){
 }
 for(const name of quietFields)noticeEl(name).onchange=saveQuietHours;
 function showNoticeSettings(show){
- if(show)void loadQuietHours();
+ if(show){void loadQuietHours();void readTestPush()}
  else if(noticeSettingsOpen)note('');
  resetSelection();noticeSettingsOpen=show;
  if(!show&&inboxData){
@@ -670,11 +670,26 @@ noticeEl('Toggle').onclick=async()=>{
  finally{noticeDeviceBusy=false;await inspectPush(true);updateDeviceLabel()}
 };
 
+let lastTestPush=0;
+function displayTestPush(at){
+ if(Number.isSafeInteger(at)&&at>lastTestPush&&at<=Date.now())lastTestPush=at;
+ const receipt=noticeEl('Receipt');
+ if(!receipt)return;
+ receipt.textContent=lastTestPush?'이 기기에서 마지막 테스트 푸시 수신 · '+new Date(lastTestPush).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' (한국 시간)':'이 기기의 테스트 푸시 수신 기록이 없습니다.';
+}
+async function readTestPush(){
+ try{
+   const cache=await caches.open('sss-notice-preferences');
+   const key=new URL('last-test-push',location.href).href;
+   const entry=await cache.match(key);
+   displayTestPush(Number(await entry?.text()));
+ }catch{displayTestPush(0)}
+}
 noticeEl('Test').onclick=async()=>{
  const button=noticeEl('Test');button.disabled=true;
  try{
    const result=await noticeFetch({action:'test'});
-   noticeEl('Status').textContent=({queued:'내 기기로 테스트 발송을 요청했습니다.',inbox:'알림함에만 도착했습니다. 기기 알림을 켜 주세요.',empty:'테스트할 예정 일정이 없습니다.',wait:'1분 후 다시 시도하세요.'})[result?.test]||'알림함을 확인하세요.';
+   noticeEl('Status').textContent=({queued:'발송 요청 완료 · 기기 수신 시각과 실제 알림 표시를 확인하세요.',inbox:'알림함에만 도착했습니다. 기기 알림을 켜 주세요.',empty:'테스트할 예정 일정이 없습니다.',wait:'1분 후 다시 시도하세요.'})[result?.test]||'알림함을 확인하세요.';
  }catch{noticeEl('Status').textContent='테스트를 요청하지 못했습니다.'}
  finally{button.disabled=false}
 };
@@ -733,12 +748,13 @@ function startNotices(uid){
  },true);
  document.addEventListener('visibilitychange',()=>{
    if(document.hidden||!noticeReady||noticeDeviceBusy)return;
+   if(noticeSettingsOpen)void readTestPush();
    if(pushAllowed()&&Notification.permission==='granted'&&!pushVerified)inspectPush(true);
    else showPushOffer();
    updateDeviceLabel();
  });
  navigator.serviceWorker?.addEventListener('controllerchange',noticePoll);
  document.addEventListener('visibilitychange',noticePoll);
- navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='sss-notices')noticePoll()});
+ navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='sss-notices')noticePoll();else if(e.data?.type==='sss-test-push')displayTestPush(e.data.at)});
  window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===refreshFrame.contentWindow&&e.data==='sss-notices')noticePoll()});
 }

@@ -6,17 +6,19 @@ const code=fs.readFileSync(require.resolve('../fast-tabs.js'),'utf8');
 test('home preserves an unchanged holding and clears it when membership is lost',()=>{
   const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
   const title={},list={querySelector:()=>({after(){}}),append(){}};
+  const stamp={replaceChildren(){},append(br,price){this.price=price}};
   let writes=0;
   const box={hidden:true,replaceChildren(){writes++},set innerHTML(value){writes++},
-    querySelector:s=>s==='.own-list'?list:title};
+    querySelector:s=>s==='.own-list'?list:s==='#ownChecked'?stamp:title};
   const ctx={document:{getElementById:id=>id==='myStocks'?box:null,
     createElement:()=>({insertAdjacentHTML(){},setAttribute(){},append(){}})},
-    won:String,pct:String,escapeHtml:String,portfolioPriceAsOf:()=>'',globalPriceMap:{}};
+    won:String,pct:String,escapeHtml:String,portfolioPriceAsOf:(_,prices)=>prices.time,globalPriceMap:{}};
   vm.runInNewContext(html.slice(html.indexOf('function renderMyStocks('),html.indexOf('function nextHomeEvent(')),ctx);
   const me={id:'a',name:'member',base_amount:100};
   const position={member_id:'a',quantity:1,stock_code:'000001',currentPrice:110};
   const render=()=>ctx.renderMyStocks({me},[{memberId:'a',positions:[position]}]);
-  render();render();
+  render();ctx.globalPriceMap.time='11:30';render();
+  assert.equal(stamp.price,'11:30');
   assert.equal(writes,1);
   position.quantity=2;
   render();

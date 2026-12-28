@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-build="8f6252ef78ed" data-release-date="2026.12.27">
+<html lang="ko" data-build="6a130cce2c84" data-release-date="2026.12.28">
 <head>
   <meta charset="UTF-8">
   <link rel="icon" type="image/png" href="assets/sss-b3-180.png">
@@ -33,7 +33,7 @@
     }
     ensureSSSTheme(document);
   </script>
-  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=c0f6e986cfda">
+  <link id="sssVisual" rel="stylesheet" href="sss-ui.css?v=92773d851238">
   <script>
     function attachSSSVisual(doc) {
       if (!doc?.head) return;
@@ -124,6 +124,8 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 #pwaGuide #pwaNotice{display:block;margin-top:8px;font-size:13px;color:#15569b;text-align:center}
 </style>
 <style>
+#sessionRetry{position:fixed;z-index:100001;inset:calc(58px + env(safe-area-inset-top)) 12px auto;padding:10px;background:#fff2d6;color:#633900;border-radius:12px;text-align:center;font-size:14px}
+#sessionRetry button{min-height:44px;padding:0 12px;color:inherit;font-weight:bold}
 #refreshStatus{position:fixed;z-index:100000;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;text-align:center;padding:11px 17px;color:white;background:#134e86;font-size:13px;font-weight:600;line-height:1.45;pointer-events:none;border-radius:24px;box-shadow:0 5px 18px #09244225}
 @media(max-width:380px){.mobile-appbar .mobile-appbar-actions{gap:3px}.mobile-appbar .mobile-icon-btn{width:38px}.mobile-appbar .mobile-add-btn{padding:0 9px}}
 </style>
@@ -133,11 +135,11 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 .mobile-bottom-nav button{min-width:0;padding-inline:1px;white-space:nowrap}
 #adminTab[hidden],[data-admin-only][hidden]{display:none!important}
 </style><link rel="stylesheet" href="mobile-actions.css?v=20261221.6">
-<link rel="preload" as="script" href="js/app-navigation.js?v=1d3be4df351c">
-<link rel="preload" as="script" href="js/app-bootstrap.js?v=3e4e935403f2">
+<link rel="preload" as="script" href="js/app-navigation.js?v=5765afa56e16">
+<link rel="preload" as="script" href="js/app-bootstrap.js?v=81181ca944b9">
 <link rel="preload" as="script" href="js/app-actions.js?v=a2b7b23c9e3f">
 <link rel="preload" as="script" href="js/app-refresh.js?v=c8e900936216">
-<link rel="preload" as="script" href="js/app-notices.js?v=dcafd471a1a0">
+<link rel="preload" as="script" href="js/app-notices.js?v=2520c0cbbd6b">
 </head>
 <body>
 <style>
@@ -291,6 +293,7 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <p id="noticeDiagnosis"></p>
 <p id="noticeHelp"></p>
 <div class="noticeActions"><button type="button" id="noticeToggle" disabled>이 기기 알림 켜기</button><button type="button" id="noticeTest">내게 테스트</button></div>
+<p id="noticeReceipt" role="status"></p>
 <div id="noticeTests"></div>
 <label id="noticePrivacy" hidden style="font-size:13px;line-height:1.6"><input type="checkbox" id="noticeDetail" style="width:auto;vertical-align:middle"> 이 기기에서 상세 알림 받기<br>잠금화면에 이름·종목·거래금액·손익과 일정 장소·발표자가 표시될 수 있습니다.</label>
 <section id="noticeChannels" hidden><h3>받을 알림 선택</h3>
@@ -317,6 +320,7 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <div id="noticeFoot"><div id="noticeUndo" hidden><span id="noticeDeleted" role="status"></span><button type="button" id="noticeRestore">실행 취소</button></div><p role="status" id="noticeStatus"></p><button id="noticeEnable" hidden>이 기기 알림 켜기</button></div>
 
 </dialog>
+<div id="sessionRetry" role="status" hidden>로그인 상태를 확인하지 못했습니다. <button type="button">다시 확인</button></div>
 <div id="refreshStatus" role="status" aria-live="polite" hidden></div>
 <dialog id="noticeLater" aria-labelledby="laterHeading">
 <h3 id="laterHeading">다시 알림</h3>
@@ -545,7 +549,7 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/study-tools.js?v=20261219.5"></script>
 <script src="js/notice-policy.js?v=20261219.1"></script>
 <script src="fast-tabs.js?v=b6cb2b74d300"></script>
-<script src="js/config.js?v=42c378134614"></script>
+<script src="js/config.js?v=843f800da604"></script>
 <script src="js/utils/presentation.js?v=e1f3e149f383"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=aeb99be2061d"></script>
@@ -553,11 +557,11 @@ window.addEventListener('appinstalled',()=>{
 <script src="js/db.js?v=677683fce92d"></script>
   <script src="js/pwa.js?v=20261221.8"></script>
 <script src="js/sss-motion.js?v=3dcd3313e79a"></script>
-<script src="js/app-navigation.js?v=1d3be4df351c"></script>
-<script src="js/app-bootstrap.js?v=3e4e935403f2"></script>
+<script src="js/app-navigation.js?v=5765afa56e16"></script>
+<script src="js/app-bootstrap.js?v=81181ca944b9"></script>
 <script src="js/app-actions.js?v=a2b7b23c9e3f"></script>
 <script src="js/app-refresh.js?v=c8e900936216"></script>
-<script src="js/app-notices.js?v=dcafd471a1a0"></script>
+<script src="js/app-notices.js?v=2520c0cbbd6b"></script>
 <script src="js/notice-copy.js?v=94fe3040aca6"></script>
 <script src="js/mobile-actions.js?v=20261227.5"></script>
 <script>initApp();</script>

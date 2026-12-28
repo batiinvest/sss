@@ -104,11 +104,15 @@ test('annual settlement refuses stale preview and non-admin execution', async ()
   assert.equal(writes.length, 0);
 });
 
-test('Capacitor packaging includes every root HTML page', () => {
-  const build = read('scripts/prepare-capacitor-web.mjs');
-  for (const file of fs.readdirSync(root).filter(file => file.endsWith('.html'))) {
-    assert.ok(build.includes(`'${file}'`), `Missing packaged page: ${file}`);
-  }
+test('PWA starts in standalone mode with a manifest and service worker', () => {
+  const manifest = JSON.parse(read('manifest.webmanifest'));
+  assert.equal(manifest.display, 'standalone');
+  const page = read(manifest.start_url);
+  assert.match(page, /rel="manifest" href="manifest\.webmanifest/);
+  assert.match(page, /src="js\/pwa\.js/);
+  assert.match(read('js/pwa.js'), /serviceWorker\.register\(['"]sw\.js['"]\)/);
+  assert.ok(read('sw.js').includes('./offline.html'));
+  assert.ok(read('offline.html').includes('location.reload()'));
 });
 
 test('member signup failure preserves saved member and never reports account creation success', async () => {

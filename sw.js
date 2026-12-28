@@ -1,5 +1,5 @@
 const APP_VERSION = '20261221.8';
-const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-ui8f6252ef78ed";
+const CACHE_NAME = `sss-pwa-v${APP_VERSION}` + "-notice5-ui6a130cce2c84";
 const STYLE_URL = `./css/style.css?v=${APP_VERSION}`;
 
 const APP_SHELL = [
@@ -167,6 +167,15 @@ async function quietOptions(kind){
   return {};
 }
 // Only opted-in devices receive a server-formatted detail.
+async function recordTestPush(){
+  const at=Date.now();
+  try{
+    const cache=await caches.open('sss-notice-preferences');
+    await cache.put(new URL('last-test-push',self.registration.scope).href,new Response(String(at)));
+  }catch{}
+  const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  for(const client of windows)client.postMessage({type:'sss-test-push',at});
+}
 self.addEventListener('push',event=>{
   let data={};
   try{data=event.data.json()}catch{}
@@ -175,7 +184,7 @@ self.addEventListener('push',event=>{
   const body=study?messages[data.kind]:({pending:'새 매매 주문이 있습니다.',approved:'주문 처리가 시작되었습니다. 접수·체결 여부를 확인하세요.',rejected:'신청이 반려되었습니다.',filled:'체결 내역이 확인되었습니다.',closed:'신청이 종료되었습니다.'})[data.kind]||'매매 주문 내역을 확인하세요.';
   const id=/^[a-f0-9-]{36}$/.test(data.request)?data.request:'';
   event.waitUntil(Promise.all([
-    ...(data.kind==='study_test'?[]:[syncBadge()]),
+    ...(data.kind==='study_test'?[recordTestPush()]:[syncBadge()]),
     quietOptions(data.kind).then(options=>self.registration.showNotification(data.detail?.title||(study?'SSS · 일정 알림':'SSS · 매매 알림'),{...options,body:data.detail?.body||body,icon:'./assets/sss-b3-180.png',tag:'sss-'+(study?data.kind+'-':'')+id,data:{id,study,kind:data.kind}})),
     self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>list.forEach(c=>c.postMessage('sss-notices')))
   ]));

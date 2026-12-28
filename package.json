@@ -2,21 +2,12 @@
   "name": "sss-study-fund",
   "version": "1.0.0",
   "private": true,
-  "description": "SSS study fund web app packaged with Capacitor",
+  "description": "SSS study fund progressive web app",
   "scripts": {
     "version:web": "node scripts/version-web.mjs",
-    "precap:prepare": "npm run version:web",
-    "test": "node --test tests/*.test.cjs",
-    "cap:prepare": "node scripts/prepare-capacitor-web.mjs",
-    "cap:sync": "npm run cap:prepare && cap sync ios",
-    "cap:open:ios": "npm run cap:sync && cap open ios"
-  },
-  "dependencies": {
-    "@capacitor/core": "^7.0.0"
+    "test": "node --test tests/*.test.cjs"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.0.0",
-    "@capacitor/ios": "^7.0.0",
     "@electric-sql/pglite": "^0.6.0"
   }
 }

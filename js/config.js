@@ -144,13 +144,14 @@ async function checkDBConnection() {
 }
 
 // ── 인증
-async function getSession() {
-  const { data } = await sb.auth.getSession();
+async function getSession(strict=false) {
+  const { data,error } = await sb.auth.getSession();
+  if(error && strict)throw error;
   return data.session;
 }
 
 async function requireAuth() {
-  const session = await getSession();
+  const session = await getSession(!!document.getElementById('sessionRetry'));
   // app.html이 인증 UI를 한 번만 소유한다. iframe 내부 페이지가 같은
   // 로그인 창을 중복 생성하면 모바일에서 두 겹으로 보이고 포커스도 꼬인다.
   if (!session) {

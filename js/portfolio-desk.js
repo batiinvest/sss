@@ -8,6 +8,19 @@ function deskHoldingButtons(id,code){
  if(!deskAccess||deskAccess.me!==id||!/^[0-9A-Z]{6}$/.test(code))return '';
  return '<div class="desk-short">'+['buy','sell'].map(side=>'<button type="button" data-order-side="'+side+'" data-owner="'+escapeHtml(id)+'" data-code="'+code+'">'+(side==='buy'?'매수':'매도')+'</button>').join('')+'</div>';
 }
+function orderProgress(x){
+ const full=x.state==='filled',partial=!full&&x.executed>0;
+ const accepted=full||partial||x.delivery==='accepted';
+ const approved=accepted||x.state==='approved'||!!x.delivery;
+ const stopped=['closed','cancelled','rejected'].includes(x.state)||x.delivery==='declined';
+ const complete=full?5:accepted?3:approved?2:1;
+ const parts=['신청','승인','접수','체결','장부 반영'].map((text,i)=>{
+   const state=i<complete?'done':partial?'partial':!stopped&&i===complete?'active':'waiting';
+   const mark={done:'완료',partial:'일부',active:'확인 중',waiting:'미확인'}[state];
+   return '<li class="'+state+'" aria-label="'+text+' '+mark+'">'+(state==='done'?'✓ ':'')+text+(state==='partial'?' (일부)':'')+'</li>';
+ });
+ return '<ol class="order-progress" aria-label="주문 진행 상황">'+parts.join('')+'</ol>';
+}
 function setupTradeDesk(){
  const el=id=>document.getElementById('desk'+id);
  const root=document.getElementById('desk');
@@ -94,6 +107,7 @@ function setupTradeDesk(){
      }
      if(x.state==='approved'&&data.admin)controls='<div class="note">토스 주문 내역을 먼저 확인하세요. 재주문하지 마세요. 주문 취소는 토스에서 직접 하세요.</div><a href="https://www.tossinvest.com/" target="_blank" rel="noopener noreferrer">토스증권 열기 ↗</a>'+button('close',x.id,'미주문·취소 확인 후 종료');
      return `<div class="ticket" data-state="${escapeHtml(x.state)}" data-notice="${escapeHtml(x.id)}"><div class="order-head"><strong>${escapeHtml(x.stock)} · ${side(x)}</strong><b>${x.state==='filled'?label.filled:!live(x)?label[x.state]:x.executed>0?'부분 체결':(delivery[x.delivery]||label[x.state])}</b></div>
+       ${orderProgress(x)}
        <div>${escapeHtml(name(x.owner_id))} · ${x.symbol} · ${fmt(x.qty)}주 × ${won(x.price)} = ${won(x.qty*x.price)}</div>
        ${x.executed>0?'<div>누적 체결 '+fmt(x.executed)+' / '+fmt(x.qty)+'주 · '+(live(x)?'잔여 ':'미체결 ')+fmt(x.qty-x.executed)+'주 · '+won(x.executed_amount)+'</div>':''}
        <div class="meta">등록 ${fmtTime(x.created_at)}${x.decided_at?' · 처리 '+fmtTime(x.decided_at):''}${x.fill_price?' · 체결가 '+won(x.fill_price):''}</div>${controls}</div>`;

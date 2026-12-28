@@ -61,11 +61,10 @@ test('manual quote errors never announce success and allow a retry',async()=>{
   assert.match(messages[0],/불러오지 못했습니다/);
   assert.equal(messages[1],'시세 미확인 1건');
 });
-test('Capacitor includes local top-level styles and scripts linked by each page',()=>{
-  const manifest=fs.readFileSync('scripts/prepare-capacitor-web.mjs','utf8');
+test('PWA pages link to nonempty local styles and scripts',()=>{
   for(const page of fs.readdirSync('.').filter(f=>f.endsWith('.html'))){
     for(const [,file] of fs.readFileSync(page,'utf8').matchAll(/(?:href|src)="(?:\.\/)?([\w.-]+\.(?:js|css))(?:\?[^"]*)?"/g)){
-      assert.ok(manifest.includes("'"+file+"'"),page+' requires '+file);
+      assert.ok(fs.statSync(file).size>0,page+' requires '+file);
     }
   }
 });

@@ -1,5 +1,4 @@
 (function () {
-  if (window.location.protocol === 'capacitor:') return;
   if (!('serviceWorker' in navigator)) return;
 
   window.addEventListener('load', function () {

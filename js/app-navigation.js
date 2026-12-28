@@ -241,7 +241,7 @@ window.addEventListener('message', (e) => {
   try {
     const frame = document.getElementById('page-frame');
     if (e.source === frame.contentWindow && e.data === 'session_expired') {
-      doLogout();
+      window.checkAppSession?.();
     }
   } catch(err) {
     // 확장프로그램 등 외부 메시지 채널 오류 무시

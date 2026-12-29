@@ -29,6 +29,18 @@ function sourceSection(source, startMarker, endMarker) {
   return source.slice(start, end);
 }
 
+test('current month requires holdings, while historical months retain carryovers', async () => {
+  const db = loadDbHelpers();
+  db.currentMonth = () => '2026-12';
+  const prior = [{ member_id:'a', month:'2026-06', status:'idea', is_auto_pick:false }];
+  const manual = { ...prior[0], month:'2026-12' };
+  const held = { ...manual, member_id:'b', is_auto_pick:true };
+  assert.deepEqual(plain(db.buildCarryForwardPicks('2026-12', [], prior)), []);
+  assert.deepEqual(plain(db.buildCarryForwardPicks('2026-12', [manual,held], prior)), [held]);
+  assert.deepEqual(plain(await db.fetchCarryForwardSourcePicks('2026-12')), []);
+  assert.equal(db.buildCarryForwardPicks('2026-11', [], prior)[0].member_id, 'a');
+});
+
 test('latest held top pick automatically extends across multiple empty months', () => {
   const { buildCarryForwardPicks } = loadDbHelpers();
   const effective = plain(buildCarryForwardPicks('2026-07', [], [
@@ -117,7 +129,7 @@ test('home pick cards collapse an unchanged carry chain to its latest row', () =
   assert.deepEqual(visible.map(pick => pick.id), ['jun']);
 });
 
-test('home renderer emits one card for an unchanged carried top pick', () => {
+test('home clears the previous pick until an active holding is returned', () => {
   const elements = {
     myPickBanner: { innerHTML: '', style: {} },
     myPickCards: { innerHTML: '' },
@@ -154,6 +166,12 @@ test('home renderer emits one card for an unchanged carried top pick', () => {
     },
   ]);
 
+  assert.equal(elements.myPickCards.innerHTML, '');
+  assert.match(elements.myPickBanner.innerHTML, /미등록/);
+  context.renderMyPicksData({ id:'a', is_active:true }, [{
+    id:'aug', member_id:'a', month:'2026-08', is_auto_pick:true,
+    stock_code:'327260', stock_name:'RFHIC', status:'idea', price_at:93300,
+  }]);
   assert.equal((elements.myPickCards.innerHTML.match(/RFHIC/g) || []).length, 1);
   assert.match(elements.myPickCards.innerHTML, /93,300/);
   assert.match(elements.myPickBanner.innerHTML, /RFHIC/);

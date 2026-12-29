@@ -85,6 +85,37 @@ test('real PostgreSQL: separate trades from ideas without changing the original 
     assert.equal(Number((await state(first.pick_id)).cost),4600);
     await call(trade({position_id:first.pick_id,trade_type:'sell',quantity:4,price:300,traded_at:'2026-01-07T03:00:00Z'}));
     assert.equal(Number((await state(first.pick_id)).quantity),20);
+    const autoSql=read('sql/20261228-held-top-picks.sql');
+    const unchanged=await snapshot();
+    await db.exec(autoSql);
+    await db.exec(autoSql);
+    assert.equal(await snapshot(),unchanged);
+    await db.exec('begin');
+    const currentIdea=async()=> (await db.query(`select stock_code,price_at,reason,is_auto_pick from investment_ideas
+      where member_id=$1 and month=to_char(now() at time zone 'Asia/Seoul','YYYY-MM')`,[owner])).rows;
+    const fill=(position_id,trade_type,quantity,day)=>call(trade({position_id,trade_type,quantity,
+      price:110,traded_at:'2026-01-'+day+'T03:00:00Z'}));
+    await fill(second.pick_id,'buy',1,10);
+    await db.exec("set local role authenticated");
+    assert.deepEqual(await currentIdea(),[{stock_code:'035420',price_at:110,reason:null,is_auto_pick:true}]);
+    await db.exec('reset role');
+    await fill(first.pick_id,'buy',1,11);
+    await fill(second.pick_id,'buy',1,'09');
+    await fill(first.pick_id,'sell',20,12);
+    assert.equal((await currentIdea())[0].stock_code,'000660');
+    await fill(first.pick_id,'sell',1,13);
+    assert.equal((await currentIdea())[0].stock_code,'035420');
+    await fill(second.pick_id,'sell',7,14);
+    assert.equal((await currentIdea())[0].stock_code,'005930');
+    await fill(pick,'sell',7,15);
+    await db.exec(`insert into picks(member_id,month,stock_name,stock_code)
+      values ('${owner}',to_char(now() at time zone 'Asia/Seoul','YYYY-MM'),'Samsung','005930')`);
+    assert.deepEqual(await currentIdea(),[]);
+    assert.equal((await db.query('select count(*)::int n from picks')).rows[0].n,1);
+    await fill(second.pick_id,'buy',1,16);
+    assert.equal((await currentIdea())[0].stock_code,'035420');
+    await db.exec('rollback');
+
     const beforeBad = await snapshot();
     await assert.rejects(call(trade({position_id:first.pick_id,trade_type:'sell',quantity:21,traded_at:'2026-01-08T03:00:00Z'})));
     await assert.rejects(call(trade({member_id:other,stock_code:'000660'})),/본인의 거래/);

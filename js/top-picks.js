@@ -85,7 +85,7 @@ function renderIdeas() {
     const price=ideaPrices[row.stock_code]?.price;
     return `<article class="card iv-idea" id="idea-${escapeHtml(row.pick_id || row.id)}">
     <div class="iv-line"><strong>${escapeHtml(row.stock_name)}</strong><span class="idea-return"><span class="sr-only">추천 후 수익률</span>${ideaRate(price,row.price_at)}</span></div>
-    <small>${escapeHtml(row.member_name||'')} · ${escapeHtml(row.stock_code||'')}${month?'':' · '+escapeHtml(row.month)} <span class="idea-badge ${row._isCarryFallback?'carry':''}">${row._isCarryFallback?'자동 연장':'직접 등록'}</span></small>
+    <small>${escapeHtml(row.member_name||'')} · ${escapeHtml(row.stock_code||'')}${month?'':' · '+escapeHtml(row.month)} <span class="idea-badge ${row._isCarryFallback?'carry':''}">${row._isCarryFallback?'자동 연장':row.is_auto_pick?'보유 종목 자동 반영':'직접 등록'}</span></small>
     <div class="iv-metrics"><div>추천 기준가<b>${row.price_at>0?won(row.price_at):'—'}</b></div><div>현재가<b>${price?won(price):'—'}</b></div>${row.target_price>0?`<div>목표가<b>${won(row.target_price)}</b></div>`:''}</div>
     ${row.target_price>0&&price>0?`<div class="iv-line">목표가까지 ${ideaRate(row.target_price,price)}</div>`:''}
     <div class="idea-foot"><details><summary>추천 이유</summary><p>${escapeHtml(row.reason||'투자 의견 없음')}</p>${row.target_cap?'목표 시가총액 '+Number(row.target_cap).toLocaleString('ko-KR')+'억원':''}</details>

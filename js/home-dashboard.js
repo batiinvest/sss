@@ -144,8 +144,8 @@ function renderMyPicksData(me, picks) {
   const banner = document.getElementById('myPickBanner');
   banner.style.display = 'block';
   banner.innerHTML = effectivePick
-    ? `<p>${escapeHtml(month)} · ${effectivePick?._isCarryFallback ? '탑픽 자동 연장' : '탑픽 직접 등록'} — ${escapeHtml(effectivePick.stock_name)}</p>`
-    : '<p>이번 달 탑픽을 등록해 주세요.</p>';
+    ? `<p>${escapeHtml(month)} · ${effectivePick.is_auto_pick ? '보유 종목 자동 반영' : effectivePick?._isCarryFallback ? '탑픽 자동 연장' : '탑픽 직접 등록'} — ${escapeHtml(effectivePick.stock_name)}</p>`
+    : '<p>이번 달 탑픽 미등록 · 보유 종목이 없습니다.</p>';
   const cards = document.getElementById('myPickCards');
   if (!effectivePick) { cards.innerHTML = ''; return; }
   const p = effectivePick;

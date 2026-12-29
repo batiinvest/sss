@@ -9,7 +9,8 @@ function renderMetrics(members, picks, holdings = [], allTrades = []) {
   document.getElementById('pickStatus').textContent = `${submitted} / ${members.length}`;
   const pickInfo=document.getElementById('pickMissing');
   pickInfo.innerHTML  = missing.length
-    ? `<span class="badge b-warn">${missing.map(m=>escapeHtml(m.name)).join(', ')} 등록 필요${automatic.length ? ` · 자동 연장 ${automatic.length}명` : ''}</span>`
+    ? `<span class="badge b-warn">${missing.map(m=>escapeHtml(m.name)).join(', ')} 미등록${automatic.length ? ` · 자동 연장 ${automatic.length}명` : ''}</span>`
+    : picks.some(p=>p.is_auto_pick) ? '<span class="badge b-sold">전원 등록</span>'
     : automatic.length
       ? `<span class="badge b-hold">직접 ${directCount}명 · 자동 연장 ${automatic.length}명</span>`
       : '<span class="badge b-sold">전원 직접 등록</span>';

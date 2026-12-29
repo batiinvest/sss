@@ -34,7 +34,7 @@ test('home starts both pick reads before members resolve and shares original mon
   assert.equal(first.myData,null);
   assert.equal(first.myPicks.length,1);
   assert.equal(first.myPicks[0].month,'2026-10');
-  assert.equal(first.picks.find(p=>p.member_id==='a')._isCarryFallback,true);
+  assert.equal(first.picks.some(p=>p.member_id==='a'),false);
   const resumed=await ctx.loadDashboardData(true);
   assert.equal(resumed.myData.picks[0].month,'2026-10');
   assert.deepEqual(calls,['current','prior','current','prior','presentations']);

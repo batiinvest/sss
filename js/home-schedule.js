@@ -348,11 +348,11 @@ function renderHomePriorities(dashboardData, myData, assetsReady=false) {
       { activeMemberIds: me.is_active === false ? new Set() : new Set([me.id]) }
     ).find(pick => String(pick.member_id) === String(me.id));
     const ideaLink = document.getElementById('homeMonthlyIdeaLink');
-    if (directPick) {
+    if (directPick && effectivePick) {
       setHomePriorityCard('monthly-idea', {
-        state: '직접 등록',
+        state: directPick.is_auto_pick ? '자동 반영' : '직접 등록',
         title: directPick.stock_name || '이번 달 탑픽 등록 완료',
-        meta: `${month.replace('-', '년 ')}월 탑픽을 직접 등록했습니다.`,
+        meta: directPick.is_auto_pick ? '보유 종목 중 가장 최근에 매수한 종목입니다.' : `${month.replace('-', '년 ')}월 탑픽을 직접 등록했습니다.`,
         tone: 'ready',
       });
       ideaLink.textContent = '탑픽 변경 →';
@@ -368,13 +368,13 @@ function renderHomePriorities(dashboardData, myData, assetsReady=false) {
       ideaLink.onclick = () => navigateToAppRoute('top-picks?action=new&view=ideas');
     } else {
       setHomePriorityCard('monthly-idea', {
-        state: '등록 필요',
-        title: '이번 달 탑픽이 없습니다',
-        meta: '새 탑픽을 등록하면 이번 달 기준으로 저장됩니다.',
-        tone: 'attention',
+        state: '미등록',
+        title: '보유 종목이 없습니다',
+        meta: '매수 내역이 반영되면 탑픽이 자동으로 등록됩니다.',
+        tone: 'neutral',
       });
-      ideaLink.textContent = '탑픽 등록 →';
-      ideaLink.onclick = () => navigateToAppRoute('top-picks?action=new&view=ideas');
+      ideaLink.textContent = '탑픽 보기 →';
+      ideaLink.onclick = () => navigateToAppRoute('top-picks');
     }
   }
 

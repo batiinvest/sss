@@ -171,6 +171,7 @@ async function fetchLatestPriorPicks(month, fields = '*', memberId = null) {
 }
 
 async function fetchCarryForwardSourcePicks(month, fields = '*', memberId = null) {
+  if (typeof currentMonth === 'function' && month === currentMonth()) return [];
   const latestPicks = await fetchLatestPriorPicks(month, fields, memberId);
   return latestPicks.filter(p => p.status === 'idea' || p.status === 'hold');
 }
@@ -180,6 +181,11 @@ function buildCarryForwardPicks(month, currentPicks = [], priorPicks = [], opts 
   const visibleCurrentPicks = (currentPicks || []).filter(p =>
     !activeMemberIds || activeMemberIds.has(p.member_id)
   );
+  // The live view already includes every eligible holding. An empty row set
+  // means no position, even if an earlier recommendation is still on file.
+  if (typeof currentMonth === 'function' && month === currentMonth()) {
+    return visibleCurrentPicks.filter(p => p.is_auto_pick !== false);
+  }
   const currentMemberIds = new Set(visibleCurrentPicks.map(p => p.member_id));
   const latestPriorByMember = new Map();
 

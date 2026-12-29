@@ -229,8 +229,7 @@ async function persistTurnIndustryName(request) {
         topic,
         request: presentation.edit_revision == null
           ? Promise.resolve({ error: new Error('DB 수정 버전 적용이 필요합니다.') })
-          : sb.from('presentations').update({ topic }).eq('id', presentation.id)
-            .eq('edit_revision', presentation.edit_revision).select().maybeSingle(),
+          : orderRepo.setTopic(sb, topic, presentation),
       };
     });
     const results = await Promise.all(updates.map(update => update.request));

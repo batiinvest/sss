@@ -122,12 +122,7 @@ async function initMobileHome(now = new Date()) {
   const month = currentMonth();
   const [me, presentationResult, picks, activeMembers, turnData] = await Promise.all([
     getCurrentMember(),
-    sb.from('presentations')
-      .select('*, members(name)')
-      .not('presented_at', 'is', null)
-      .order('presented_at', { ascending: false, nullsFirst: false })
-      .order('created_at', { ascending: false })
-      .limit(12),
+    homeRepo.recentPresentations(sb),
     fetchTradePositions(),
     fetchMembers(),
     loadPresentationOrderData(), loadKrxCalendar(),

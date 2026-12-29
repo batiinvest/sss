@@ -11,7 +11,7 @@
 <body>
 <div class="layout layout-page"><main class="main">
 <link rel="stylesheet" href="invest.css?v=20261215.8">
-<script src="invest.js?v=630878ad9cc9"></script>
+<script src="invest.js?v=b7a50c57522d"></script>
 <nav class="fund-nav sss-invest" aria-label="투자 메뉴">
 <button data-fund="members"  onclick="navigateToAppRoute('members')">투자 현황</button>
 <button data-fund="ideas" aria-current="page" onclick="navigateToAppRoute('top-picks')">탑픽</button>
@@ -41,12 +41,15 @@
 try { window.supabase=window.parent.supabase; } catch {}
 if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
 </script>
-<script src="js/config.js?v=843f800da604"></script>
+<script src="js/repositories/session.js?v=0e579afc1dd7"></script>
+<script src="js/repositories/study.js?v=f3feda9ba35b"></script>
+<script src="js/repositories/investment.js?v=e58494b3eb2a"></script>
+<script src="js/config.js?v=5a69cf90b984"></script>
 <script src="js/utils/corporate-actions.js?v=20261127.1"></script>
 <script src="js/corporate-actions-service.js?v=1462c70dfb53"></script>
 <script src="js/view-state.js?v=ce1b19c0e553"></script>
 <script src="js/db.js?v=1363b0e543ea"></script>
-<script src="js/utils/presentation.js?v=9e57cfed33f9"></script>
-<script src="js/modal-pick.js?v=c0ed0b16f9c2"></script>
-<script src="js/top-picks.js?v=2e6eef903768"></script>
+<script src="js/utils/presentation.js?v=deb1474c6eb9"></script>
+<script src="js/modal-pick.js?v=8861b26bef3f"></script>
+<script type="module" src="js/pages/top-picks.js?v=be554d8341bf"></script>
 </body></html>

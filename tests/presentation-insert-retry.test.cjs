@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
+const vm = require('./helpers/page-vm.cjs');
 const { scenario, clone, read } = require('./helpers/presentation-scenario.cjs');
 const draft = () => ({ member_id: 'm', schedule_id: 's', category: 'industry', status: 'planned', presented_at: '2026-11-25', topic: '27년전망 > [자유 주제] 클라우드' });
 const values = () => ({ format: 'free', title: '클라우드', reason: '원래 의견', risk: null });

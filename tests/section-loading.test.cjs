@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const vm=require('node:vm');
+const vm=require('./helpers/page-vm.cjs');
 const read=require('./page-source.cjs');
 function section(file,start,end){
   const source=read(file),a=source.indexOf(start),b=source.indexOf(end,a+1);

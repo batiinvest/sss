@@ -191,7 +191,7 @@
       if(box?.querySelector?.('.view-error'))SssView.pending(box,'자산 기록 조회 중…');
     }
     try {
-      const load=()=>sb.rpc('sss_daily_assets');
+      const load=()=>investmentRepo.assets(sb);
       const {data,error}=await (!failed&&typeof sharedRead==='function'?sharedRead('history',readPolicy.history,load):load());
       if (error || !Array.isArray(data)) throw Error();
       const seen=new Set();

@@ -97,7 +97,7 @@ function populateMobileMemberFilter(memberRows) {
 async function loadPresentationHistoryCycles() {
   try {
     const registry = await getConfigStrict('presentation_cycles_v1');
-    const { data: scheduleRows, error } = await sb.from('schedules').select('id,event_date');
+    const { data: scheduleRows, error } = await historyRepo.scheduleDates(sb);
     if (error) throw error;
     const configEntries = await Promise.all((registry?.cycles || []).map(async cycle =>
       [cycle.topicKey, await getConfigStrict(cycle.topicKey)]));

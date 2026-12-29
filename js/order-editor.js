@@ -163,7 +163,7 @@ async function showPresentationEditConflict() {
   const output = document.getElementById('edit-conflict-latest');
   output.textContent = '최신 내용을 확인하는 중...';
   try {
-    const { data, error } = await sb.from('presentations').select('*').eq('id', _editBaseline.id || _editInsertRequest?.payload.id).maybeSingle();
+    const { data, error } = await orderRepo.lookup(sb, _editBaseline, _editInsertRequest);
     if (error) throw error;
     _editConflictLatest = data;
     output.textContent = data ? ['최신 주제: ' + formatPresentationTopicLabel(data),
@@ -267,7 +267,7 @@ async function clearPresEditStock() {
     return;
   }
   if (!_editDraft || !confirm('이 발표 내용을 삭제하고 다시 입력하시겠습니까?')) return;
-  const { error } = await sb.from('presentations').delete().eq('id', _editDraft.id);
+  const { error } = await orderRepo.remove(sb, _editDraft);
   if (error) { toast('발표 삭제 실패: ' + error.message); return; }
   await reloadPresentationSetupData();
   closePresEditModal(true);

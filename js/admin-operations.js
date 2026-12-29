@@ -40,7 +40,7 @@ function setupOperations(historyOnly){
     button.disabled=true;SssView.pending(status,'운영 상태와 변경 이력 조회 중…');
     try{
       const [ledger,account,history]=await Promise.allSettled([
-        fetchAllTrades(),sb.rpc('sss_toss_money'),sb.rpc('sss_recent_changes')
+        fetchAllTrades(),adminRepo.money(sb),adminRepo.changes(sb)
       ]);
       if(!currentUserIsAdmin){box.hidden=true;return}
       const money=account.value?.data;

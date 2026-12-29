@@ -13,10 +13,7 @@ async function loadTopPresentationReturns(scope = topPresentationReturnScope) {
   SssView.state(list,'loading','발표종목 수익률을 불러오는 중…');
 
   try {
-    const { data: presRows, error: presError } = await sb.from('presentations')
-      .select('id, member_id, category, topic, stock_code, price_at, price_adjusted_at, price_date, price_source, presented_at, status')
-      .not('stock_code', 'is', null)
-      .not('price_at', 'is', null);
+    const { data: presRows, error: presError } = await homeRepo.rankings(sb);
     if (presError) throw presError;
 
     let presentations = (presRows || []).filter(p =>
@@ -40,7 +37,7 @@ async function loadTopPresentationReturns(scope = topPresentationReturnScope) {
     const codes = [...new Set(presentations.map(p => p.stock_code).filter(Boolean))];
     const [priceMap, memberRes] = await Promise.all([
       fetchPriceMapByCodes(codes),
-      sb.from('members').select('id, name')
+      homeRepo.names(sb)
     ]);
     if (memberRes.error) throw memberRes.error;
 

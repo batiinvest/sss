@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const vm = require('./helpers/page-vm.cjs');
 
 const root = path.resolve(__dirname, '..');
 
@@ -267,7 +267,7 @@ test('inactive members are excluded from automatic extension', () => {
 
 test('automatic extension is shown consistently instead of as a missing submission', () => {
   const index = require('./page-source.cjs')('index.html');
-  const mypage = read('mypage.html');
+  const mypage = require('./page-source.cjs')('mypage.html');
 
   assert.match(index, /effectivePick\?\._isCarryFallback/);
   assert.match(index, /탑픽 자동 연장/);

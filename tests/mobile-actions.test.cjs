@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('./helpers/page-vm.cjs');
 const read=name=>fs.readFileSync(require.resolve('../'+name),'utf8');
 function fixture(){
  const items=new Map();

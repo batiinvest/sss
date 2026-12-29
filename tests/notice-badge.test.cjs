@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const vm=require('node:vm');
+const vm=require('./helpers/page-vm.cjs');
 const read=file=>require('node:fs').readFileSync(require.resolve('../js/'+file),'utf8');
 
 function inbox(store=new Map(),uid='me',href='https://example.org/app.html'){

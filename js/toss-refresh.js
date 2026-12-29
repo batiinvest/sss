@@ -6,7 +6,7 @@ function setupTossRefresh() {
   if (!bar || !button || !status || button.onclick) return;
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   async function read(request) {
-    const {data,error}=await sb.rpc('sss_toss_refresh',{p_request:request});
+    const {data,error}=await homeRepo.refresh(sb, request);
     if (error || !data?.checked_at) throw Error('unavailable');
     return data;
   }

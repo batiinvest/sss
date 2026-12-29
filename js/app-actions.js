@@ -118,15 +118,8 @@ async function runGlobalSearch(rawQuery) {
   try {
     const [stocks, presResult, pickResult] = await Promise.all([
       searchStockPrices(term, 8, {strict:true}),
-      sb.from('presentations')
-        .select('id,schedule_id,topic,stock_code,status,presented_at,category,members(name)')
-        .or(`topic.ilike.%${term}%,stock_code.ilike.%${term}%`)
-        .not('presented_at', 'is', null)
-        .order('presented_at', { ascending: false, nullsFirst: false }).limit(8),
-      sb.from('investment_ideas')
-        .select('pick_id,stock_name,stock_code,status,member_name,month,buy_price,buy_quantity,realized_return')
-        .or(`stock_name.ilike.%${term}%,stock_code.ilike.%${term}%`)
-        .order('month', { ascending: false }).limit(8)
+      shellRepo.presentations(sb, term),
+      shellRepo.ideas(sb, term)
     ]);
     const presentations = presResult.data || [];
     const picks = pickResult.data || [];

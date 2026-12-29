@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const vm = require('./helpers/page-vm.cjs');
 const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 function context(extra = {}) {
   const ctx = vm.createContext({ console, ...extra });
@@ -94,6 +94,7 @@ test('direct investment conversion also rejects a free topic without stock searc
     select() { return this; }, eq() { return this; },
     maybeSingle: async () => ({ data: { topic: '[자유 주제] 클라우드' } }),
   }) } });
+  vm.runInContext(read('js/repositories/picks.js').replace(/^export /, ''), ctx);
   vm.runInContext(section('picks.html', 'async function openPickFromPresentation', 'function toggleInvestmentFilters'), ctx);
   await ctx.openPickFromPresentation('free');
   assert.match(messages[0], /기타 발표/);

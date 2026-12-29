@@ -4,7 +4,7 @@ function updateMoney(snapshot){
 }
 async function loadLedger() {
   const [snapshot,owners,positions,paid,traded]=await Promise.all([
-    sb.rpc('sss_toss_money'),
+    portfolioRepo.money(sb),
     fetchMembers({strict:true}),
     fetchTradePositions(),
     fetchSettlements(),

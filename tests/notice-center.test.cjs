@@ -12,8 +12,8 @@ test('archive unread at 30 days except active requests',()=>{
  assert.equal(policy.filter(rows,'past').length,2);
 });
 test('admin and notification scripts parse and support notice routes',()=>{
- for(const [,code] of read('admin.html').matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(code);
+ for(const [,code] of require('./page-source.cjs')('admin.html').matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(code);
  new vm.Script(read('sw.js'));
  assert.match(require('./page-source.cjs')('app.html'),/showNoticeView\('news'\)/);
- assert.match(read('admin.html'),/sss_notice_admin/);
+ assert.match(read('js/repositories/admin.js'),/sss_notice_admin/);
 });

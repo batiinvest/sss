@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const vm = require('./helpers/page-vm.cjs');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
 test('morning trade response loss retries the original payload and ID, then permits a new trade', async () => {
@@ -22,7 +22,7 @@ test('morning trade response loss retries the original payload and ID, then perm
       return calls.length === 1 ? { error: { message: 'response lost' } } : { data: { id: 'saved' } };
     } },
   });
-  const trade = read('trade.html');
+  const trade = require('./page-source.cjs')('trade.html');
   vm.runInContext(read('js/corporate-actions-service.js') + '\n' +
     trade.slice(trade.indexOf('function tradeDateTime'), trade.indexOf('function setTradeError')), ctx);
   const payload = () => ({ pick_id: 'p', member_id: 'm', trade_type: 'sell', price: 1000, quantity: 5,
@@ -48,16 +48,17 @@ test('departure preserves historical automatic fees and stops following months',
 });
 
 test('member edit preserves zero and never rewrites the login email', async () => {
-  const source = read('admin.html');
+  const source = require('./page-source.cjs')('admin.html');
   const values = { 'f-name': 'A', 'f-email': 'changed@example.test', 'f-base': '0', 'f-joined': '2026-01-01', 'f-note': '' };
   let update;
-  const ctx = vm.createContext({ currentUserIsAdmin: true, editingMemberId: 'm', editingMemberBase: 500000,
+  const ctx = vm.createContext({ currentUserIsAdmin: true, editingMemberId: 'm', editingMemberBase: 500000, originalMember: {},
     document: { getElementById: id => ({ value: values[id] || '' }) },
     toast() {}, closeForm() {}, loadData: async () => {},
     sb: { from: () => ({ update(data) { update = data; return {
       eq() { return this; }, select() { return this; }, maybeSingle: async () => ({ data: { id: 'm' }, error: null }),
     }; } }) },
   });
+  vm.runInContext(read('js/db.js'),ctx);
   vm.runInContext(source.slice(source.indexOf('async function saveMember'), source.indexOf('function confirmDeactivate')), ctx);
   await ctx.saveMember();
   assert.equal(update.base_amount, 0);
@@ -69,7 +70,7 @@ test('opening an existing zero-balance member keeps zero and locks their email',
   const ctx = vm.createContext({ currentUserIsAdmin: true,
     document: { getElementById: id => nodes[id] ||= { style: {}, focus() {}, scrollIntoView() {} } },
   });
-  const source = read('admin.html');
+  const source = require('./page-source.cjs')('admin.html');
   vm.runInContext(source.slice(source.indexOf('function openForm'), source.indexOf('function closeForm')), ctx);
   ctx.openForm({ id: 'm', email: 'original@example.test', base_amount: 0 });
   assert.equal(nodes['f-base'].value, 0);

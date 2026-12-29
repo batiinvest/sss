@@ -443,8 +443,8 @@ function noticeFetch(p={}){
 }
 async function requestInbox(p){
  const seq=++noticeSeq;
- let {data,error}=await sb.rpc('sss_inbox',{p});
- if(error?.code==='PGRST202' && p.action!=='test') ({data,error}=await sb.rpc('sss_notices',{p}));
+ let {data,error}=await shellRepo.inbox(sb, p);
+ if(error?.code==='PGRST202' && p.action!=='test') ({data,error}=await shellRepo.notices(sb, p));
  if(error||!data)throw Error('알림 조회 실패');
  if(seq!==noticeSeq)return;
  const firstKey=!noticeKey&&data.key;
@@ -587,7 +587,7 @@ async function checkPush(auto){
        else{
          // Re-register only a missing endpoint. Upserting a healthy one resets its privacy preference.
          const sub=noticeSub;
-         const {data,error}=await sb.rpc('sss_device_detail',{ep:sub.endpoint,enabled:null});
+         const {data,error}=await shellRepo.deviceDetail(sb, sub);
          if(!noticeReady||uid!==noticeUid||sub!==noticeSub||localStorage.getItem(choiceKey())==='off')return;
          if(error?.message==='Device not registered'&&owner===uid){
            await noticeFetch({action:'subscribe',subscription:sub.toJSON(),key:noticeKey});
@@ -635,7 +635,7 @@ async function detailPreference(enabled=null){
  if(!sub||localStorage.getItem('sss-notice-owner')!==noticeUid)return;
  box.disabled=true;noticeEl('Toggle').disabled=true;
  try{
-   const {data,error}=await sb.rpc('sss_device_detail',{ep:sub.endpoint,enabled});
+   const {data,error}=await shellRepo.updateDevice(sb, sub, enabled);
    if(error||typeof data!=='boolean')throw Error();
    if(sub!==noticeSub)return;
    box.checked=data;noticeEl('Privacy').hidden=false;noticeEl('Diagnosis').textContent='앱 내 알림 켜짐 · 푸시 구독 확인 완료';

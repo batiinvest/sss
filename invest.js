@@ -1,5 +1,5 @@
 async function investmentQuotes(codes, local, snapshot) {
-  const [quotes, money] = await Promise.all([local, snapshot || sb.rpc('sss_toss_money').then(r=>r.data,()=>null)]);
+  const [quotes, money] = await Promise.all([local, snapshot || investmentRepo.money(sb).then(r=>r.data,()=>null)]);
   globalThis.SssPerformance?.remember(money?.checked);
   const result={...quotes};
   const checked=Date.parse(money?.checked);

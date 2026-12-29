@@ -460,16 +460,7 @@ async function persistPresentationDraftCycleMonotonic(state) {
 
   // 먼저 "없을 때만 삽입"한다. 동시에 여러 탭이 열려도 기존 행은
   // 덮어쓰지 않으며, 아래 조건부 UPDATE가 더 최신 marker만 허용한다.
-  const { error: insertError } = await sb.from('app_config').upsert(
-    {
-      key: PRESENTATION_DRAFT_CYCLE_CONFIG_KEY,
-      value: payload,
-    },
-    {
-      onConflict: 'key',
-      ignoreDuplicates: true,
-    }
-  );
+  const { error: insertError } = await studyRepo.seedDraft(sb, PRESENTATION_DRAFT_CYCLE_CONFIG_KEY, payload);
   if (insertError) throw insertError;
 
   if (cycleMarker !== 'initial') {
@@ -478,10 +469,7 @@ async function persistPresentationDraftCycleMonotonic(state) {
       'value->>cycle_marker.eq.initial',
       'value->>cycle_marker.lt.' + cycleMarker,
     ].join(',');
-    const { error: updateError } = await sb.from('app_config')
-      .update({ value: payload })
-      .eq('key', PRESENTATION_DRAFT_CYCLE_CONFIG_KEY)
-      .or(markerFilter);
+    const { error: updateError } = await studyRepo.advanceDraft(sb, payload, PRESENTATION_DRAFT_CYCLE_CONFIG_KEY, markerFilter);
     if (updateError) throw updateError;
   }
 
@@ -529,9 +517,7 @@ function resolvePresentationDraftCycleState(savedState, cycleKey, opts = {}) {
 }
 
 async function fetchPresentationDraftCarryoverIds() {
-  const { data, error } = await sb.from('app_config')
-    .select('key,value')
-    .like('key', PRESENTATION_DRAFT_CARRYOVER_CONFIG_PREFIX + '%');
+  const { data, error } = await studyRepo.carryovers(sb, PRESENTATION_DRAFT_CARRYOVER_CONFIG_PREFIX);
   if (error) throw error;
   return new Set((data || [])
     .filter(row => row.value !== false && row.value !== null)
@@ -571,13 +557,7 @@ async function ensurePresentationDraftCycle(cycleKey, opts = {}) {
 async function registerPresentationDraftCarryoverIds(ids = []) {
   const requested = normalizePresentationDraftIds(ids);
   if (!requested.size) return [...presentationDraftCarryoverIds];
-  const { error } = await sb.from('app_config').upsert(
-    [...requested].map(id => ({
-      key: PRESENTATION_DRAFT_CARRYOVER_CONFIG_PREFIX + id,
-      value: true,
-    })),
-    { onConflict: 'key' }
-  );
+  const { error } = await studyRepo.addCarryovers(sb, requested, PRESENTATION_DRAFT_CARRYOVER_CONFIG_PREFIX);
   if (error) throw error;
   requested.forEach(id => presentationDraftCarryoverIds.add(id));
   return [...presentationDraftCarryoverIds];
@@ -977,14 +957,11 @@ function extendPresentationCycleRegistry(saved, allSchedules, allMembers, explic
 async function ensurePresentationCycleRegistry(allSchedules, allMembers, explicitCycles = []) {
   let current = await getConfigStrict(PRESENTATION_CYCLE_REGISTRY_KEY);
   if (current == null) {
-    const { error: insertError } = await sb.from('app_config').upsert({
-      key: PRESENTATION_CYCLE_REGISTRY_KEY, value: { version: 1, revision: 0, cycles: [] },
-    }, { onConflict: 'key', ignoreDuplicates: true });
+    const { error: insertError } = await studyRepo.seedRegistry(sb, PRESENTATION_CYCLE_REGISTRY_KEY);
     if (insertError) throw insertError;
     current = await getConfigStrict(PRESENTATION_CYCLE_REGISTRY_KEY);
   }
-  const { data: topicRows, error: topicError } = await sb.from('app_config').select('key')
-    .like('key', PRESENTATION_INDUSTRY_CONFIG_PREFIX + 'cycle:schedules:%');
+  const { data: topicRows, error: topicError } = await studyRepo.topicKeys(sb, PRESENTATION_INDUSTRY_CONFIG_PREFIX);
   if (topicError) throw topicError;
   for (let attempt = 0; attempt < 4; attempt++) {
     const saved = validatePresentationCycleRegistry(attempt === 0 ? current :
@@ -995,9 +972,7 @@ async function ensurePresentationCycleRegistry(allSchedules, allMembers, explici
       presentationCycleRegistry = saved;
       return saved;
     }
-    const { data, error } = await sb.from('app_config').update({ value: next })
-      .eq('key', PRESENTATION_CYCLE_REGISTRY_KEY).eq('value->>revision', String(saved.revision))
-      .select('value').maybeSingle();
+    const { data, error } = await studyRepo.updateRegistry(sb, next, PRESENTATION_CYCLE_REGISTRY_KEY, saved);
     if (error) throw error;
     if (data) {
       presentationCycleRegistry = validatePresentationCycleRegistry(data.value);
@@ -1078,10 +1053,7 @@ async function syncPastScheduledPresentationsDone(
   );
   const patches = classified.completionPatches;
   if (patches.length) {
-    const { error } = await client
-      .from('presentations')
-      .update({ status: 'done' })
-      .in('id', patches.map(patch => patch.id));
+    const { error } = await studyRepo.complete(client, patches);
     if (error) throw error;
   }
   return { patches, carryoverPatches: classified.carryoverPatches };
@@ -1864,10 +1836,7 @@ async function syncPlannedPresentationsToSchedulePlan(
   const applied = [];
   try {
     for (const patch of patches) {
-      const { error } = await client
-        .from('presentations')
-        .update(patch.payload)
-        .eq('id', patch.id);
+      const { error } = await studyRepo.assign(client, patch);
       if (error) throw error;
       applied.push(patch);
     }
@@ -1877,10 +1846,7 @@ async function syncPlannedPresentationsToSchedulePlan(
       const original = originals.get(String(patch.id));
       if (!original) continue;
       try {
-        const { error: rollbackError } = await client
-          .from('presentations')
-          .update(original)
-          .eq('id', patch.id);
+        const { error: rollbackError } = await studyRepo.rollback(client, original, patch);
         if (rollbackError) rollbackErrors.push(rollbackError);
       } catch (rollbackError) {
         rollbackErrors.push(rollbackError);
@@ -2016,8 +1982,7 @@ async function syncLoadedPastPresentations(orderedMembers) {
 }
 
 function fetchSchedulePresentations() {
-  return readAllRows(()=>sb.from('presentations')
-    .select('*, members(name)',{count:'exact'}).order('created_at'));
+  return readAllRows(()=>studyRepo.presentations(sb));
 }
 
 async function reloadPresentations(opts = {}) {

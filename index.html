@@ -324,36 +324,25 @@ if(!window.supabase)document.write('<script src="https://cdn.jsdelivr.net/npm/@s
 </script>
 <script src="js/sss-motion.js?v=3dcd3313e79a"></script>
 <script src="js/study-overview.js?v=20261220.7"></script>
-<script src="js/home-insights.js?v=46213c7e386f"></script>
 <script src="js/view-state.js?v=ce1b19c0e553"></script>
 <script src="study-charts.js?v=e4712fb9e2d0"></script>
-<script src="js/config.js?v=843f800da604"></script>
+<script src="js/repositories/session.js?v=0e579afc1dd7"></script>
+<script src="js/repositories/study.js?v=f3feda9ba35b"></script>
+<script src="js/repositories/investment.js?v=e58494b3eb2a"></script>
+<script src="js/config.js?v=5a69cf90b984"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=1462c70dfb53"></script>
 <script src="js/utils/returns.js?v=20260529"></script>
-<script src="js/utils/presentation.js?v=9e57cfed33f9"></script>
+<script src="js/utils/presentation.js?v=deb1474c6eb9"></script>
 <script src="js/utils/portfolio.js?v=f98c0e3f989b"></script>
-<script src="invest.js?v=630878ad9cc9"></script>
-<script src="asset-history.js?v=cd3f1d4ce2f2"></script>
+<script src="invest.js?v=b7a50c57522d"></script>
+<script src="asset-history.js?v=95488bfe38f6"></script>
 <script src="js/services/price-service.js?v=20260529"></script>
 <script src="js/db.js?v=1363b0e543ea"></script>
-<script src="js/schedule-shared.js?v=180d6313cd7f"></script>
-<script src="js/modal-pick.js?v=c0ed0b16f9c2"></script>
-<script src="js/modal-pres.js?v=20261221.6"></script>
-<script src="js/toss-refresh.js?v=8fede61d91da"></script>
-<script src="js/home-ranking.js?v=43a11db7e406"></script>
-<script src="js/home-bootstrap.js?v=6fd2ce0a551f"></script>
-<script src="js/home-assets.js?v=853dfa0d33b6"></script>
-<script src="js/home-schedule.js?v=288f6f9bb6be"></script>
-<script src="js/home-dashboard.js?v=109862fbf747"></script>
-<script src="js/home-tables.js?v=e97313c9a34c"></script>
-<script>
-document.sssInitialLoad = init().then(loaded => {
-  if (new URLSearchParams(location.search).get('action') === 'presentation') {
-    openPresModal();
-  }
-  return loaded;
-});
-</script>
+<script src="js/schedule-shared.js?v=88dce46bf25f"></script>
+<script src="js/modal-pick.js?v=8861b26bef3f"></script>
+<script src="js/modal-pres.js?v=2cb20710713c"></script>
+
+<script type="module" src="js/pages/index.js?v=39c2e74fd89c"></script>
 </body>
 </html>

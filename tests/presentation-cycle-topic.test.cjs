@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const vm = require('./helpers/page-vm.cjs');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const people = Array.from({ length: 8 }, (_, i) => ({ id: String(i + 1) }));
 const dates = ['2026-11-16', '2026-11-30', '2026-12-14'];

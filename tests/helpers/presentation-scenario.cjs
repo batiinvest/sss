@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const vm = require('./page-vm.cjs');
 const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const clone = value => value == null ? value : JSON.parse(JSON.stringify(value));

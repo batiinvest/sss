@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-build="9361046ce6f4" data-release-date="2026.12.29">
+<html lang="ko" data-build="3cb24b810d74" data-release-date="2026.12.29">
 <head>
   <meta charset="UTF-8">
   <link rel="icon" type="image/png" href="assets/sss-b3-180.png">
@@ -135,11 +135,7 @@ function installedSSS(){return navigator.standalone===true||window.matchMedia?.(
 .mobile-bottom-nav button{min-width:0;padding-inline:1px;white-space:nowrap}
 #adminTab[hidden],[data-admin-only][hidden]{display:none!important}
 </style><link rel="stylesheet" href="mobile-actions.css?v=20261221.6">
-<link rel="preload" as="script" href="js/app-navigation.js?v=5765afa56e16">
-<link rel="preload" as="script" href="js/app-bootstrap.js?v=81181ca944b9">
-<link rel="preload" as="script" href="js/app-actions.js?v=a2b7b23c9e3f">
-<link rel="preload" as="script" href="js/app-refresh.js?v=c8e900936216">
-<link rel="preload" as="script" href="js/app-notices.js?v=ab39e1d75935">
+<link rel="modulepreload" href="js/pages/app.js?v=3b662b003d23">
 </head>
 <body>
 <style>
@@ -271,7 +267,7 @@ body .noticeBell b{background:#e62846;color:white;border:2px solid #081a3d;min-w
 <header><h2 id="noticeHeading">알림<span id="noticeCount"></span></h2>
 <button type="button" id="noticeFind" aria-label="알림 검색" aria-expanded="false" aria-controls="noticeSearch"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
 <button type="button" id="noticePrefs" aria-label="알림 설정" title="알림 설정"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
-<button type="button" onclick="noticePanel.close()" aria-label="알림 닫기">×</button></header>
+<button type="button" onclick="document.getElementById('noticePanel').close()" aria-label="알림 닫기">×</button></header>
 <div id="noticeBody">
 <div id="noticeLoad"></div>
 <div id="noticeHome">
@@ -545,25 +541,20 @@ window.addEventListener('appinstalled',()=>{
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/utils/portfolio.js?v=f98c0e3f989b"></script>
 <script src="js/fees-auto.js?v=bdb94caeaa6f"></script>
-<script src="js/admin-overview.js?v=11b005ce4e7b"></script>
 <script src="js/study-tools.js?v=20261219.5"></script>
 <script src="js/notice-policy.js?v=20261219.1"></script>
 <script src="fast-tabs.js?v=b6cb2b74d300"></script>
-<script src="js/config.js?v=843f800da604"></script>
-<script src="js/utils/presentation.js?v=9e57cfed33f9"></script>
+<script src="js/repositories/session.js?v=0e579afc1dd7"></script>
+<script src="js/repositories/study.js?v=f3feda9ba35b"></script>
+<script src="js/config.js?v=5a69cf90b984"></script>
+<script src="js/utils/presentation.js?v=deb1474c6eb9"></script>
 <script src="js/utils/corporate-actions.js?v=20260921.3"></script>
 <script src="js/corporate-actions-service.js?v=1462c70dfb53"></script>
 <script src="js/view-state.js?v=ce1b19c0e553"></script>
 <script src="js/db.js?v=1363b0e543ea"></script>
   <script src="js/pwa.js?v=20261221.8"></script>
 <script src="js/sss-motion.js?v=3dcd3313e79a"></script>
-<script src="js/app-navigation.js?v=5765afa56e16"></script>
-<script src="js/app-bootstrap.js?v=81181ca944b9"></script>
-<script src="js/app-actions.js?v=a2b7b23c9e3f"></script>
-<script src="js/app-refresh.js?v=c8e900936216"></script>
-<script src="js/app-notices.js?v=ab39e1d75935"></script>
-<script src="js/notice-copy.js?v=94fe3040aca6"></script>
-<script src="js/mobile-actions.js?v=20261227.5"></script>
-<script>initApp();</script>
+
+<script type="module" src="js/pages/app.js?v=3b662b003d23"></script>
 </body>
 </html>

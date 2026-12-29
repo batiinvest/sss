@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const vm = require('./helpers/page-vm.cjs');
 
 const root = path.resolve(__dirname, '..');
 
@@ -428,7 +428,7 @@ test('schedule and presentation preparation pages have separate responsibilities
 
 test('generated presentation blocks are removed from editable memo text', () => {
   const script = inlineScripts(read('schedule-calendar.html')).at(-1)
-    .replace(/\ndocument\.sssInitialLoad = init\(\);\s*$/, '\n');
+    .replace(/\ndocument\.sssInitialLoad = init\(\);/, '\n');
   const context = {
     console,
     document: { addEventListener() {} },
@@ -584,12 +584,12 @@ test('changing a talk to dinner keeps a carry anchor and reconciles later rows',
   assert.doesNotMatch(saveSchedule, /update\(\{ schedule_id: null, presented_at: null \}\)/);
   assert.match(saveSchedule, /reconcileAutomaticPresentationAssignments\(today\)/);
   assert.match(saveSchedule, /일정과 발표 순서가 자동으로 조정되었습니다/);
-  assert.match(saveSchedule, /select\('id'\)[\s\S]*?eq\('schedule_id', editingScheduleId\)[\s\S]*?eq\('status', 'done'\)/);
+  assert.match(read("js/repositories/calendar.js"), /select\('id'\)[\s\S]*?eq\('schedule_id', editingScheduleId\)[\s\S]*?eq\('status', 'done'\)/);
   assert.match(saveSchedule, /registerPresentationDraftCarryoverIds\(reopenedDoneIds\)/);
-  assert.match(saveSchedule, /update\(\{ status: 'planned' \}\)[\s\S]*?updateSchedule/);
-  assert.match(saveSchedule, /update\(\{ status: 'done' \}\)[\s\S]*?rollbackError/);
+  assert.match(saveSchedule, /calendarRepo\.reopen\(sb, reopenedDoneIds\)[\s\S]*?updateSchedule/);
+  assert.match(saveSchedule, /calendarRepo\.restoreCompleted\(sb, reopenedDoneIds\)[\s\S]*?rollbackError/);
   assert.match(saveSchedule, /catch\(e\)[\s\S]*?lockScheduleData\(\)/);
-  assert.match(saveSchedule, /previousCategory !== category[\s\S]*?update\(\{ category, topic \}\)/);
+  assert.match(saveSchedule, /previousCategory !== category[\s\S]*?calendarRepo\.updateTopic\(sb, category, topic, presentation\)/);
   assert.doesNotMatch(saveSchedule, /querySelectorAll\('\.pres-card'\)|presentationPayloads|retainedPresentationIds/);
 });
 
@@ -600,20 +600,21 @@ test('schedule deletion preserves presentation history and recovers failed delet
     'async function confirmDelete',
     'async function showDetail',
   );
-  assert.match(source, /select\('id,status,presented_at'\)[\s\S]*eq\('schedule_id', id\)/);
+  assert.match(read('js/repositories/calendar.js'), /select\('id,status,presented_at'\)[\s\S]*eq\('schedule_id', id\)/);
   assert.match(source, /연결된 발표를 확인하지 못해 일정을 삭제하지 않았습니다/);
   assert.match(source, /filter\(p => p\.status !== 'planned'\)/);
   assert.ok(
     confirmDelete.indexOf('await registerPresentationDraftCarryoverIds(plannedIds)') <
-    confirmDelete.indexOf('.update({ schedule_id: null })'),
+    confirmDelete.indexOf('calendarRepo.detachPlanned'),
   );
-  assert.match(confirmDelete, /update\(\{ schedule_id: null \}\)/);
+  assert.match(confirmDelete, /calendarRepo\.detachPlanned/);
+  assert.match(read('js/repositories/calendar.js'), /update\(\{ schedule_id: null \}\)/);
   assert.doesNotMatch(confirmDelete, /update\(\{[^}]*presented_at:\s*null[^}]*\}\)/);
   assert.match(source, /let scheduleDeleted = false/);
   assert.match(source, /let rollbackFailed = false/);
   assert.match(source, /if \(!scheduleDeleted && \(plannedDetached \|\| historyDetached\)\)/);
   assert.match(source, /Promise\.allSettled\(rollbackTasks\)/);
-  assert.match(source, /presented_at: row\.presented_at/);
+  assert.match(read("js/repositories/calendar.js"), /presented_at: row\.presented_at/);
   assert.match(source, /기존 발표 연결을 복구했습니다/);
 });
 
@@ -711,12 +712,14 @@ test('presentation preparation preserves pending input and uses each automatic s
   );
   assert.doesNotMatch(memberPanel, /presented_at:\s*autoItem\?\.schedule\.event_date\s*\|\|\s*null/);
   assert.match(modal, /const storagePayload = buildPresentationDraftStoragePayload\(/);
-  assert.match(modal, /insert\(\{ member_id: _me\.id, \.\.\.storagePayload \}\)/);
+  assert.match(modal, /studyRepo\.createDraft/);
+  assert.match(read("js/repositories/study.js"), /insert\(\{ member_id: _me\.id, \.\.\.storagePayload \}\)/);
   assert.match(read('index.html'), /item\.status === 'planned' && !item\.schedule_id[\s\S]*?'날짜 미정'/);
   assert.match(read('index.html'), /p\.schedule_id \? \(display\.date \|\| '일정 미정'\) : '일정 미정'/);
+  assert.match(read('js/repositories/profile.js'), /\.eq\('status', 'done'\)/);
   assert.match(
-    sourceSection(read('mypage.html'), 'async function renderMyPresentations', '// ── 결산 내역'),
-    /\.eq\('status', 'done'\)/,
+    sourceSection(require('./page-source.cjs')('mypage.html'), 'async function renderMyPresentations', '// ── 결산 내역'),
+    /profileRepo\.completed\(sb, myMember\)/,
   );
 });
 
@@ -728,7 +731,8 @@ test('industry names persist independently and legacy topics stay outside the ne
   assert.match(order, /id="saveIndustryNameBtn"[\s\S]*saveTurnIndustryName\(\)/);
   assert.match(order, /id="industryNameSaveStatus"[\s\S]*aria-live="polite"/);
   assert.match(order, /await setConfig\(key, name\)/);
-  assert.match(order, /update\(\{ topic \}\)\.eq\('id', presentation\.id\)/);
+  assert.match(order, /orderRepo\.setTopic/);
+  assert.match(read('js/repositories/order.js'), /update\(\{ topic \}\)\.eq\('id', presentation\.id\)/);
   assert.match(order, /findCurrentPresentationDraft\(/);
   assert.match(order, /id="legacyDraftNotice"/);
   assert.match(shared, /PRESENTATION_DRAFT_CYCLE_CONFIG_KEY/);
@@ -762,7 +766,7 @@ test('industry names persist independently and legacy topics stay outside the ne
   assert.match(order, /reloadPresentations\(\{ strict: true \}\)/);
   assert.match(order, /catch\(e\)[\s\S]*?lockPresentationSetup\(\);\s*return false;/);
   assert.match(order, /getConfigStrict\(key\)/);
-  assert.match(shared, /ignoreDuplicates: true/);
+  assert.match(read("js/repositories/study.js"), /ignoreDuplicates: true/);
   assert.match(shared, /value->>cycle_marker\.lt\./);
   assert.match(shared, /if \(!normalizedEpoch\) return false/);
   assert.doesNotMatch(shared, /payload:\s*\{\s*schedule_id:\s*null,\s*presented_at:\s*null\s*\}/);
@@ -794,7 +798,7 @@ test('schedule UI cache versions stay aligned', () => {
   for (const file of ['index.html', 'schedule-calendar.html', 'schedule-order.html']) {
     assert.equal(read(file).match(/js\/schedule-shared\.js\?v=([^"]+)"/)?.[1], scheduleVersion);
   }
-  assert.doesNotMatch(require('./page-source.cjs')('app.html'), /js\/schedule-shared\.js/);
+  assert.doesNotMatch(read('app.html'), /js\/schedule-shared\.js/);
   const serviceWorker = read('sw.js');
   assert.match(serviceWorker, new RegExp(`APP_VERSION = '${canonical.replaceAll('.', '\\.')}'`));
   assert.match(serviceWorker, /CACHE_NAME = `sss-pwa-v\$\{APP_VERSION\}`/);

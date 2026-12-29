@@ -18,7 +18,7 @@ async function loadOrderBadge(retry=false){
   const status=document.getElementById('ideaOrderStatus');
   if(retry)SssView.pending(status,'진행 중인 주문 확인 중…');
   try{
-    const {data,error}=await sb.rpc('sss_trade_desk',{p:{}});
+    const {data,error}=await ideasRepo.access(sb);
     if(error||!Array.isArray(data?.items))throw Error();
     investBadge(data);
     status.replaceChildren();
@@ -145,8 +145,7 @@ async function initIdeas() {
 document.sssInitialLoad = initIdeas();
 
 async function openPickFromPresentation(presentationId) {
-  const { data: presentation, error } = await sb.from('presentations')
-    .select('*').eq('id', presentationId).maybeSingle();
+  const { data: presentation, error } = await ideasRepo.presentation(sb, presentationId);
   if (error || !presentation) {
     toast('연결할 발표종목을 찾지 못했습니다.');
     openPickForm();
@@ -159,9 +158,7 @@ async function openPickFromPresentation(presentationId) {
   const stockName = parsePresentationStockName(presentation);
   let stock = null;
   if (presentation.stock_code) {
-    const { data } = await sb.from('stock_prices')
-      .select('stock_code,stock_name,market,price,market_cap')
-      .eq('stock_code', presentation.stock_code).maybeSingle();
+    const { data } = await ideasRepo.stock(sb, presentation);
     stock = data || null;
   }
   if (!stock && !presentation.stock_code && stockName.length >= 2) {

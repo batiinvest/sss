@@ -46,11 +46,7 @@ async function openPresentationDetail(id) {
 
   let linkedPick = null;
   if (item.stock_code) {
-    const { data } = await sb.from('investment_ideas')
-      .select('pick_id,stock_name,stock_code,status,member_name,month,target_price,target_cap,reason,buy_price,buy_quantity,sell_price,realized_return')
-      .eq('stock_code', item.stock_code)
-      .order('month', { ascending: false })
-      .limit(1);
+    const { data } = await historyRepo.idea(sb, item);
     linkedPick = data?.[0] || null;
   }
 

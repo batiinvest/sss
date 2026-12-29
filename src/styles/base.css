@@ -1,0 +1,158 @@
+/* ============================================================
+   공통 스타일 v3 - 모바일 반응형 개선
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #f5f5f4;
+  --surface:  #ffffff;
+  --border:   rgba(0,0,0,0.10);
+  --border2:  rgba(0,0,0,0.18);
+  --text:     #1a1a1a;
+  --muted:    #6b7280;
+  --hint:     #9ca3af;
+  --up:       #a32d2d;
+  --upbg:     #fdecea;
+  --dn:       #0c447c;
+  --dnbg:     #e6f1fb;
+  --green:    #0f6e56;
+  --greenbg:  #eaf3de;
+  --amber:    #854f0b;
+  --amberbg:  #faeeda;
+  --accent:   #185fa5;
+  --r-md:     8px;
+  --r-lg:     12px;
+  --sidebar-w: 200px;
+}
+
+html, body {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ── Layout ── */
+.layout {
+  display: flex;
+  flex-direction: row;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 0.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 1.5rem;
+  overflow-x: hidden;
+}
+
+/* ── Sidebar 내부 ── */
+.logo {
+  padding: 1.1rem 1.25rem;
+  font-size: 15px;
+  font-weight: 500;
+  border-bottom: 0.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.nav-item {
+  padding: 9px 1.25rem;
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.nav-item:hover  { background: var(--bg); color: var(--text); }
+.nav-item.active { background: var(--bg); color: var(--text); font-weight: 500; }
+
+.nav-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border2); flex-shrink: 0; }
+.nav-dot.g { background: #1d9e75; }
+.nav-dot.r { background: #a32d2d; }
+.nav-dot.a { background: #ba7517; }
+
+.sidebar-spacer  { flex: 1; }
+.sidebar-footer  { padding: 1rem 1.25rem; border-top: 0.5px solid var(--border); flex-shrink: 0; }
+
+/* ── 햄버거 버튼 (모바일에서만 표시) ── */
+.hamburger {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  flex-direction: column;
+  gap: 5px;
+  margin-left: auto;
+}
+.hamburger span {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: var(--text);
+  border-radius: 2px;
+  transition: all 0.2s;
+}
+.hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.hamburger.open span:nth-child(2) { opacity: 0; }
+.hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+/* ── 모바일 네비 드로어 ── */
+.nav-drawer {
+  display: none;
+}
+
+/* ── Topbar ── */
+.topbar { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 10px; }
+.page-title { font-size: 18px; font-weight: 500; }
+.updated    { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.btn-row    { display: flex; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
+
+/* ── Buttons ── */
+.btn { padding: 7px 14px; border-radius: var(--r-md); font-size: 13px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border2); background: var(--surface); color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.btn:hover         { background: var(--bg); }
+.btn-primary       { background: var(--accent); color: #b5d4f4; border-color: var(--accent); }
+.btn-primary:hover { background: #0c447c; color: #b5d4f4; }
+.btn-danger        { background: #a32d2d; color: #fdecea; border-color: #a32d2d; }
+
+/* ── Metric cards ── */
+.metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+.metric-grid-dashboard { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.metric      { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--r-lg); padding: 1rem 1.1rem; }
+.metric-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.metric-value { font-size: 22px; font-weight: 500; line-height: 1.2; }
+.metric-sub   { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+/* ── Cards ── */
+.card      { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--r-lg); padding: 1rem 1.25rem; }
+.card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 8px; }
+.card-title { font-size: 14px; font-weight: 500; }
+
+.dashboard-my-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 1.25rem;
+}

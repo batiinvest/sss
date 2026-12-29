@@ -2,11 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const vm = require('./helpers/page-vm.cjs');
 
 const root = path.resolve(__dirname, '..');
 
 function read(file) {
+  if (file === 'picks.html') return require('./page-source.cjs')(file);
   return fs.readFileSync(path.join(root, file), 'utf8');
 }
 
@@ -176,6 +177,62 @@ test('home and investment pages keep unique element ids', () => {
     const ids = [...read(file).matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
     assert.equal(new Set(ids).size, ids.length, `${file} contains a duplicate id`);
   }
+});
+
+test('next presentation shows the topic and date for the member’s upcoming session', () => {
+  const home = require('./page-source.cjs')('index.html');
+  const context = {
+    me: { id: 'kim' },
+    plan: { items: [{ schedule: { id: 'next', event_date: '2026-11-30', category: 'industry', title: '산업 분석' }, memberIds: ['kim'] }] },
+    nextSchedule: { id: 'next' },
+    orderedMembers: [{ id: 'kim' }],
+    now: new Date('2026-11-29T12:00:00Z'),
+    toDateStr: date => date.toISOString().slice(0, 10),
+    turnData: {},
+    myData: { presentations: [
+      { id: 'old', member_id: 'kim', status: 'planned', schedule_id: 'past', topic: '지난 발표' },
+      { id: 'new', member_id: 'kim', status: 'planned', category: 'industry', topic: '원익IPS', created_at: '2026-11-29' },
+    ] },
+
+    formatHomeScheduleDate: date => date,
+    setHomePriorityCard: (_, card) => { context.card = card; },
+  };
+  vm.createContext(context);
+  vm.runInContext(read('js/utils/presentation.js') + read('js/schedule-shared.js'), context);
+  vm.runInContext("presentationDraftEpoch = '2026-11-01';", context);
+  const render = sourceSection(home, '    const mySchedule = getNextPresentationInputPlanItem(', '    const month = currentMonth();');
+  const run = () => vm.runInContext('{'+ sourceSection(home, 'function mobilePresentationName(', 'function renderMobileRecentPresentations(') + render +'}', context);
+  run();
+  assert.equal(context.card.title, '원익IPS');
+  assert.equal(context.card.state, '준비 중');
+  assert.equal(context.card.meta, '2026-11-30 · 산업 분석');
+  // An unassigned draft cannot establish the next personal speaking date.
+  vm.runInContext(read('js/study-overview.js'), context);
+  context.plan.items[0].memberIds = ['another'];
+  run();
+  assert.equal(context.card.state, '배정 대기');
+  assert.equal(context.card.title, '발표 순서 1 / 1');
+  assert.equal(context.card.meta, '날짜 미정');
+  assert.doesNotMatch(context.card.title, /원익IPS/);
+  context.plan.items[0].memberIds = ['kim'];
+  context.turnData.presentations = [{ member_id:'kim', schedule_id:'next', presented_at:'2026-11-30', status:'done', category:'industry' }];
+  context.turnData.schedules = [context.plan.items[0].schedule];
+  run();
+  assert.equal(context.card.state, '배정 대기');
+  assert.equal(context.card.meta, '날짜 미정');
+  context.turnData = {};
+  context.myData.presentations.pop();
+  run();
+  assert.equal(context.card.state, '주제 입력 필요');
+  context.turnData.schedules = [
+    { id: 'past', event_date: '2026-11-15', category: 'stock' },
+  ];
+  context.myData.presentations.push({
+    member_id: 'kim', status: 'planned', category: 'industry',
+    topic: '지난 회차 초안', created_at: '2026-11-12',
+  });
+  run();
+  assert.equal(context.card.state, '주제 입력 필요');
 });
 
 test('position cards preserve long prices and distinguish unrealized and realized returns', () => {

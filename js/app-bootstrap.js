@@ -17,7 +17,7 @@ function watchAppSession(owner){
     pending=retry.disabled=true;
     try{
       // Supabase renews expired sessions inside getSession.
-      const {data,error}=await sb.auth.getSession();
+      const {data,error}=await shellRepo.session(sb);
       if(error)throw error;
       if(data.session?.user?.id!==owner)return reset();
       banner.hidden=true;
@@ -31,7 +31,7 @@ function watchAppSession(owner){
   window.addEventListener('online',check);
   window.addEventListener('pageshow',event=>{if(event.persisted)check()});
   document.addEventListener('visibilitychange',check);
-  sb.auth.onAuthStateChange((event,session)=>{
+  shellRepo.watch(sb, (event,session)=>{
     if(event==='SIGNED_OUT'||(session&&session.user.id!==owner))reset();
   });
 }

@@ -46,9 +46,7 @@ async function savePriceAt(id, priceVal, cell) {
 
   try {
     // DB 업데이트
-    const { error } = await sb.from('presentations')
-      .update({ price_at: price })
-      .eq('id', id);
+    const { error } = await historyRepo.setPrice(sb, price, id);
     if (error) throw error;
 
     // allData 업데이트
@@ -129,7 +127,7 @@ function updateRowStats(row, id) {
     tds[9].textContent = (capRet >= 0 ? '+' : '') + capRet.toFixed(1) + '%';
 
     // DB에 market_cap_at도 업데이트
-    sb.from('presentations').update({ market_cap_at: capAt }).eq('id', id);
+    historyRepo.setMarketCap(sb, capAt, id);
     if (p) p.market_cap_at = capAt;
   }
 }

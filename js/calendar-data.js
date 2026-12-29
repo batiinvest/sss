@@ -142,10 +142,7 @@ function getPresentationTopicLabel(presentation) {
 
 async function loadScheduleIndustryTitleContext(cycleKey) {
   try {
-    const { data, error } = await sb
-      .from('app_config')
-      .select('key,value')
-      .like('key', PRESENTATION_INDUSTRY_CONFIG_PREFIX + '%');
+    const { data, error } = await calendarRepo.industrySettings(sb, PRESENTATION_INDUSTRY_CONFIG_PREFIX);
     if (error) throw error;
     scheduleIndustryTitleContext = new Map(
       (data || []).map(item => [String(item.key), String(item.value || '').trim()])

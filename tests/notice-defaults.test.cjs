@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('./helpers/page-vm.cjs'),fs=require('node:fs');
 function setup(permission,{owner,choice,existing=false,error,ios=false}={}){
  const values=new Map([['sss-notice-owner',owner],['sss-push-choice:me',choice]]);
  const calls=[],nodes={},buttons=[{},{}];

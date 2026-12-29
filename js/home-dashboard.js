@@ -11,11 +11,9 @@ async function loadDashboardPicks(month,memberTask,profileTask) {
 }
 
 async function loadMyPresentations(memberId) {
-  const ordered=options=>sb.from('presentations').select('*',options).eq('member_id',memberId)
-    .order('presented_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false});
   const [planned,recent]=await Promise.all([
-    readAllRows(()=>ordered({count:'exact'}).eq('status','planned')),
-    ordered().or('status.eq.done,status.is.null,status.eq.""').order('id').limit(6)
+    readAllRows(() => homeRepo.planned(sb, memberId)),
+    homeRepo.recent(sb, memberId)
   ]);
   if(recent.error)throw recent.error;
   const completed=new Set(recent.data.map(row=>row.id));
@@ -24,8 +22,7 @@ async function loadMyPresentations(memberId) {
 
 async function loadPersonalHomePicks(memberId) {
   const month=currentMonth();
-  const {data,error}=await sb.from('investment_ideas').select('*')
-    .eq('member_id',memberId).lte('month',month).order('month',{ascending:false}).limit(1);
+  const {data,error}=await homeRepo.ideas(sb, memberId, month);
   if(error)throw error;
   return attachCorporatePositions(data);
 }

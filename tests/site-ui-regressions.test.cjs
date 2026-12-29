@@ -21,7 +21,7 @@ test('root HTML keeps a single class attribute on every element', () => {
 });
 
 test('mypage cards keep spacing and metrics reuse the responsive three-column variant', () => {
-  const page = read('mypage.html');
+  const page = require('./page-source.cjs')('mypage.html');
   const metricTag = page.match(/<div\b(?=[^>]*\bid="myMetricGrid")[^>]*>/)?.[0];
 
   assert.ok(metricTag);

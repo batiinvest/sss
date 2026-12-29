@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const vm = require('node:vm');
+const vm = require('./helpers/page-vm.cjs');
 const read = file => fs.readFileSync(require('node:path').join(__dirname,'..',file),'utf8');
 
 test('admin navigation uses the menu page and provides all eight tools', () => {
@@ -18,7 +18,8 @@ test('management counts open orders consistently and offers no approval actions'
   const desk = require('./page-source.cjs')('members.html');
   assert.doesNotMatch(desk,/승인 및 실주문|button[(]'approve'|button[(]'reject'/);
   assert.match(desk,/sendOrder[(][{]mode:'member'/);
-  assert.match(desk,/sss_free_budget/);
+  assert.match(desk,/portfolioRepo.budget/);
+  assert.match(read('js/repositories/portfolio.js'),/sss_free_budget/);
   const badge = {setAttribute(key,value){this[key]=value}};
   const ctx = {document:{getElementById:()=>badge}};
   vm.runInNewContext(read('invest.js'),ctx);

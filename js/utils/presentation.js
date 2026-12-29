@@ -209,14 +209,14 @@ async function savePresentationEdit(client, baseline, draft, values, storagePayl
       throw new Error('신규 발표 저장 정보를 확인할 수 없습니다. 입력 내용을 보관한 뒤 다시 열어 주세요.');
     }
     let result;
-    try { result = await client.from('presentations').insert(original).select().single(); }
+    try { result = await studyRepo.insert(client, original); }
     catch (error) { result = { error }; }
     let data = result.data;
     if (result.error) {
       // A lost response is indistinguishable from a failed INSERT. Look up the
       // same UUID; never generate another request or blindly overwrite a row.
       let lookup;
-      try { lookup = await client.from('presentations').select('*').eq('id', original.id).maybeSingle(); }
+      try { lookup = await studyRepo.lookup(client, original); }
       catch (_) { throw result.error; }
       if (lookup.error || !lookup.data) throw result.error;
       data = lookup.data;
@@ -237,14 +237,13 @@ async function savePresentationEdit(client, baseline, draft, values, storagePayl
   const patch = Object.fromEntries(Object.entries(desired).filter(([key, value]) =>
     key !== 'id' && JSON.stringify(value ?? null) !== JSON.stringify(baseline[key] ?? null)));
   if (!Object.keys(patch).length) {
-    const { data, error } = await client.from('presentations').select('*').eq('id', baseline.id).maybeSingle();
+    const { data, error } = await studyRepo.current(client, baseline);
     if (error) throw error;
     if (data) return data;
     throw Object.assign(new Error('발표가 삭제되었거나 더 이상 접근할 수 없습니다.'), { code: 'PRESENTATION_CONFLICT' });
   }
   if (baseline.edit_revision == null) throw new Error('발표 저장 보호 기능의 DB 적용이 필요합니다. 관리자에게 문의해 주세요. 입력 내용은 유지됩니다.');
-  const query = client.from('presentations').update(patch).eq('id', baseline.id).eq('edit_revision', baseline.edit_revision);
-  const { data, error } = await query.select().maybeSingle();
+  const { data, error } = await studyRepo.edit(client, patch, baseline);
   if (error) throw error;
   if (!data) throw Object.assign(new Error('다른 곳에서 발표가 변경되었습니다. 입력 내용을 유지했으니 최신 내용과 비교해 주세요.'), { code: 'PRESENTATION_CONFLICT' });
   return data;

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const vm = require('./helpers/page-vm.cjs');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
@@ -69,7 +69,8 @@ function settlementContext(failUpdate = false) {
     }, from() { throw new Error('Client must never write settlement tables directly'); } },
   };
   vm.createContext(context);
-  const source = read('settle.html');
+  vm.runInContext(read('js/repositories/settle.js').replace(/^export /, ''), context);
+  const source = require('./page-source.cjs')('settle.html');
   vm.runInContext('let annualAdmin = true; let annualSettlementLocked = false; let members = [];\n' +
     source.slice(source.indexOf('async function executeAnnualSettlement'), source.indexOf('async function loadAnnualHistory')), context);
   return { context, messages, writes, nodes };
@@ -131,7 +132,7 @@ test('member signup failure preserves saved member and never reports account cre
     } },
   };
   vm.createContext(context);
-  const source = read('admin.html');
+  const source = require('./page-source.cjs')('admin.html');
   vm.runInContext(source.slice(source.indexOf('async function saveMember'), source.indexOf('function confirmDeactivate')), context);
   await context.saveMember();
   assert.equal(options.auth.persistSession, false);

@@ -1,11 +1,8 @@
 async function loadPresentationOrderData(memberTask,resuming=false) {
   const [presentationResult, scheduleResult, memberResult, savedOrder] = await Promise.all([
-    readAllRows(()=>sb.from('presentations')
-      .select('id, member_id, category, topic, status, schedule_id, presented_at, created_at',{count:'exact'})
-      .order('presented_at', {ascending:true}).order('created_at',{ascending:true})).then(data=>({data})),
+    readAllRows(()=>homeRepo.turns(sb)).then(data=>({data})),
     loadHomeSchedules(),
-    memberTask ? memberTask.then(data=>({data})) : sb.from('members')
-      .select('id,name,is_active,joined_at').eq('is_active',true).order('joined_at'),
+    memberTask ? memberTask.then(data=>({data})) : homeRepo.activeMembers(sb),
     getConfigStrict('pres_order'),
     loadPresentationManualRosters(),
   ]);

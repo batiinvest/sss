@@ -101,9 +101,9 @@ function renderFund(valuations){
       const choices=new Map(allTrades.map(t=>[t.member_id,t.members?.name||'이전 참여자']));
       members.forEach(m=>choices.set(m.id,m.name));
       panel.innerHTML=`<section class="fund-box"><div class="fund-head"><h2>체결 내역</h2>
-      <div><select aria-label="참여자 선택" onchange="tradeFilter=this.value;renderTradeView()"><option value="">전체 참여자</option>
+      <div><select aria-label="참여자 선택" onchange="changeTradeFilter(this.value)"><option value="">전체 참여자</option>
       ${[...choices].map(([id,name])=>`<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`).join('')}</select>
-      <select aria-label="매매 구분" onchange="sideFilter=this.value;renderTradeView()"><option value="">매수·매도</option><option value="buy">매수</option><option value="sell">매도</option></select></div></div>
+      <select aria-label="매매 구분" onchange="changeSideFilter(this.value)"><option value="">매수·매도</option><option value="buy">매수</option><option value="sell">매도</option></select></div></div>
       <div id="fundTrades"></div></section>`;
     }
     renderTradeView();
@@ -135,7 +135,7 @@ function renderFund(valuations){
   </details>
   <details id="monthlyPerformance" class="viz-box" ${monthlyOpen?'open':''}><summary>스터디 월별 성과</summary><div class="viz" id="studyMonths"><div class="view-state view-loading" role="status">월별 기록을 불러오는 중…</div></div></details>
   <section class="fund-box"><div class="fund-head"><h2>참여자 ${members.length}명</h2>
-  <select id="fundSort" aria-label="참여자 정렬" onchange="sortBy=this.value;renderMemberCards();document.getElementById('fundSort').focus()">
+  <select id="fundSort" aria-label="참여자 정렬" onchange="changeSortBy(this.value);document.getElementById('fundSort').focus()">
   <option value="totalReturnRate">수익률순</option><option value="cash">예수금 많은 순</option><option value="name">이름순</option></select></div>
   <div class="fund-scroll"><table class="fund-table iv-rank"><thead><tr>
   <th class="left">참여자</th><th class="left medium">보유종목</th><th class="wide">확정손익</th><th class="wide">평가손익</th>
@@ -184,3 +184,18 @@ function showPerson(i){
 }
 
 let deskAccess=null;
+
+function changeTradeFilter(value) {
+  tradeFilter = value;
+  renderTradeView();
+}
+
+function changeSideFilter(value) {
+  sideFilter = value;
+  renderTradeView();
+}
+
+function changeSortBy(value) {
+  sortBy = value;
+  renderMemberCards();
+}

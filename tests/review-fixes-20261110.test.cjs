@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const vm = require('./helpers/page-vm.cjs');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const payload = { member_id: 'm', pick_id: 'p', stock_name: 'Stock', price: 1000, quantity: 10,
   trade_type: 'buy', traded_at: '2026-11-10T03:00:00Z', note: null };
@@ -104,7 +104,7 @@ function memberForm(baseInput, serverBase) {
     } }) },
   });
   vm.runInContext(read('js/db.js'),ctx);
-  const source = read('admin.html');
+  const source = require('./page-source.cjs')('admin.html');
   vm.runInContext(source.slice(source.indexOf('async function saveMember'), source.indexOf('function confirmDeactivate')), ctx);
   return { ctx, state, messages, patch: () => patch };
 }
@@ -141,7 +141,7 @@ for (const type of ['buy', 'sell']) {
       setTradeFormBusy() {},
       showPendingTrade: async () => {}, toast() {}, tradeDateTime: date => date,
     });
-    const source = read('trade.html');
+    const source = require('./page-source.cjs')('trade.html');
     vm.runInContext(source.slice(source.indexOf('function tradeInteger'), source.indexOf('function tradeDateTime')), ctx);
     const submit = type === 'buy' ? ctx.submitBuy : ctx.submitSell;
     await submit();

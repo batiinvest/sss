@@ -5,15 +5,23 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const projectRoot = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(projectRoot, 'fees.html'), 'utf8');
+const markup = fs.readFileSync(path.join(projectRoot, 'fees.html'), 'utf8');
+const controller = fs.readFileSync(path.join(projectRoot, 'js/pages/fees.js'), 'utf8');
+const html = markup + controller;
 const css = fs.readFileSync(path.join(projectRoot, 'css', 'style.css'), 'utf8');
 
-test('fees page inline scripts parse successfully', () => {
-  const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
+test('fees page scripts parse successfully', () => {
+  const inlineScripts = [...markup.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
     .map(match => match[1])
     .filter(source => source.trim());
 
-  assert.ok(inlineScripts.length >= 2);
+  assert.ok(inlineScripts.length >= 1);
+  assert.match(markup, /<script type="module" src="js\/pages\/fees.js\?v=\w+"/);
+  for (const file of ['pages/fees.js', 'repositories/fees.js']) {
+    require('node:child_process').execFileSync(process.execPath, ['--check', '--input-type=module'], {
+      input: fs.readFileSync(path.join(projectRoot, 'js', file))
+    });
+  }
   inlineScripts.forEach((source, index) => {
     assert.doesNotThrow(() => new vm.Script(source, { filename: `fees-inline-${index}.js` }));
   });

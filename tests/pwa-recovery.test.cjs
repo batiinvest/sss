@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const vm=require('node:vm');
+const vm=require('./helpers/page-vm.cjs');
 const read=file=>require('node:fs').readFileSync(file,'utf8');
 
 test('order steps distinguish uncertain delivery, partial fills and terminal orders',()=>{

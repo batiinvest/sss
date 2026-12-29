@@ -239,7 +239,7 @@ async function refreshMemberPrices(options = {}) {
   if(announce){button.textContent = '조회 중…';button.classList.add('sss-busy')}
 
   try {
-    if(announce){const fresh=await sb.rpc('sss_toss_money');updateMoney(fresh);}
+    if(announce){const fresh=await portfolioRepo.money(sb);updateMoney(fresh);}
     memberPriceMap=codes.length?await investmentQuotes(codes,announce||requestView?fetchPriceMapByCodes(codes):displayPrices(codes,()=>fetchPriceMapByCodes(codes)),money):{};
     const valuations = renderMemberCards();
     const holdingCount = valuations.reduce((sum, valuation) => sum + valuation.holdingCount, 0);

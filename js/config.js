@@ -132,7 +132,7 @@ async function checkDBConnection() {
   banner.className = 'db-banner pending';
   banner.textContent = 'DB 연결 확인 중...';
   try {
-    const { error } = await sb.from('members').select('id').limit(1);
+    const { error } = await sessionRepo.ping(sb);
     if (error) throw error;
     banner.className = 'db-banner ok';
     banner.innerHTML = '✅ DB 연결됨';
@@ -145,7 +145,7 @@ async function checkDBConnection() {
 
 // ── 인증
 async function getSession(strict=false) {
-  const { data,error } = await sb.auth.getSession();
+  const { data,error } = await sessionRepo.session(sb);
   if(error && strict)throw error;
   return data.session;
 }
@@ -211,7 +211,7 @@ async function doLogin() {
   errEl.textContent = '';
   if (submit) { submit.disabled = true; submit.textContent = '로그인 중…'; }
   try {
-    const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+    const { error } = await sessionRepo.signIn(sb, email, pw);
     if (error) {
       errEl.textContent = '아이디 또는 비밀번호가 올바르지 않습니다.';
       pwInput?.setAttribute('aria-invalid', 'true');
@@ -288,7 +288,7 @@ document.addEventListener('keydown', event => {
 });
 
 async function doLogout() {
-  await sb.auth.signOut();
+  await sessionRepo.signOut(sb);
   location.href = 'index.html';
 }
 
@@ -297,7 +297,7 @@ function isAdminEmail(email){
   return !!email && ADMIN_EMAILS.includes(email);
 }
 async function isAdmin() {
-  const { data } = await sb.auth.getSession();
+  const { data } = await sessionRepo.session(sb);
   const email = data?.session?.user?.email || '';
   return isAdminEmail(email);
 }
@@ -310,18 +310,18 @@ async function getCurrentMember() {
   return sharedRead('profile',readPolicy.profile,lookupMember);
 }
 async function lookupMember(){
-  const { data } = await sb.auth.getSession();
+  const { data } = await sessionRepo.session(sb);
   const email = data?.session?.user?.email;
   if (!email) { _currentMember = null; return null; }
 
   // 1차: 이메일 직접 조회
-  let { data: member,error } = await sb.from('members').select('*').eq('email', email).maybeSingle();
+  let { data: member,error } = await sessionRepo.byEmail(sb, email);
   if(error)throw error;
 
   // 2차: @study.local 형식 처리
   if (!member && email.endsWith('@study.local')) {
     const userId = email.replace('@study.local', '');
-    const { data: m2,error:lookupError } = await sb.from('members').select('*').ilike('email', userId + '@%').maybeSingle();
+    const { data: m2,error:lookupError } = await sessionRepo.byUserId(sb, userId);
     if(lookupError)throw lookupError;
     member = m2;
   }
@@ -358,8 +358,8 @@ async function initSidebarAuth() {
 
     // Use remaining acquisition cost, consistent with the portfolio overview.
     const [holdingsResult, tradesResult] = await Promise.all([
-      sb.from('trade_positions').select('*').eq('member_id', me.id),
-      sb.from('trades').select('*').eq('member_id', me.id),
+      sessionRepo.positions(sb, me),
+      sessionRepo.trades(sb, me),
     ]);
     if (holdingsResult.error || tradesResult.error) throw holdingsResult.error || tradesResult.error;
     const holdings = typeof attachCorporatePositions === 'function'
@@ -426,7 +426,7 @@ async function initSidebarAuth() {
   }
 
   if(sharedRuntime && window!==window.parent)return;
-  sb.auth.onAuthStateChange((event, session) => {
+  sessionRepo.watch(sb, (event, session) => {
     sharedRuntime?.identify(session?.user?.id);
     if (session) {
       _currentMember = undefined;

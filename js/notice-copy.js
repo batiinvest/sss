@@ -80,7 +80,7 @@ const NoticeCopy=(()=>{
  function loadRosterTools(){
   if(!shared)shared=new Promise((resolve,reject)=>{
    const script=document.createElement('script');
-   script.src='js/schedule-shared.js?v=d474d088faf0';
+   script.src='js/schedule-shared.js?v=88dce46bf25f';
    script.onload=resolve;
    script.onerror=()=>{shared=null;reject(new Error('발표 순서 로드 실패'))};
    document.head.append(script);
@@ -92,7 +92,7 @@ const NoticeCopy=(()=>{
    await loadRosterTools();
    if(!slot.isConnected)return;
    if(!plan)plan=Promise.all([fetchSchedules({strict:true}),fetchMembers({strict:true}),
-    readAllRows(()=>sb.from('presentations').select('id,schedule_id,member_id,status,topic,category,created_at,presented_at,stock_code',{count:'exact'}).order('created_at')),
+    readAllRows(()=>shellRepo.noticePlan(sb)),
     getConfigStrict('pres_order'),getConfigStrict(PRESENTATION_CYCLE_REGISTRY_KEY),loadPresentationManualRosters()
    ]).then(([dates,active,records,order,registry])=>{
     const members=normalizePresentationOrder(active,order);

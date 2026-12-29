@@ -104,8 +104,7 @@ const ModalPick = (() => {
 
     // 대상 월의 직접 제출 여부와 가장 최근 탑픽 조회
     const thisMonth = opts.month || currentMonth();
-    const { data: currentPicks, error } = await sb.from('investment_ideas').select('*')
-      .eq('member_id', me.id).eq('month', thisMonth).limit(1);
+    const { data: currentPicks, error } = await investmentRepo.existing(sb, me, thisMonth);
     if (error) { document.getElementById('pick-panel').textContent = '탑픽을 불러오지 못했습니다. 다시 시도해 주세요.'; return; }
     const existing = currentPicks?.[0];
     const carrySources = existing || me.is_active === false ? [] : await fetchCarryForwardSourcePicks(thisMonth, '*', me.id);
@@ -311,8 +310,7 @@ const ModalPick = (() => {
     SssView.pending(status,'현재가와 시가총액 조회 중…');
     let quote;
     try{
-      const {data,error}=await sb.from('stock_prices')
-        .select('price,market_cap').eq('stock_code',stockCode).single();
+      const {data,error}=await investmentRepo.price(sb, stockCode);
       if(read!==quoteRead)return;
       if(error||!data?.price)throw Error();
       quote=data;
@@ -413,8 +411,7 @@ const ModalPick = (() => {
       return;
     }
 
-    const { data: already, error: lookupError } = await sb.from('picks')
-      .select('id,stock_code,stock_name').eq('member_id', memberId).eq('month', month).maybeSingle();
+    const { data: already, error: lookupError } = await investmentRepo.checkMonth(sb, memberId, month);
     if (lookupError) throw lookupError;
     if (already && !confirm(month.replace('-','년 ') + '월 탑픽을 수정할까요?\n실제 매매 기록과 보유 수량은 변경되지 않습니다.')) return;
 
@@ -438,7 +435,7 @@ const ModalPick = (() => {
     try {
       let saved;
       if (already) {
-        const { error } = await sb.from('picks').update(payload).eq('id', already.id);
+        const { error } = await investmentRepo.updatePick(sb, payload, already);
         if (error) throw error;
         saved = { ...payload, id: already.id };
       } else {

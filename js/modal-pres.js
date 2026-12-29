@@ -151,23 +151,15 @@ const ModalPres = (() => {
     let schedulesRes;
     try {
       [myPlanned, allRes, membersRes, savedOrder, turnRes, schedulesRes] = await Promise.all([
-        sb.from('presentations')
-          .select('*').eq('status','planned').eq('member_id',_me.id)
-          .order('created_at', { ascending: true }),
-        sb.from('presentations')
-          .select('id,member_id,category,topic,status,schedule_id,presented_at,created_at')
-          .eq('status','planned').is('schedule_id',null)
-          .order('created_at', { ascending: false }).limit(10),
-        sb.from('members').select('*').eq('is_active', true).order('joined_at'),
+        studyRepo.planned(sb, _me),
+        studyRepo.turns(sb),
+        studyRepo.members(sb),
         getConfigStrict('pres_order').then(async order => {
           await loadPresentationManualRosters();
           return order;
         }),
-        sb.from('presentations')
-          .select('id,member_id,category,topic,status,schedule_id,presented_at,created_at'),
-        sb.from('schedules')
-          .select('id,title,category,event_date,event_time')
-          .order('event_date', { ascending: true }),
+        studyRepo.linked(sb),
+        studyRepo.schedules(sb),
       ]);
       const dataError = [
         myPlanned.error,
@@ -611,9 +603,7 @@ const ModalPres = (() => {
     if (!draftId || draftCategory !== 'industry' || !stockName) return true;
 
     const newTopic = industryName + ' > ' + stockName;
-    const { error } = await sb.from('presentations')
-      .update({ topic: newTopic })
-      .eq('id', draftId);
+    const { error } = await studyRepo.rename(sb, newTopic, draftId);
     if (error) {
       if (token === _industrySaveToken) {
         setDraftSaveStatus('산업명은 저장됐지만 종목 반영에 실패했습니다.', true);
@@ -661,14 +651,11 @@ const ModalPres = (() => {
     let savedDraft = existing || null;
     if (existing) {
       // 기존 draft 수정 (배정된 것 포함)
-      const { error } = await sb.from('presentations')
-        .update(storagePayload)
-        .eq('id', existing.id);
+      const { error } = await studyRepo.updateDraft(sb, storagePayload, existing);
       if (error) throw error;
       Object.assign(existing, storagePayload);
     } else {
-      const { data, error } = await sb.from('presentations')
-        .insert({ member_id: _me.id, ...storagePayload }).select().single();
+      const { data, error } = await studyRepo.createDraft(sb, _me, storagePayload);
       if (error) throw error;
       if (data) {
         _drafts.push(data);

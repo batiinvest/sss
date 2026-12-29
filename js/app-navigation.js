@@ -232,7 +232,7 @@ async function doLogout() {
   syncNoticeBadge(0);
   sessionStorage.removeItem('sideProfileData');
   sessionStorage.removeItem('app_authenticated');
-  await sb.auth.signOut();
+  await shellRepo.signOut(sb);
   location.reload();
 }
 

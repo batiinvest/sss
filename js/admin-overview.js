@@ -36,12 +36,12 @@ async function readAdminOverview(today){
         api.buildEffectiveExpenses(expenses,options),options.throughMonth).balance;
     },
     waiting:async()=>{
-      const {data,error}=await sb.rpc('sss_trade_desk',{p:{}});
+      const {data,error}=await shellRepo.desk(sb);
       if(error)throw error;
       return adminOrderSummary(data);
     },
     sync:async()=>{
-      const [result,rows,positions,trades]=await Promise.all([sb.rpc('sss_toss_money'),active,fetchTradePositions(),fetchAllTrades()]);
+      const [result,rows,positions,trades]=await Promise.all([shellRepo.money(sb),active,fetchTradePositions(),fetchAllTrades()]);
       if(result.error)throw result.error;
       return adminSyncSummary(result.data,rows.map(m=>buildMemberPortfolioValuation(m,positions,trades,{},0)),Date.now());
     },

@@ -1,6 +1,6 @@
 const test=require('node:test'), assert=require('node:assert/strict'), vm=require('node:vm');
 const read=f=>require('node:fs').readFileSync(require('node:path').join(__dirname,'..',f),'utf8');
-const app=require('./page-source.cjs')('app.html'), menu=read('more.html');
+const app=require('./page-source.cjs')('app.html'), menu=require('./page-source.cjs')('more.html');
 test('more uses the page router, including back navigation without a second iframe history entry',()=>{
   assert.doesNotMatch(app,/moreMenuSheet|openMoreMenu/);
   assert.match(app,/data-more-nav data-page="more" onclick="loadPage\('more'\)"/);
@@ -28,7 +28,7 @@ test('settings label and accessible amount switch are distinct from the profile'
   assert.doesNotMatch(menu,/화면 로드/);
 });
 test('holding performance excludes sold positions and separates unknown prices from break-even',()=>{
-  const source=read('mypage.html'),context={};
+  const source=require('./page-source.cjs')('mypage.html'),context={};
   vm.runInNewContext(source.slice(source.indexOf('function holdingPerformance'),source.indexOf('function renderHoldingPerformance')),context);
   const rows=[-1,0,5,null,2].map(returnRate=>({quantity:1,returnRate}));
   const result=context.holdingPerformance([...rows,{quantity:0,returnRate:99}]);
@@ -38,7 +38,7 @@ test('holding performance excludes sold positions and separates unknown prices f
   assert.equal(context.holdingPerformance([]).best,null);
 });
 test('profile masks contacts, separates realized results and waits for missing quotes',async()=>{
-  const source=read('mypage.html');
+  const source=require('./page-source.cjs')('mypage.html');
   const fields={},byId=id=>fields[id]??={style:{}};
   const myMember={id:'one',name:'회원',email:'person@example.org',phone:'010-1234-5678'};
   const valuation={initialAmount:500000,baseAmount:501000,cash:41000,positions:[{stock_code:'123456'}]};
@@ -78,7 +78,7 @@ test('investment rates never animate through intermediate prices',()=>{
 test('mobile shell and standalone views share the same stylesheet revision',()=>{
   const expected=require('node:crypto').createHash('sha256')
     .update(read('sss-ui.css').replaceAll('\r\n','\n')).digest('hex').slice(0,12);
-  for(const page of [app,menu,require('./page-source.cjs')('index.html'),read('picks.html')]){
+  for(const page of [app,menu,require('./page-source.cjs')('index.html'),require('./page-source.cjs')('picks.html')]){
     assert.ok(page.includes('href="sss-ui.css?v='+expected+'"'));
   }
 });

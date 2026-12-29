@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('./helpers/page-vm.cjs');
 const ctx={};vm.runInNewContext(require('fs').readFileSync(require.resolve('../invest.js'),'utf8'),ctx);
 const api=ctx.SssPerformance;
 test('closed days retain the previous session but never a prior stale quote',()=>{

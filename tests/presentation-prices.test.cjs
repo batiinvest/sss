@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const vm = require('./helpers/page-vm.cjs');
 const { eligible, parseAdjusted, buildQuote, collectQuotes } = require('../scripts/presentation-prices.cjs');
 
 const row = { id: 'a', stock_code: '356860', presented_at: '2026-06-01', status: 'done' };
@@ -118,11 +118,13 @@ test('weekends need no provider call but a missing regular session still fails',
   assert.equal(regular.quotes.length,0);
 });
 
-test('each presentation script parses separately in actual document order',()=>{
+test('the six presentation sources parse and ship in a single ES module in document order',async()=>{
+  const {bundles}=await import('../scripts/web-bundles.mjs');
   const html=fs.readFileSync(path.join(__dirname,'../presentations.html'),'utf8');
-  const scripts=[...html.matchAll(/<script src="(js\/presentation-[a-z]+\.js)\?v=/g)];
-  assert.equal(scripts.length,6);
-  for (const [,file] of scripts) new vm.Script(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
+  assert.match(html,/<script type="module" src="js\/pages\/presentations\.js\?v=/);
+  const files=bundles['js/pages/presentations.js'].filter(file=>file.startsWith('js/presentation-'));
+  assert.deepEqual(files,['history','quotes','summary','detail','table','edit'].map(part=>'js/presentation-'+part+'.js'));
+  for (const file of files) new vm.Script(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
 });
 
 const { refreshCalendar } = require('../scripts/krx-calendar.cjs');

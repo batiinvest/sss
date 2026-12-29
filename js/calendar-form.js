@@ -329,10 +329,7 @@ async function saveSchedule(event) {
     const wasEditing = Boolean(editingScheduleId);
     // Saving a prefilled venue alone should not recalculate the roster or replace other fields.
     if(fixedVenue && previousSchedule && previousSchedule.location!==location && !isScheduleFormDirty()){
-      const {data,error}=await sb.from('schedules').update({location})
-        .eq('id',previousSchedule.id).eq('event_date',previousSchedule.event_date)
-        .eq('category',previousSchedule.category)
-        .filter('location',previousSchedule.location==null?'is':'eq',previousSchedule.location??'null').select('id,location').single();
+      const {data,error}=await calendarRepo.changeLocation(sb, location, previousSchedule);
       if(error||data?.location!==location)throw Error('장소를 저장하지 못했습니다. 일정을 다시 확인하세요.');
       previousSchedule.location=data.location;
       closeForm(true);
@@ -355,18 +352,12 @@ async function saveSchedule(event) {
         isPresentationSchedule(previousSchedule) &&
         !['industry', 'stock'].includes(category)
       ) {
-        const { data: doneRows, error: doneRowsError } = await sb
-          .from('presentations')
-          .select('id')
-          .eq('schedule_id', editingScheduleId)
-          .eq('status', 'done');
+        const { data: doneRows, error: doneRowsError } = await calendarRepo.completed(sb, editingScheduleId);
         if (doneRowsError) throw doneRowsError;
         reopenedDoneIds = (doneRows || []).map(presentation => presentation.id);
         if (reopenedDoneIds.length) {
           await registerPresentationDraftCarryoverIds(reopenedDoneIds);
-          const { error: reopenError } = await sb.from('presentations')
-            .update({ status: 'planned' })
-            .in('id', reopenedDoneIds);
+          const { error: reopenError } = await calendarRepo.reopen(sb, reopenedDoneIds);
           if (reopenError) throw reopenError;
           reopenedDoneRows = true;
         }
@@ -375,9 +366,7 @@ async function saveSchedule(event) {
         await updateSchedule(editingScheduleId, payload, originalSchedule);
       } catch (updateError) {
         if (reopenedDoneRows) {
-          const { error: rollbackError } = await sb.from('presentations')
-            .update({ status: 'done' })
-            .in('id', reopenedDoneIds);
+          const { error: rollbackError } = await calendarRepo.restoreCompleted(sb, reopenedDoneIds);
           if (rollbackError) {
             throw new Error(
               (updateError.message || '일정 저장 실패') +
@@ -463,9 +452,7 @@ async function saveSchedule(event) {
         const topic = category === 'stock' && presentation.topic?.includes('>')
           ? presentationTopicTail(presentation)
           : presentation.topic;
-        return sb.from('presentations')
-          .update({ category, topic })
-          .eq('id', presentation.id);
+        return calendarRepo.updateTopic(sb, category, topic, presentation);
       }));
       const failed = results.find(result => result.error);
       if (failed?.error) throw failed.error;
@@ -529,10 +516,7 @@ async function confirmDelete(id) {
   }
   const s = schedules.find(s => s.id === id);
   if (!s || !confirm(`"${getRenderedScheduleTitle(s)}" 일정을 삭제할까요?`)) return;
-  const { data: linkedRowsData, error: linkedRowsError } = await sb
-    .from('presentations')
-    .select('id,status,presented_at')
-    .eq('schedule_id', id);
+  const { data: linkedRowsData, error: linkedRowsError } = await calendarRepo.linked(sb, id);
   if (linkedRowsError) {
     toast('연결된 발표를 확인하지 못해 일정을 삭제하지 않았습니다: ' + linkedRowsError.message);
     return;
@@ -551,16 +535,12 @@ async function confirmDelete(id) {
   try {
     if (plannedIds.length) {
       await registerPresentationDraftCarryoverIds(plannedIds);
-      const { error } = await sb.from('presentations')
-        .update({ schedule_id: null })
-        .in('id', plannedIds);
+      const { error } = await calendarRepo.detachPlanned(sb, plannedIds);
       if (error) throw error;
       plannedDetached = true;
     }
     if (historyIds.length) {
-      const { error } = await sb.from('presentations')
-        .update({ schedule_id: null })
-        .in('id', historyIds);
+      const { error } = await calendarRepo.detachHistory(sb, historyIds);
       if (error) throw error;
       historyDetached = true;
     }
@@ -581,17 +561,13 @@ async function confirmDelete(id) {
           .filter(row => row.status === 'planned')
           .forEach(row => {
             rollbackTasks.push(
-              sb.from('presentations')
-                .update({ schedule_id: id, presented_at: row.presented_at })
-                .eq('id', row.id)
+              calendarRepo.restorePlanned(sb, id, row)
             );
           });
       }
       if (historyDetached) {
         rollbackTasks.push(
-          sb.from('presentations')
-            .update({ schedule_id: id })
-            .in('id', historyIds)
+          calendarRepo.restoreHistory(sb, id, historyIds)
         );
       }
       const rollbackResults = await Promise.allSettled(rollbackTasks);

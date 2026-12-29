@@ -1,0 +1,201 @@
+/* Mobile presentation input and fund overview */
+.presentation-member-fields { flex:1; min-width:0; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.presentation-stock-search { flex:1; min-width:180px; position:relative; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.presentation-stock-search-field { flex:1 1 160px; min-width:0; position:relative; }
+.presentation-stock-search > button { flex-shrink:0; white-space:nowrap; }
+.presentation-date-field { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
+.presentation-date-select { width:auto; min-width:170px; }
+.my-presentation-card { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px; margin-bottom:16px; background:var(--surface); border:1px solid var(--accent); border-radius:12px; }
+.my-presentation-card[hidden] { display:none; }
+.my-presentation-card > div { min-width:0; }
+.my-presentation-card h2 { font-size:18px; margin:6px 0; overflow-wrap:anywhere; }
+.my-presentation-card p { color:var(--muted); font-size:13px; }
+.my-presentation-card .btn { flex-shrink:0; min-height:44px; }
+.fund-summary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 0; }
+.fund-summary-grid > div { padding:12px; border-radius:10px; background:var(--bg); }
+.fund-summary-grid span { display:block; color:var(--muted); font-size:12px; margin-bottom:6px; }
+.fund-summary-grid strong { display:block; font-size:18px; overflow-wrap:anywhere; }
+.fund-price-note { font-size:12px; color:var(--muted); line-height:1.6; margin:8px 0 16px; }
+@media (max-width:768px) {
+  .schedule-topbar-actions { display:grid; grid-template-columns:minmax(0,1fr); }
+  .schedule-topbar-actions .schedule-view-tabs { width:100%; }
+  .presentation-member-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+  .presentation-stock-search { min-width:0; width:100%; }
+  .presentation-stock-search-field input { min-width:0; }
+  .presentation-date-field { display:grid; grid-template-columns:65px minmax(0,1fr); }
+  .presentation-date-select { width:100%; min-width:0; }
+  .presentation-member-fields .pres-stock-chip { width:100%; min-height:48px; flex-wrap:wrap; }
+  .presentation-member-fields .pres-stock-chip .chip-name { flex-basis:100%; white-space:normal; overflow-wrap:anywhere; font-size:15px; }
+  .presentation-member-fields > button:not(.pres-stock-chip) { justify-self:end; min-width:44px; min-height:44px; }
+  .pres-member-row .order-btn { min-width:44px !important; min-height:44px !important; width:44px !important; height:44px !important; }
+  .presentation-member-list .pres-member-row > div:last-child { flex:1 0 100% !important; margin-left:0; }
+  .my-presentation-card { flex-direction:column; align-items:stretch; }
+  .home-priority-card[data-home-action="fund-summary"] { order:-1; min-height:0; }
+  .home-priority-card[data-home-action="fund-summary"] > p { -webkit-line-clamp:unset; display:block; }
+  .home-priority-card[data-home-action="fund-summary"] .home-priority-card-head { display:none; }
+}
+
+/* Desktop overview and comparison */
+.home-priority-card[data-home-action="fund-summary"] > p { display:block; -webkit-line-clamp:unset; overflow:visible; }
+#homeFundPriceTime { display:block; margin:0 0 8px; }
+.desktop-holdings-table { display:none; }
+@media (min-width:769px) {
+  .home-command-center .home-quick-actions, .topbar.desktop-home-dashboard .topbar-actions { display:none; }
+  .home-priority-card[data-home-action="fund-summary"] { order:-1; grid-column:1 / -1; min-height:0; display:grid; grid-template-columns:1fr auto; column-gap:24px; padding:16px 20px; }
+  .home-priority-card[data-home-action="fund-summary"] .home-priority-card-head { display:none; }
+  .home-priority-card[data-home-action="fund-summary"] .home-priority-label { grid-column:1; }
+  .home-priority-card[data-home-action="fund-summary"] > strong { font-size:24px; grid-column:1; }
+  .home-priority-card[data-home-action="fund-summary"] > p, #homeFundPriceTime { grid-column:1; }
+  .home-priority-card[data-home-action="fund-summary"] .home-priority-link { grid-column:2; grid-row:1 / span 4; align-self:center; }
+  .home-priority-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .home-priority-card { min-height:165px; }
+  .home-secondary-details > .dashboard-my-grid, .home-secondary-details > .presentation-order-summary { margin-top:16px; }
+  .fund-summary-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  #investmentHoldingList { display:none; }
+  .desktop-holdings-table { display:block; }
+  .desktop-holdings-table table { min-width:900px; width:100%; }
+  .desktop-holdings-table td { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .desktop-holdings-table td:nth-child(n+3):not(:last-child), .desktop-holdings-table th:nth-child(n+3):not(:last-child) { text-align:right; }
+  .desktop-holdings-table td small { display:block; color:var(--muted); margin-top:4px; }
+  .desktop-holdings-table th button { border:0; background:none; color:inherit; font:inherit; cursor:pointer; padding:8px 0; }
+  .desktop-holdings-table th[aria-sort="ascending"] button::after { content:' ↑'; }
+  .desktop-holdings-table th[aria-sort="descending"] button::after { content:' ↓'; }
+  .desktop-holdings-table th button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+}
+@media (min-width:1100px) {
+  .portfolio-overview-grid { grid-template-columns:minmax(260px,0.6fr) minmax(620px,1.4fr); }
+  .portfolio-chart-content { display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .portfolio-donut { width:220px; }
+  .portfolio-legend { width:100%; max-height:210px; }
+}
+
+/* Home portfolio: asset allocation and position details have distinct roles. */
+#portfolioOverview { align-items:stretch; }
+#portfolioOverview .portfolio-chart-card,
+#portfolioOverview .portfolio-holdings-card { min-height:0; }
+#portfolioOverview .portfolio-chart-content { min-height:0; }
+#portfolioOverview .portfolio-legend { max-height:none; overflow:visible; }
+#portfolioOverview .portfolio-table-wrap { max-height:none; overflow-x:auto; }
+#portfolioOverview .portfolio-holdings-table th,
+#portfolioOverview .portfolio-holdings-table td { width:auto; }
+#portfolioOverview .portfolio-holdings-table th:first-child { width:29%; }
+.portfolio-weight { font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.portfolio-price-note { margin:10px 0 0; color:var(--muted); font-size:11px; line-height:1.5; }
+@media (min-width:1100px) {
+  #portfolioOverview { grid-template-columns:minmax(260px,360px) minmax(0,1fr); }
+  #portfolioOverview .portfolio-chart-content {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) auto;
+    align-items:stretch;
+    gap:24px;
+  }
+  #portfolioOverview .portfolio-donut { width:min(100%,260px); }
+  #portfolioOverview .portfolio-legend { padding-top:16px; border-top:1px solid var(--border); }
+}
+@media (max-width:768px) {
+  #portfolioOverview { display:grid !important; grid-template-columns:minmax(0,1fr); }
+  #portfolioOverview .portfolio-chart-content { display:flex; flex-direction:column; gap:12px; align-items:stretch; }
+  #portfolioOverview .portfolio-donut { width:100%; height:12px; aspect-ratio:auto; border-radius:6px; background:linear-gradient(to right, #1d5fa7 var(--stock-share, 0%), #cbd5e1 var(--stock-share, 0%)) !important; }
+  #portfolioOverview .portfolio-donut-center { display:none; }
+  #portfolioOverview .portfolio-donut-wrap { display:block; }
+  #portfolioOverview .portfolio-legend { flex-direction:row; gap:12px; }
+  #portfolioOverview .portfolio-legend-row { flex:1; padding:4px 0; gap:6px; }
+  #portfolioOverview .portfolio-table-wrap { margin:0; padding:0; width:100%; }
+  #portfolioOverview .portfolio-table-wrap::after { display:none; }
+  #portfolioOverview .portfolio-holdings-table { min-width:0 !important; width:100%; table-layout:fixed; }
+  #portfolioOverview .portfolio-holdings-table th:first-child { width:32%; }
+  #portfolioOverview .portfolio-holdings-table th:nth-child(3) { width:26%; }
+  #portfolioOverview .portfolio-holdings-table th:nth-child(4) { width:16%; }
+  #portfolioOverview .portfolio-holdings-table th:nth-child(5) { width:26%; }
+  #portfolioOverview .portfolio-holdings-table th,
+  #portfolioOverview .portfolio-holdings-table td { padding:10px 4px; }
+  #portfolioOverview .portfolio-holdings-table th:nth-child(2),
+  #portfolioOverview .portfolio-holdings-table td:nth-child(2) { display:none; }
+  #portfolioOverview .portfolio-holdings-table td:nth-child(3) .portfolio-cell-meta { display:none; }
+  #portfolioOverview .portfolio-stock-name { white-space:normal; overflow-wrap:anywhere; font-size:12px; }
+  #portfolioOverview .portfolio-cell-value,
+  #portfolioOverview .portfolio-return,
+  #portfolioOverview .portfolio-weight { font-size:12px; }
+  #portfolioOverview .portfolio-cell-meta { font-size:10px; white-space:normal; }
+  #portfolioOverview .portfolio-status-chip { font-size:11px; padding:3px 7px; }
+}
+
+/* Trading workspace: equal columns, aligned entry steps, distinct buy/sell actions. */
+.trade-page .main { width: 100%; max-width: 1440px; margin-inline: auto; }
+.trade-page .topbar { margin-bottom: 24px; }
+.trade-page .page-title { font-size: 22px; font-weight: 700; }
+.trade-page .updated { margin-top: 6px; line-height: 1.6; }
+.trade-page .trade-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.trade-page .trade-form-card { --trade-color: #b43838; --trade-tint: #fff5f3; display: flex; flex-direction: column; min-width: 0; padding: 24px; border-radius: 16px; border-top: 3px solid var(--trade-color); }
+.trade-page #sellFormCard { --trade-color: #1c61a8; --trade-tint: #f1f7fe; }
+.trade-page .trade-card-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.trade-page .trade-type-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 12px; font-size: 26px; background: var(--trade-tint); color: var(--trade-color); }
+.trade-page .trade-card-heading h2 { margin: 0; font-size: 19px; font-weight: 700; }
+.trade-page .trade-card-heading p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.trade-page .trade-type-tag { margin-left: auto; color: var(--trade-color); font-size: 11px; font-weight: 700; letter-spacing: .05em; }
+.trade-page .form-section { flex: 1; gap: 18px; }
+.trade-page .form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px !important; }
+.trade-page .form-group { min-width: 0; gap: 7px; }
+.trade-page label { font-size: 13px; color: var(--text); }
+.trade-page label span { color: var(--muted); font-weight: 400; }
+.trade-page input, .trade-page select { height: 44px; min-width: 0; font-size: 14px; border-radius: 9px; }
+.trade-page .trade-stock-section { min-height: 164px; display: flex; flex-direction: column; gap: 10px; padding-block: 18px 0; border-top: 1px solid var(--border); }
+.trade-page .trade-section-label { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; font-size: 13px; font-weight: 600; }
+.trade-page .trade-section-label > span { color: var(--muted); font-size: 11px; font-weight: 500; }
+.trade-page .trade-stock-modes { display: flex; gap: 4px; align-self: flex-start; background: var(--bg); border-radius: 8px; padding: 3px; }
+.trade-page .trade-stock-modes button { border: 0; border-radius: 6px; background: transparent; color: var(--muted); padding: 6px 10px; min-height: 32px; font-size: 12px; cursor: pointer; }
+.trade-page .trade-stock-modes button[aria-pressed="true"] { background: var(--surface); color: var(--trade-color); font-weight: 700; box-shadow: 0 1px 4px #00000012; }
+.trade-page .trade-stock-search { position: relative; }
+.trade-page #buy-stock-results { position: absolute; z-index: 20; background: var(--surface); width: 100%; max-height: 280px; overflow: auto; border: 1px solid var(--border); border-radius: 9px; box-shadow: 0 8px 24px #00000014; }
+.trade-page .trade-help { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.trade-page .trade-available { font-size: 13px; line-height: 1.5; color: var(--trade-color); font-weight: 500; }
+.trade-page .trade-execution-section .trade-section-label { margin-bottom: 12px; }
+.trade-page .trade-price-row input { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.trade-page .trade-price-row input::placeholder { font-size: 14px; font-weight: 400; }
+.trade-page .trade-summary { background: var(--trade-tint); border: 1px solid color-mix(in srgb, var(--trade-color) 12%, transparent); border-radius: 12px; padding: 16px; min-height: 112px; }
+.trade-page .trade-total-line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; }
+.trade-page .trade-total-line > strong { font-size: 24px; color: var(--trade-color); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.trade-page .trade-summary p { font-size: 11px; color: var(--muted); margin: 8px 0 0; }
+.trade-page .trade-estimate { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; margin-top: 8px; }
+.trade-page .trade-estimate strong { margin-left: 5px; }
+.trade-page .trade-save { width: 100%; min-height: 46px; margin-top: auto; justify-content: center; background: var(--trade-color); color: white; border: 0; font-size: 14px; font-weight: 600; border-radius: 9px; }
+.trade-page .trade-save:hover { filter: brightness(.94); }
+.trade-page .field-error:empty { display: none; }
+.trade-page [hidden] { display: none !important; }
+@media (max-width: 768px) {
+  .trade-page .trade-form-card { display: none; padding: 20px 16px; }
+  .trade-page .trade-form-card.active { display: flex; }
+  .trade-page .trade-card-heading { margin-bottom: 20px; }
+  .trade-page .trade-stock-section { min-height: 0; padding-top: 16px; }
+  .trade-page .trade-price-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trade-page .trade-summary { min-height: 0; }
+  .trade-page .trade-type-tag { display: none; }
+  .trade-page .trade-mobile-toggle #mobileBuyTab[aria-selected="true"] { color: #b43838; }
+  .trade-page .trade-mobile-toggle #mobileSellTab[aria-selected="true"] { color: #1c61a8; }
+}
+@media (max-width: 380px) {
+  .trade-page .trade-meta-row { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 769px) {
+  .trade-page .trade-form-grid { row-gap: 18px; }
+  .trade-page .trade-form-card { display: grid; grid-row: span 8; grid-template-rows: subgrid; }
+  .trade-page .trade-card-heading { grid-row: 1; margin-bottom: 4px; }
+  .trade-page .trade-form-card .form-section { display: contents; }
+  .trade-page .trade-meta-row { grid-row: 2; }
+  .trade-page .trade-stock-section { grid-row: 3; min-height: 0; }
+  .trade-page .trade-execution-section { grid-row: 4; }
+  .trade-page .trade-summary { grid-row: 5; }
+  .trade-page .trade-note { grid-row: 6; }
+  .trade-page .field-error { grid-row: 7; }
+  .trade-page .trade-save { grid-row: 8; }
+}
+
+/* Trade quantity shortcut and history filters stay usable on small screens. */
+.trade-sell-all { float: right; padding: 3px 8px; font-size: 12px; }
+.trade-history-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.trade-history-filters label { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.trade-history-filters input { width: 140px; padding: 4px 6px; }
+.trade-history-pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin: 12px 0; font-size: 12px; }
+.trade-page .card-head:has(.trade-history-filters) { flex-wrap: wrap; gap: 12px; }

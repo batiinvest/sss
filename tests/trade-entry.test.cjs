@@ -2,9 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const vm = require('./helpers/page-vm.cjs');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-const source = read('trade.html');
+const source = require('./page-source.cjs')('trade.html');
 test('complete trade page and shared stock-registration script compile', () => {
   for (const block of source.split('<script>').slice(1)) assert.doesNotThrow(() => new vm.Script(block.split('</script>')[0]));
   assert.doesNotThrow(() => new vm.Script(read('js/modal-pick.js')));

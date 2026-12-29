@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const vm=require('node:vm');
+const vm=require('./helpers/page-vm.cjs');
 const read=file=>fs.readFileSync(file,'utf8');
 
 test('the running shell, page URLs and service worker use one build identifier',()=>{

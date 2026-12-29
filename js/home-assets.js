@@ -40,7 +40,7 @@ async function loadHomeAssets(memberTask = fetchMemberStats(), profileTask = get
 }
 
 async function fetchHomeAssets(memberTask,profileTask,request,forceQuotes) {
-  const tossTask=sb.rpc('sss_toss_money').then(r=>r.data||{},()=>({}));
+  const tossTask=homeRepo.money(sb).then(r=>r.data||{},()=>({}));
   const positionsTask=fetchTradePositions();
   const quotesTask=Promise.all([memberTask,positionsTask]).then(([members,holdings])=>{
     const active=new Set(members.map(row=>String(row.id)));

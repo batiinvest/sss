@@ -1,3 +1,4 @@
+import {bundles} from './web-bundles.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -12,12 +13,28 @@ function update(name,source){
   if(check)throw Error('Run npm run version:web to refresh '+name);
   writeFileSync(join(root,name),source);
 }
+// Refresh repository imports before hashing the page modules that import them.
+for (const folder of ['src/pages','js/pages']) for (const file of readdirSync(join(root, folder))) {
+  if (!file.endsWith('.js')) continue;
+  const entry = folder + '/' + file;
+  if (entry in bundles) continue;
+  update(entry, read(entry).replace(/(from ['"]\.\.\/)(repositories\/[\w-]+\.js)\?v=\w+/g,
+    (_, prefix, dependency) => prefix + dependency + '?v=' + hash(read('js/' + dependency))));
+}
+for (const [target, files] of Object.entries(bundles)) {
+  if (target === 'js/pages/app.js') {
+    update('js/notice-copy.js', read('js/notice-copy.js').replace(
+      /js\/schedule-shared\.js\?v=\w+/g, 'js/schedule-shared.js?v=' + hash(read('js/schedule-shared.js'))));
+  }
+  const source = files.map(file => read(file).replaceAll('\r\n', '\n')).join('\n');
+  if (read(target).replaceAll('\r\n', '\n') !== source) update(target, source);
+}
 const pages=readdirSync(root).filter(name=>name.endsWith('.html')).sort();
 const digest=createHash('sha256');
 digest.update(read('sw.js').replace(/-notice5-ui[\da-f]+/,'-notice5-ui').replaceAll('\r\n','\n'));
 let shell;
 for(const page of pages){
-  const source=read(page).replace(/(src|href)="(js\/(?:utils\/presentation|presentation-[a-z]+|(?:home|calendar|order)-[a-z]+|app-navigation|app-bootstrap|app-actions|app-refresh|notice-copy|app-notices|portfolio-render|portfolio-desk|portfolio-data|portfolio-holdings|admin-overview|admin-operations|fees-auto|sss-motion|view-state|config|db|schedule-shared|modal-pick|top-picks|toss-refresh|corporate-actions-service|utils\/portfolio)\.js|study-charts\.js|invest\.js|asset-history\.js|fast-tabs\.js)\?v=[\w.-]+"/g,
+  const source=read(page).replace(/(src|href)="(js\/(?:(?:pages|repositories)\/[a-z-]+|utils\/presentation|presentation-[a-z]+|(?:home|calendar|order)-[a-z]+|app-navigation|app-bootstrap|app-actions|app-refresh|notice-copy|app-notices|portfolio-render|portfolio-desk|portfolio-data|portfolio-holdings|admin-overview|admin-operations|fees-auto|sss-motion|view-state|config|db|schedule-shared|modal-pres|modal-pick|top-picks|toss-refresh|corporate-actions-page|corporate-actions-service|utils\/portfolio)\.js|study-charts\.js|invest\.js|asset-history\.js|fast-tabs\.js)\?v=[\w.-]+"/g,
     (_,attr,file)=>attr+'="'+file+'?v='+hash(read(file))+'"')
     .replace(/href="(css\/(?:admin-operations|home|schedule-calendar|schedule-order)\.css|sss-ui\.css|study-overview\.css)\?v=[\w.-]+"/g,
       (_,file)=>'href="'+file+'?v='+hash(read(file))+'"');

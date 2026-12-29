@@ -40,8 +40,7 @@ function setupTossAdmin() {
     if (!await isAdmin() || !await corporateBackendAvailable()) throw Error('관리자 로그인과 DB 연결을 확인하세요.');
     const [positions,ideas,people,history]=await Promise.all([
       fetchTradePositions(),fetchAllPicks({}, {strict:true}),fetchMembers({strict:true}),
-      sb.from('trades').select('id,member_id,pick_id,trade_type,traded_at,note,price,quantity',{count:'exact'})
-        .gte('traded_at',new Date(Date.parse(snapshot.asOf)-32*86400000).toISOString())
+      adminRepo.snapshot(sb, snapshot)
     ]);
     if (history.error || history.count!==history.data.length || positions.length>=1000 || ideas.length>=1000) throw Error('전체 기록을 확인할 수 없어 등록을 중지했습니다.');
     return TossSync.reconcile(snapshot,positions,ideas,history.data,people);
@@ -191,7 +190,7 @@ function setupTossAdmin() {
     });
   },30000);
   window.addEventListener('pagehide',clear);
-  sb.auth.onAuthStateChange(event=>{ if (event==='SIGNED_OUT') {
+  adminRepo.watchSession(sb, event=>{ if (event==='SIGNED_OUT') {
     clear(); el('review').replaceChildren(); el('live').textContent='';
     el('panel').hidden=true; el('toggle').hidden=true;
   } });

@@ -52,7 +52,7 @@ function renderDashboard(data,previous) {
     'price_at','buy_price','buy_price_ref','target_price','realized_return','_priceAdjusted','_isCarryFallback','carried_from']);
   const panels=[
     [people||selections,()=>renderMetrics(members, picks, holdings, allTradesData)],
-    [selections||prices,()=>renderPicksTable(picks, globalPriceMap)],
+    [people||selections||prices,()=>renderPicksTable(picks, globalPriceMap, members)],
     [people||prices||changed('allPicks',['member_id','status','stock_code','buy_price','buy_quantity']),()=>renderMemberBars(members)],
     [people,()=>renderNotices(members)],
     [changed('trades',['traded_at',t=>t.members?.name,'stock_name','trade_type','price','quantity']),()=>renderTradesTable(trades)]
@@ -252,6 +252,6 @@ async function refreshPrices() {
   // Revalue balances, positions and the personal card from one consistent read.
   const core=await loadHomeAssets(fetchMemberStats(),getCurrentMember(),true);
   if(currentHomeDashboardData)Object.assign(currentHomeDashboardData,core);
-  renderPicksTable(currentPicks,globalPriceMap);
+  renderPicksTable(currentPicks,globalPriceMap,core.members);
   return document.getElementById('portfolioPriceCoverage').textContent;
 }

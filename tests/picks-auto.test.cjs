@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 
 function read(file) {
+  if (file === 'picks.html') return require('./page-source.cjs')(file);
   return fs.readFileSync(path.join(root, file), 'utf8');
 }
 
@@ -20,6 +21,44 @@ function loadDbHelpers() {
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
 }
+
+test('home and monthly lists name unregistered members without counting them as picks', () => {
+  const nodes = {};
+  const el = id => nodes[id] ||= { value:'', innerHTML:'' };
+  const ctx = loadDbHelpers();
+  Object.assign(ctx, {
+    document:{getElementById:el, querySelector:el, querySelectorAll:()=>[]},
+    currentMonth:()=> '2026-12', escapeHtml:String, won:String, calcReturnRate:()=>null,
+    avCls:['a'], SssCharts:{picks:rows=>{ctx.chartRows=rows.length;}},
+    roster:[{id:'a',name:'회원A'},{id:'b',name:'회원B'}],
+    selected:[{member_id:'a',member_name:'회원A',stock_name:'종목A',month:'2026-12',is_auto_pick:true}]
+  });
+  vm.runInContext(read('js/home-tables.js'),ctx);
+  ctx.renderMetrics(ctx.roster,ctx.selected);
+  ctx.renderPicksTable(ctx.selected,{},ctx.roster);
+  assert.equal(el('pickStatus').textContent,'1 / 2');
+  assert.equal(el('homeMonthlyIdeaMissing').textContent,'회원B · 미등록');
+  assert.match(el('picksTbody').innerHTML,/회원B.*미등록/);
+  ctx.renderPicksTable([],{},ctx.roster);
+  assert.equal(el('picksTbody').innerHTML.match(/미등록/g).length,2);
+  el('ideaMonth').value='2026-12';
+  vm.runInContext(read('js/top-picks.js').split('function openPickForm')[0],ctx);
+  vm.runInContext('ideas=selected; ideaMembers=roster; ideaMe=roster[1]; renderIdeas()',ctx);
+  assert.match(el('ideaList').innerHTML,/회원B · 미등록/);
+  assert.equal(ctx.chartRows,1);
+  el('ideaSearch').value='회원B';
+  ctx.renderIdeas();
+  assert.match(el('ideaList').innerHTML,/회원B · 미등록/);
+  assert.equal(el('ideaNotice').textContent,'');
+  assert.equal(ctx.chartRows,0);
+  el('ideaSearch').value='종목A';
+  ctx.renderIdeas();
+  assert.doesNotMatch(el('ideaList').innerHTML,/회원B/);
+  el('ideaSearch').value='';
+  vm.runInContext("ideaMode='mine';renderIdeas()",ctx);
+  assert.doesNotMatch(el('ideaList').innerHTML,/회원A/);
+  assert.match(el('ideaList').innerHTML,/회원B · 미등록/);
+});
 
 function sourceSection(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);

@@ -69,17 +69,21 @@ function renderIdeas() {
   action.textContent=targetId&&month?((mine?'내 ':'선택 회원 ')+'탑픽 '+(editing?'수정':'등록')):'탑픽 등록·수정';
   document.getElementById('ideaMember').disabled=ideaMode==='mine';
   document.getElementById('ideaSearch').disabled=ideaMode==='missing';
+  const missingCards = month ? missing.filter(m =>
+    (!member || m.id===member) && (ideaMode!=='mine' || m.id===ideaMe?.id) &&
+    (ideaMode==='missing' || !query || m.name.toLowerCase().includes(query))
+  ).map(m=>'<div class="card iv-missing">'+escapeHtml(m.name)+' · 미등록</div>').join('') : '';
   if(ideaMode==='missing'){
     globalThis.SssCharts?.picks([],ideaPrices);
-    document.getElementById('ideaNotice').textContent=month?(missing.some(m=>!member||m.id===member)?'':'해당하는 미등록 회원이 없습니다.'):'추천 월을 선택하세요.';
-    document.getElementById('ideaList').innerHTML=month?missing.filter(m=>!member||m.id===member).map(m=>'<div class="card iv-missing">'+escapeHtml(m.name)+' · 미등록</div>').join(''):'';
+    document.getElementById('ideaNotice').textContent=month?(missingCards?'':'해당하는 미등록 회원이 없습니다.'):'추천 월을 선택하세요.';
+    document.getElementById('ideaList').innerHTML=missingCards;
     return;
   }
   const rows = effective.filter(row => (ideaMode!=='mine'||row.member_id===ideaMe?.id)&&(!member || row.member_id === member) &&
     (!query || [row.stock_name, row.stock_code, row.reason, row.member_name].join(' ').toLowerCase().includes(query)));
   document.getElementById('ideaNotice').textContent = rows.length
     ? (member||query||ideaMode==='mine'?rows.length+'건':'')
-    : '조건에 맞는 탑픽이 없습니다. 추천 월이나 담당자를 변경하거나 탑픽을 등록하세요.';
+    : missingCards ? '' : '조건에 맞는 탑픽이 없습니다. 추천 월이나 담당자를 변경하거나 탑픽을 등록하세요.';
   globalThis.SssCharts?.picks(rows,ideaPrices);
   document.getElementById('ideaList').innerHTML = rows.map(row => {
     const price=ideaPrices[row.stock_code]?.price;
@@ -92,7 +96,7 @@ function renderIdeas() {
     <div class="iv-line">${(ideaAdmin || ideaMe?.id === row.member_id) ? `<details class="idea-more" name="idea-actions"><summary aria-label="${escapeHtml(row.stock_name)} 더보기">•••</summary><button class="btn" data-edit-idea="${escapeHtml(row.pick_id || row.id)}">탑픽 수정</button></details>` : ''}
     ${/^[0-9A-Z]{6}$/.test(row.stock_code||'')?`<button class="btn iv-buy" onclick="navigateToAppRoute('members?desk=1&side=buy&ideaCode=${row.stock_code}')">매수 주문</button>`:''}</div></div>
     </article>`;
-  }).join('');
+  }).join('') + missingCards;
   document.querySelectorAll('[data-edit-idea]').forEach(button => button.addEventListener('click', () => {
     button.closest("details").open=false;
     const row = ideas.find(item => String(item.pick_id || item.id) === button.dataset.editIdea);

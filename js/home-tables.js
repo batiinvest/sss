@@ -4,6 +4,8 @@ function renderMetrics(members, picks, holdings = [], allTrades = []) {
 
   const submitted = picks.length;
   const missing   = members.filter(m => !picks.find(p => p.member_id === m.id));
+  const mobileMissing = document.getElementById('homeMonthlyIdeaMissing');
+  if (mobileMissing) mobileMissing.textContent = missing.map(m => m.name + ' · 미등록').join(', ');
   const automatic = picks.filter(p => p._isCarryFallback);
   const directCount = submitted - automatic.length;
   document.getElementById('pickStatus').textContent = `${submitted} / ${members.length}`;
@@ -24,9 +26,13 @@ function renderMetrics(members, picks, holdings = [], allTrades = []) {
   }
 }
 
-function renderPicksTable(picks, prices) {
+function renderPicksTable(picks, prices, members = []) {
   const tbody = document.getElementById('picksTbody');
-  if (!picks.length) {
+  const registered = new Set(picks.map(p => p.member_id));
+  const missingRows = members.filter(m => !registered.has(m.id)).map(m =>
+    `<tr><td>${escapeHtml(m.name)}</td><td colspan="7"><span class="badge b-warn">미등록</span></td></tr>`
+  ).join('');
+  if (!picks.length && !missingRows) {
     tbody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center;padding:1.5rem;">이번 달 탑픽이 없습니다</td></tr>';
     return;
   }
@@ -98,7 +104,7 @@ function renderPicksTable(picks, prices) {
       <td style="color:var(--green);">${p.target_price ? won(p.target_price)+(upside?`<br><span style="font-size:11px;">(+${upside}%)</span>`:'') : '-'}</td>
       <td>${badgeHtml}</td>
     </tr>`;
-  }).join('');
+  }).join('') + missingRows;
 }
 
 function renderMemberBars(members) {

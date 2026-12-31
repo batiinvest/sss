@@ -7,8 +7,9 @@ async function investmentQuotes(codes, local, snapshot) {
   for(const code of codes){
     const price=Number(money.prices?.[code]?.price);
     const old=result[code];
-    if(!(price>0 && Number.isFinite(price)) || Date.parse(old?.updatedAt||old?.updated_at)>checked) continue;
-    result[code]={...old,price,updatedAt:money.checked,change:old?.price===price?old.change:null,source:'Toss'};
+    if(old?.quoteDate || old?.quote_date) continue; // Never replace verified KRX data with an undated account snapshot.
+    if(!(price>0 && Number.isFinite(price)) || Date.parse(old?.fetchedAt||old?.updatedAt||old?.updated_at)>checked) continue;
+    result[code]={...old,price,updatedAt:null,updated_at:null,quoteDate:null,quote_date:null,fetchedAt:money.checked,change:null,change_rate:null,source:'Toss'};
   }
   return result;
 }
@@ -118,7 +119,20 @@ const SssPerformance=(()=>{
     let missing=0,late=0;
     for(const {stock_code} of positions){
       const q=prices[stock_code];
-      const result=freshness(q?.updatedAt||q?.updated_at,'quote',now);
+      // KRX date-only observations can be checked against expected session, not minute-level freshness.
+      const quoteDate=q?.quoteDate || q?.quote_date;
+      let result;
+      if(quoteDate){
+        const local=now+32400000;
+        let day=local-local%86400000;
+        const minutes=(local-day)/60000;
+        const iso=new Date(day).toISOString().slice(0,10);
+        const start=iso==='2027-01-04'?600:540;
+        if(minutes<start)day-=86400000;
+        while(!tradingDay(day))day-=86400000;
+        const expected=new Date(day).toISOString().slice(0,10);
+        result=quoteDate>expected?'확인 불가':quoteDate<expected?'지연':'';
+      }else result=freshness(q?.updatedAt||q?.updated_at,'quote',now);
       if(!(Number(q?.price)>0)||result==='확인 불가')missing++;
       else if(result)late++;
     }

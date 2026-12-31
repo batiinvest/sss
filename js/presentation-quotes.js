@@ -38,15 +38,8 @@ async function loadPresentationPriceContext() {
       }
     }
 
-    // 마지막 업데이트 시각
-    const latest = allPrices
-      .filter(p => p.updated_at)
-      .sort((a,b) => new Date(b.updated_at) - new Date(a.updated_at))[0];
-    if (latest) {
-      const d = new Date(latest.updated_at);
-      document.getElementById('priceUpdatedAt').textContent =
-        `현재가 기준: ${d.toLocaleDateString('ko-KR')} ${d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`;
-    }
+    // Do not present the newest fetch as the date/time of every quote.
+    document.getElementById('priceUpdatedAt').textContent = quoteDateSummary(allPrices);
   } catch(e) {
     console.warn('현재가 조회 오류:', e.message);
   }

@@ -1,14 +1,36 @@
-const STOCK_PRICE_SELECT = 'stock_code,stock_name,market,price,change_rate,market_cap,updated_at';
+const STOCK_PRICE_SELECT = 'stock_code,stock_name,market,price,change_rate,market_cap,updated_at,quote_date,fetched_at';
 
+// A date-only quote has no trade minute. The KST midnight anchor is for
+// day comparisons (corporate actions/calendar), never an actual trade time.
 function normalizePriceRow(row) {
-  if (!row || Number(row.price) <= 0) return null;
+  if (!row || !Number.isFinite(Number(row.price)) || Number(row.price) <= 0) return null;
+  const date = typeof row.quote_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.quote_date)
+    && Number.isFinite(Date.parse(row.quote_date + 'T00:00:00Z'))
+    && new Date(row.quote_date + 'T00:00:00Z').toISOString().slice(0,10) === row.quote_date
+    ? row.quote_date : null;
+  const anchor = date ? date + 'T00:00:00+09:00' : null;
+  const change = row.change_rate == null || String(row.change_rate).trim() === '' ? null : Number(row.change_rate);
   return {
     ...row,
     price: Number(row.price),
-    change: Number(row.change_rate || 0),
+    change: date && Number.isFinite(change) ? change : null,
+    change_rate: date && Number.isFinite(change) ? change : null,
     marketCap: row.market_cap || null,
-    updatedAt: row.updated_at || null,
+    quoteDate: date,
+    quote_date: date,
+    fetchedAt: row.fetched_at || row.updated_at || null,
+    updated_at: anchor,
+    updatedAt: anchor,
   };
+}
+
+function quoteDateSummary(rows) {
+  const values = (rows || []).filter(Boolean);
+  const dates = [...new Set(values.map(row => row.quoteDate).filter(Boolean))].sort();
+  if (!dates.length) return '시세 기준일 미확인';
+  const span = dates.length === 1 ? dates[0] : dates[0] + ' ~ ' + dates.at(-1);
+  return '시세 기준일: ' + span + ' (정확한 시각 미확인)' +
+    (values.some(row => !row.quoteDate) ? ' · 일부 기준일 미확인' : '');
 }
 
 function buildPriceMap(rows) {

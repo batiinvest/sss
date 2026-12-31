@@ -153,7 +153,7 @@ function setupTradeDesk(){
      let entry=memberPriceMap[code];
      try{
        const fetched=(await fetchPriceMapByCodes([code]))[code];
-       if(fetched&&(!entry||Date.parse(fetched.updatedAt)>=Date.parse(entry.updatedAt)))entry=fetched;
+       if(fetched&&(!entry||!Number.isFinite(Date.parse(entry.updatedAt))||Date.parse(fetched.updatedAt)>=Date.parse(entry.updatedAt)))entry=fetched;
      }catch{}
      if(token!==seq)return;
      const t=Date.parse(entry?.updatedAt||entry?.updated_at||'');
@@ -162,7 +162,7 @@ function setupTradeDesk(){
        (position._corporatePosition?.history||[]).some(h=>Date.parse(h.ex_date+'T00:00:00+09:00')>t)){
        el('Quote').textContent='최근 시세 미확인 · 지정가를 직접 입력하세요.';return;
      }
-     el('Quote').textContent='참고가 '+won(value)+' · '+fmtTime(t)+' 기준 (한국시간) · 지정가 수정 가능';
+     el('Quote').textContent='참고가 '+won(value)+' · '+(entry.quoteDate ? entry.quoteDate+' (시각 미확인)' : fmtTime(t))+' 기준 (한국시간) · 지정가 수정 가능';
      if(!el('Price').value)el('Price').value=value;
      update();
    };

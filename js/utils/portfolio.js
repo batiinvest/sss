@@ -377,19 +377,21 @@ function portfolioHoldingRows(snapshot, members = []) {
 }
 
 function portfolioPriceTimes(positions = [], priceMap = {}) {
-  const timestamps = positions.map(position => {
+  const entries = positions.map(position => {
     const entry = priceMap[position.stock_code];
-    return Date.parse(entry?.updatedAt || entry?.updated_at || '');
+    const date = entry?.quoteDate || entry?.quote_date;
+    const value = Date.parse(date ? date + 'T00:00:00+09:00' : entry?.updatedAt || entry?.updated_at || '');
+    return { value, date };
   });
-  const valid = timestamps.filter(Number.isFinite);
+  const valid = entries.filter(entry => Number.isFinite(entry.value)).sort((a,b)=>a.value-b.value);
   if (!valid.length) return {times:[],partial:false};
-  const format = value => new Date(value).toLocaleString('ko-KR', {
-    timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: false,
-  });
-  const oldest = Math.min(...valid);
-  const newest = Math.max(...valid);
-  return {times:oldest===newest?[format(oldest)]:[format(oldest),format(newest)],partial:valid.length!==positions.length};
+  const format = entry => entry.date ? entry.date + ' (시각 미확인)' :
+    new Date(entry.value).toLocaleString('ko-KR', {
+      timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false,
+    });
+  const first=format(valid[0]), last=format(valid.at(-1));
+  return {times:first===last?[first]:[first,last],partial:valid.length!==positions.length};
 }
 
 function portfolioPriceAsOf(positions = [], priceMap = {}) {

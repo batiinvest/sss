@@ -34,7 +34,7 @@ const digest=createHash('sha256');
 digest.update(read('sw.js').replace(/-notice5-ui[\da-f]+/,'-notice5-ui').replaceAll('\r\n','\n'));
 let shell;
 for(const page of pages){
-  const source=read(page).replace(/(src|href)="(js\/(?:(?:pages|repositories)\/[a-z-]+|utils\/presentation|presentation-[a-z]+|(?:home|calendar|order)-[a-z]+|app-navigation|app-bootstrap|app-actions|app-refresh|notice-copy|app-notices|portfolio-render|portfolio-desk|portfolio-data|portfolio-holdings|admin-overview|admin-operations|fees-auto|sss-motion|view-state|config|db|schedule-shared|modal-pres|modal-pick|top-picks|toss-refresh|corporate-actions-page|corporate-actions-service|utils\/portfolio)\.js|study-charts\.js|invest\.js|asset-history\.js|fast-tabs\.js)\?v=[\w.-]+"/g,
+  const source=read(page).replace(/(src|href)="(js\/(?:(?:pages|repositories|services)\/[a-z-]+|utils\/presentation|presentation-[a-z]+|(?:home|calendar|order)-[a-z]+|app-navigation|app-bootstrap|app-actions|app-refresh|notice-copy|app-notices|portfolio-render|portfolio-desk|portfolio-data|portfolio-holdings|admin-overview|admin-operations|fees-auto|sss-motion|view-state|config|db|schedule-shared|modal-pres|modal-pick|top-picks|toss-refresh|corporate-actions-page|corporate-actions-service|utils\/portfolio)\.js|study-charts\.js|invest\.js|asset-history\.js|fast-tabs\.js)\?v=[\w.-]+"/g,
     (_,attr,file)=>attr+'="'+file+'?v='+hash(read(file))+'"')
     .replace(/href="(css\/(?:admin-operations|home|schedule-calendar|schedule-order)\.css|sss-ui\.css|study-overview\.css)\?v=[\w.-]+"/g,
       (_,file)=>'href="'+file+'?v='+hash(read(file))+'"');

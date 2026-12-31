@@ -132,13 +132,13 @@ async function fetchRawPriceMap(codes) {
   if (typeof fetchPriceMapByCodes === 'function') return fetchPriceMapByCodes(uniqueCodes);
 
   const { data, error } = await sb.from('stock_prices')
-    .select('stock_code, price, change_rate, market_cap')
+    .select('stock_code, price, change_rate, market_cap, quote_date, fetched_at')
     .in('stock_code', uniqueCodes);
   if (error) {
     console.error('fetchRawPriceMap:', error);
     return {};
   }
-  return Object.fromEntries((data || []).filter(r => Number(r.price) > 0).map(r => [r.stock_code, r]));
+  return Object.fromEntries((data || []).filter(r => Number(r.price) > 0).map(r => [r.stock_code, {...r, change: r.quote_date && r.change_rate != null ? Number(r.change_rate) : null, quoteDate:r.quote_date || null, updatedAt:r.quote_date ? r.quote_date + 'T00:00:00+09:00' : null}]));
 }
 
 async function fetchLatestPriorPicks(month, fields = '*', memberId = null) {
@@ -337,7 +337,7 @@ async function fetchCurrentPrices(codes) {
     return fetchPriceMapByCodes(codes);
   }
   const { data, error } = await sb.from('stock_prices')
-    .select('stock_code, price, change_rate, market_cap, updated_at')
+    .select('stock_code, price, change_rate, market_cap, updated_at, quote_date, fetched_at')
     .in('stock_code', codes);
   if (error) { console.error('fetchCurrentPrices:', error); return {}; }
   return Object.fromEntries(
@@ -345,19 +345,18 @@ async function fetchCurrentPrices(codes) {
       .filter(row => row.price > 0)
       .map(row => [row.stock_code, {
         price:     row.price,
-        change:    row.change_rate || 0,
+        change:    row.quote_date && row.change_rate != null ? Number(row.change_rate) : null,
         marketCap: row.market_cap || null,
-        updatedAt: row.updated_at,
+        quoteDate: row.quote_date || null,
+        fetchedAt: row.fetched_at || row.updated_at || null,
+        updatedAt: row.quote_date ? row.quote_date + 'T00:00:00+09:00' : null,
       }])
   );
 }
 
-async function upsertStockPrice(payload) {
-  const { data, error } = await sb.from('stock_prices')
-    .upsert({ ...payload, updated_at: new Date().toISOString() }, { onConflict: 'stock_code' })
-    .select().single();
-  if (error) throw error;
-  return data;
+async function upsertStockPrice() {
+  // Browser callers cannot independently verify exchange provenance.
+  throw new Error('시세는 거래소 기준일 검증 후 서버에서만 갱신합니다.');
 }
 
 async function fetchStockPrices() {
@@ -531,7 +530,7 @@ async function searchStockPrices(q, limit = 12, {strict=false}={}) {
   const term = String(q || '').replace(/[%_,().]/g, ' ').replace(/\s+/g, ' ').trim();
   if (term.length < 2) return [];
   const { data, error } = await sb.from('stock_prices')
-    .select('stock_code, stock_name, market, price, change_rate, market_cap')
+    .select('stock_code, stock_name, market, price, change_rate, market_cap, quote_date')
     .or(`stock_name.ilike.%${term}%,stock_code.ilike.%${term}%`)
     .gt('price', 0)
     .order('market_cap', { ascending: false, nullsFirst: false })
@@ -581,8 +580,9 @@ function bindStockSearch(input, ddEl, onSelect, options = {}) {
       stocks.forEach(s => {
         const item = document.createElement('div');
         item.className = 'dd-item';
-        const sign = (s.change_rate || 0) >= 0 ? '+' : '';
-        const cl   = (s.change_rate || 0) >= 0 ? '#0f6e56' : '#a32d2d';
+        const change = s.quote_date && s.change_rate != null && Number.isFinite(Number(s.change_rate)) ? Number(s.change_rate) : null;
+        const sign = change !== null && change >= 0 ? '+' : '';
+        const cl = change === null ? 'var(--muted)' : change >= 0 ? '#0f6e56' : '#a32d2d';
         const cap  = showCap && s.market_cap ? s.market_cap.toLocaleString() + '억' : '';
 
         item.innerHTML =
@@ -592,7 +592,7 @@ function bindStockSearch(input, ddEl, onSelect, options = {}) {
           </div>
           <div style="text-align:right;">
             <div style="font-weight:500;">${s.price ? s.price.toLocaleString() + '원' : '—'}</div>
-            <div style="font-size:11px;color:${cl};">${sign}${(s.change_rate || 0).toFixed(2)}%
+            <div style="font-size:11px;color:${cl};">${change === null ? '등락률 미확인' : sign + change.toFixed(2) + '%'}
               ${cap ? `<span style="color:var(--muted);margin-left:4px;">${cap}</span>` : ''}
             </div>
           </div>`;
